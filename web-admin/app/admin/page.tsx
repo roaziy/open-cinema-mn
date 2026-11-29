@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { HourlyChart } from '@/components/charts/HourlyChart';
 import { BranchPills } from '@/components/dashboard/BranchPills';
 import { Delta } from '@/components/dashboard/Delta';
+import { PosterCluster } from '@/components/dashboard/PosterCluster';
+import { UpcomingSessions } from '@/components/dashboard/UpcomingSessions';
 import { IconPercent, IconRefund, IconTicket, IconTrend } from '@/components/icons';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -81,7 +83,7 @@ export default async function Dashboard({ searchParams }: Props) {
               className="mt-0.5 shrink-0 text-muted"
               aria-hidden
             />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h2 id="sales-h" className="text-sm text-muted">
                 Өнөөдрийн борлуулалт
               </h2>
@@ -96,6 +98,9 @@ export default async function Dashboard({ searchParams }: Props) {
                 />
               </div>
             </div>
+            {data.topFilms.length > 0 && (
+              <PosterCluster films={data.topFilms} className="-my-1 hidden shrink-0 sm:block" />
+            )}
           </div>
           <div className="mt-5">
             <HourlyChart hours={data.hourlySales} nowHour={nowHour} />
@@ -157,7 +162,7 @@ export default async function Dashboard({ searchParams }: Props) {
         </section>
       </div>
 
-      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section
           aria-labelledby="top-h"
           className="highlight rounded-panel border border-hairline bg-raised p-5"
@@ -205,74 +210,24 @@ export default async function Dashboard({ searchParams }: Props) {
           aria-labelledby="up-h"
           className="highlight rounded-panel border border-hairline bg-raised p-5"
         >
-          <div className="mb-3 flex items-center justify-between">
-            <h2 id="up-h" className="text-[15px] font-semibold text-ink">
-              Дараагийн сеанс
-            </h2>
-            <Link
-              href="/admin/schedule"
-              className="focus-ring rounded text-[13px] text-muted transition-colors hover:text-ink"
-            >
-              Хуваарь харах
-            </Link>
-          </div>
-          {data.upcoming.length === 0 ? (
+          <UpcomingSessions
+            rows={data.upcoming.map((u) => ({
+              id: u.id,
+              time: formatUbTime(u.startsAt),
+              day: dayPrefix(u.startsAt, today) || null,
+              title: u.movieTitle,
+              hall: u.hallName,
+              branch: u.branchName,
+              sold: u.sold,
+              capacity: u.capacity,
+            }))}
+          >
             <Empty title="Удахгүй эхлэх сеанс алга">
               <Link href="/admin/schedule" className="text-ink underline underline-offset-2">
                 Хуваарьт сеанс нэмэх
               </Link>
             </Empty>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[480px] text-left text-sm">
-                <thead>
-                  <tr className="text-xs text-muted">
-                    <th className="pb-2 pr-3 font-medium">Цаг</th>
-                    <th className="pb-2 pr-3 font-medium">Кино</th>
-                    <th className="pb-2 pr-3 font-medium">Заал</th>
-                    <th className="pb-2 text-right font-medium">Дүүргэлт</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-hairline">
-                  {data.upcoming.map((u) => {
-                    const ratio = u.capacity > 0 ? u.sold / u.capacity : 0;
-                    return (
-                      <tr key={u.id}>
-                        <td className="py-2.5 pr-3 font-medium text-ink tabular-nums">
-                          {dayPrefix(u.startsAt, today) && (
-                            <span className="mr-1.5 text-xs font-normal text-muted">
-                              {dayPrefix(u.startsAt, today)}
-                            </span>
-                          )}
-                          {formatUbTime(u.startsAt)}
-                        </td>
-                        <td className="max-w-[200px] truncate py-2.5 pr-3 text-ink">
-                          {u.movieTitle}
-                        </td>
-                        <td className="py-2.5 pr-3 text-muted">
-                          {u.hallName}
-                          <span className="text-muted/70"> · {u.branchName}</span>
-                        </td>
-                        <td className="py-2.5">
-                          <div className="ml-auto flex items-center justify-end gap-2.5">
-                            <div className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-fill sm:block">
-                              <div
-                                className="h-full rounded-full bg-hue-green"
-                                style={{ width: `${Math.round(ratio * 100)}%` }}
-                              />
-                            </div>
-                            <span className="w-[68px] text-right text-[13px] text-body tabular-nums">
-                              {u.sold}/{u.capacity}
-                            </span>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+          </UpcomingSessions>
         </section>
       </div>
     </>

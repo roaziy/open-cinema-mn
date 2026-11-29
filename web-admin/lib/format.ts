@@ -12,6 +12,14 @@ export function compact(v: number): string {
   return String(v);
 }
 
+/** A "nice" axis ceiling: 1, 2, 2.5 or 5 times a power of ten. */
+export function niceMax(v: number): number {
+  if (v <= 0) return 1;
+  const p = 10 ** Math.floor(Math.log10(v));
+  for (const m of [1, 2, 2.5, 5, 10]) if (v <= m * p) return m * p;
+  return 10 * p;
+}
+
 /** 0..1 -> "72%". */
 export function pct(ratio: number): string {
   return `${Math.round(ratio * 100)}%`;
