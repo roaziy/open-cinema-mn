@@ -1,9 +1,9 @@
 'use client';
 
 import { cva, type VariantProps } from 'class-variance-authority';
-import { PanelLeftIcon } from 'lucide-react';
 import { Slot } from 'radix-ui';
 import * as React from 'react';
+import { IconPanelClose } from '@/components/icons';
 import { Button } from '@/components/shadcn/button';
 import { Input } from '@/components/shadcn/input';
 import { Separator } from '@/components/shadcn/separator';
@@ -266,7 +266,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       }}
       {...props}
     >
-      <PanelLeftIcon />
+      <IconPanelClose />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   );

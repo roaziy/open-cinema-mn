@@ -1,7 +1,7 @@
 'use client';
 
-import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { IconPlus } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { count, minutesIntoDay } from '@/lib/format';
@@ -89,7 +89,7 @@ export function ScheduleView({
           onClick={() => setTarget({ mode: 'create', date })}
           disabled={halls.length === 0 || movies.length === 0}
         >
-          <Plus size={16} aria-hidden />
+          <IconPlus size={16} aria-hidden />
           Шинэ сеанс
         </Button>
       </div>

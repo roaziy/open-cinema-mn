@@ -1,7 +1,7 @@
 'use client';
 
-import { X } from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
+import { IconClose } from '@/components/icons';
 
 /** Chips with a trailing text box: Enter or comma adds, Backspace on an empty box removes the last. */
 export function GenreInput({
@@ -43,7 +43,7 @@ export function GenreInput({
             onClick={() => onChange(genres.filter((x) => x !== g))}
             className="focus-ring rounded-full p-0.5 text-muted hover:text-ink"
           >
-            <X size={12} />
+            <IconClose size={12} />
           </button>
         </span>
       ))}

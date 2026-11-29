@@ -1,20 +1,20 @@
 'use client';
 
-import {
-  LogOut,
-  Monitor,
-  Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  Settings,
-  Sun,
-} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { Dialog } from 'radix-ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  IconDesktop,
+  IconMoon,
+  IconPanelClose,
+  IconPanelOpen,
+  IconSearch,
+  IconSettings,
+  IconSignOut,
+  IconSun,
+} from '@/components/icons';
 import { Button } from '@/components/shadcn/button';
 import {
   DropdownMenu,
@@ -57,7 +57,7 @@ export function AdminHeader({ user, role, data }: { user: User; role: string; da
           className="xl:hidden"
           onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH))}
         >
-          <Search />
+          <IconSearch />
         </Button>
         <ThemeMenu />
         <ProfileMenu user={user} name={name} role={role} />
@@ -82,7 +82,7 @@ function MenuTrigger() {
       aria-expanded={shown}
       className="shrink-0 bg-raised shadow-none"
     >
-      {shown ? <PanelLeftClose /> : <PanelLeftOpen />}
+      {shown ? <IconPanelClose /> : <IconPanelOpen />}
     </Button>
   );
 }
@@ -93,7 +93,7 @@ function ThemeMenu() {
   // The stored choice is only known in the browser: render a neutral icon until then.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  const Icon = !ready || theme === 'system' ? Monitor : theme === 'dark' ? Moon : Sun;
+  const Icon = !ready || theme === 'system' ? IconDesktop : theme === 'dark' ? IconMoon : IconSun;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -105,13 +105,13 @@ function ThemeMenu() {
         <DropdownMenuLabel>Өнгөний горим</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={ready ? theme : undefined} onValueChange={setTheme}>
           <DropdownMenuRadioItem value="light">
-            <Sun /> Цайвар
+            <IconSun /> Цайвар
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="dark">
-            <Moon /> Бараан
+            <IconMoon /> Бараан
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="system">
-            <Monitor /> Системийн дагуу
+            <IconDesktop /> Системийн дагуу
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
@@ -143,11 +143,11 @@ function ProfileMenu({ user, name, role }: { user: User; name: string; role: str
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
             <Link href="/admin/account">
-              <Settings /> Бүртгэл, нууц үг
+              <IconSettings /> Бүртгэл, нууц үг
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onSelect={() => form.current?.requestSubmit()}>
-            <LogOut /> Гарах
+            <IconSignOut /> Гарах
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -212,7 +212,7 @@ function SearchDialog({ data }: { data: ShellData }) {
           type="button"
           className="focus-ring hidden min-w-60 items-center gap-2 rounded-md border bg-raised px-3 py-2 text-sm text-muted transition-colors hover:text-ink xl:flex"
         >
-          <Search className="size-4" />
+          <IconSearch className="size-4" />
           <span className="flex-1 text-left">Хайх…</span>
           <kbd className="rounded border px-1.5 text-xs">⌘K</kbd>
         </button>
@@ -232,7 +232,7 @@ function SearchDialog({ data }: { data: ShellData }) {
               if (first) go(first.href);
             }}
           >
-            <Search className="size-4 text-muted" />
+            <IconSearch className="size-4 text-muted" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}

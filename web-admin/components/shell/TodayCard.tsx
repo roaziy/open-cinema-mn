@@ -1,5 +1,5 @@
-import { MoreVertical, Ticket } from 'lucide-react';
 import Link from 'next/link';
+import { IconMore, IconTicket } from '@/components/icons';
 import { HUES } from '@/lib/hues';
 import type { ShellData } from '@/lib/shell-data';
 
@@ -27,7 +27,7 @@ export function TodayCard({ data, onNavigate }: { data: ShellData; onNavigate?: 
       />
       <div className="relative flex items-center justify-between gap-4">
         <span className="flex size-8 items-center justify-center rounded-sm bg-sidebar shadow-lg">
-          <Ticket className="size-4" />
+          <IconTicket className="size-4" />
         </span>
         <Link
           href="/admin/today"
@@ -35,7 +35,7 @@ export function TodayCard({ data, onNavigate }: { data: ShellData; onNavigate?: 
           aria-label="Өнөөдрийн сеанс"
           className="focus-ring -mr-1 flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
         >
-          <MoreVertical className="size-4" />
+          <IconMore className="size-4" />
         </Link>
       </div>
       <div className="relative flex items-end justify-between gap-4">

@@ -1,8 +1,8 @@
-import { QrCode } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
+import { IconQr } from '@/components/icons';
 import { AutoRefresh } from '@/components/staff/AutoRefresh';
 import { TodayList } from '@/components/staff/TodayList';
 import { buttonClass } from '@/components/ui/Button';
@@ -30,7 +30,7 @@ export default async function StaffToday() {
   const title = `${weekdayMn(today)}, ${dayMonth(today)}`;
   const scanButton = (
     <Link href="/staff/scan" className={`${buttonClass('primary')} h-14 w-full text-[17px]`}>
-      <QrCode size={22} />
+      <IconQr size={22} />
       Билет шалгах
     </Link>
   );

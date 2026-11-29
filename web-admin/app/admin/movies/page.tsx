@@ -1,6 +1,6 @@
-import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { IconPlus } from '@/components/icons';
 import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -22,7 +22,7 @@ export default async function MoviesPage() {
   const movies = await safely(getMovies);
   const add = (
     <Link href="/admin/movies/new" className={buttonClass('primary')}>
-      <Plus size={16} aria-hidden />
+      <IconPlus size={16} aria-hidden />
       Шинэ кино
     </Link>
   );

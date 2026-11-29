@@ -1,10 +1,10 @@
-import { Percent, RotateCcw, Ticket, TrendingUp } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { HourlyChart } from '@/components/charts/HourlyChart';
 import { BranchPills } from '@/components/dashboard/BranchPills';
 import { Delta } from '@/components/dashboard/Delta';
+import { IconPercent, IconRefund, IconTicket, IconTrend } from '@/components/icons';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -75,7 +75,7 @@ export default async function Dashboard({ searchParams }: Props) {
           className="highlight rounded-panel border border-hairline bg-raised p-5"
         >
           <div className="flex items-start gap-3">
-            <TrendingUp
+            <IconTrend
               size={20}
               strokeWidth={1.75}
               className="mt-0.5 shrink-0 text-muted"
@@ -112,7 +112,7 @@ export default async function Dashboard({ searchParams }: Props) {
           className="highlight divide-y divide-hairline rounded-panel border border-hairline bg-raised"
         >
           <Stat
-            icon={<Ticket size={20} strokeWidth={1.75} />}
+            icon={<IconTicket size={20} strokeWidth={1.75} />}
             label="Өнөөдөр зарагдсан тасалбар"
             value={count(data.today.tickets)}
             foot={
@@ -124,7 +124,7 @@ export default async function Dashboard({ searchParams }: Props) {
             }
           />
           <Stat
-            icon={<Percent size={20} strokeWidth={1.75} />}
+            icon={<IconPercent size={20} strokeWidth={1.75} />}
             label="Өнөөдрийн сеансын дүүргэлт"
             value={pct(data.today.occupancy)}
             foot={
@@ -143,7 +143,7 @@ export default async function Dashboard({ searchParams }: Props) {
             }
           />
           <Stat
-            icon={<RotateCcw size={20} strokeWidth={1.75} />}
+            icon={<IconRefund size={20} strokeWidth={1.75} />}
             label="Өнөөдрийн буцаалт"
             value={count(data.refundsToday.count)}
             foot={

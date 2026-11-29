@@ -1,8 +1,8 @@
-import { Armchair, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BranchEditButton } from '@/components/branches/BranchEditButton';
+import { IconHall, IconPlus } from '@/components/icons';
 import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -36,7 +36,7 @@ export default async function BranchPage({ params }: Props) {
           <div className="flex gap-2">
             <BranchEditButton branch={branch} />
             <Link href={`/admin/halls/new?branch=${branch.id}`} className={buttonClass('primary')}>
-              <Plus size={16} aria-hidden />
+              <IconPlus size={16} aria-hidden />
               Шинэ заал
             </Link>
           </div>
@@ -54,7 +54,7 @@ export default async function BranchPage({ params }: Props) {
                 href={`/admin/halls/${h.id}`}
                 className="focus-ring highlight flex items-center gap-3 rounded-panel border border-hairline bg-raised p-3.5 transition-colors hover:border-white/15"
               >
-                <Armchair
+                <IconHall
                   size={20}
                   strokeWidth={1.75}
                   className="shrink-0 text-muted"

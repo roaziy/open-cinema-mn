@@ -1,6 +1,5 @@
 'use client';
 
-import { ArrowLeft } from 'lucide-react';
 import { useActionState, useEffect, useState } from 'react';
 import {
   type RequestState,
@@ -8,6 +7,7 @@ import {
   type VerifyState,
   verifyOtp,
 } from '@/app/staff/login/actions';
+import { IconArrowLeft } from '@/components/icons';
 import { inputClass } from '../ui/Field';
 import { Notice } from '../ui/Notice';
 import { SubmitButton } from '../ui/SubmitButton';
@@ -105,7 +105,7 @@ export function StaffLoginForm({ next, notice }: { next: string; notice?: string
           onClick={() => setEditing(true)}
           className="focus-ring -ml-1 inline-flex items-center gap-1.5 rounded px-1 text-muted transition-colors hover:text-ink"
         >
-          <ArrowLeft size={14} /> Дугаар солих
+          <IconArrowLeft size={14} /> Дугаар солих
         </button>
         <form action={send}>
           <input type="hidden" name="phone" value={sent.phone} />

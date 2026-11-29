@@ -1,20 +1,20 @@
-import { Calendar, ChartColumn, QrCode } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { IconCalendar, IconChart, IconQr } from '@/components/icons';
 import { APP_NAME } from '@/lib/env';
 import { Logo } from '../ui/Logo';
 
 const POINTS = [
   {
-    icon: Calendar,
+    icon: IconCalendar,
     title: 'Өнөөдрийн сеанс',
     text: 'Заал бүрийн хуваарь, зарагдсан суудал',
   },
   {
-    icon: QrCode,
+    icon: IconQr,
     title: 'Хаалганы шалгалт',
     text: 'Билетийг утсаар уншуулж нэвтрүүлнэ',
   },
-  { icon: ChartColumn, title: 'Борлуулалтын тайлан', text: 'Өдөр, кино, заалаар' },
+  { icon: IconChart, title: 'Борлуулалтын тайлан', text: 'Өдөр, кино, заалаар' },
 ] as const;
 
 /** Two layers: a brand rail on wide screens, and the sign-in panel. */

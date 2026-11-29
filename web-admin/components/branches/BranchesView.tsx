@@ -1,8 +1,8 @@
 'use client';
 
-import { Building2, Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { IconBuilding, IconPen, IconPlus } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -21,7 +21,7 @@ export function BranchesView({ branches }: { branches: BranchRow[] }) {
         subtitle={`Нийт ${branches.length} салбар`}
         action={
           <Button variant="primary" onClick={() => setEditing('new')}>
-            <Plus size={16} aria-hidden />
+            <IconPlus size={16} aria-hidden />
             Шинэ салбар
           </Button>
         }
@@ -37,7 +37,7 @@ export function BranchesView({ branches }: { branches: BranchRow[] }) {
                 className="highlight group relative rounded-panel border border-hairline bg-raised p-4"
               >
                 <div className="flex items-start gap-3">
-                  <Building2
+                  <IconBuilding
                     size={22}
                     strokeWidth={1.75}
                     className="mt-0.5 shrink-0 text-muted"
@@ -58,7 +58,7 @@ export function BranchesView({ branches }: { branches: BranchRow[] }) {
                     aria-label={`${b.name} засах`}
                     className="focus-ring relative z-10 -mr-1 -mt-1 flex size-8 items-center justify-center rounded-card text-muted transition-colors hover:bg-white/[0.06] hover:text-ink"
                   >
-                    <Pencil size={16} />
+                    <IconPen size={16} />
                   </button>
                 </div>
                 <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-hairline pt-3">

@@ -1,7 +1,7 @@
 'use client';
 
-import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { IconClose } from '@/components/icons';
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -110,7 +110,7 @@ export function Drawer({
             aria-label="Хаах"
             className="focus-ring -mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-card text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink"
           >
-            <X size={18} />
+            <IconClose size={18} />
           </button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>

@@ -1,8 +1,8 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { IconChevronRight } from '@/components/icons';
 import {
   Collapsible,
   CollapsibleContent,
@@ -80,7 +80,7 @@ export function AdminSidebar({ data, appName }: { data: ShellData; appName: stri
                           <SidebarMenuButton tooltip={item.label} isActive={pathname === item.href}>
                             <item.icon />
                             <span>{item.label}</span>
-                            <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                            <IconChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                           </SidebarMenuButton>
                         </CollapsibleTrigger>
                         <CollapsibleContent>

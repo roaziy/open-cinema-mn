@@ -1,6 +1,6 @@
-import { Armchair, Lock, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { IconHall, IconLock, IconPlus } from '@/components/icons';
 import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -14,7 +14,7 @@ export default async function HallsPage() {
   const [branches, halls] = await Promise.all([safely(getBranches), safely(() => getHalls())]);
   const add = (
     <Link href="/admin/halls/new" className={buttonClass('primary')}>
-      <Plus size={16} aria-hidden />
+      <IconPlus size={16} aria-hidden />
       Шинэ заал
     </Link>
   );
@@ -51,7 +51,7 @@ export default async function HallsPage() {
                   id={`b-${b.id}`}
                   className="mb-2.5 flex items-center gap-2 text-[15px] font-semibold text-ink"
                 >
-                  <Armchair
+                  <IconHall
                     size={16}
                     strokeWidth={1.75}
                     className="shrink-0 text-muted"
@@ -79,7 +79,7 @@ export default async function HallsPage() {
                           href={`/admin/halls/${h.id}`}
                           className="focus-ring highlight flex items-center gap-3 rounded-panel border border-hairline bg-raised p-3.5 transition-colors hover:border-white/15"
                         >
-                          <Armchair
+                          <IconHall
                             size={20}
                             strokeWidth={1.75}
                             className="shrink-0 text-muted"
@@ -89,7 +89,7 @@ export default async function HallsPage() {
                             <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink">
                               {h.name}
                               {h.locked && (
-                                <Lock
+                                <IconLock
                                   size={12}
                                   className="shrink-0 text-muted"
                                   aria-label="Тасалбар олгогдсон, бүтэц түгжигдсэн"

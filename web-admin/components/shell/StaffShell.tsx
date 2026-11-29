@@ -1,15 +1,15 @@
 'use client';
 
-import { Calendar, QrCode } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { IconCalendar, IconQr } from '@/components/icons';
 import { Logo } from '../ui/Logo';
 import { AccountCard } from './AccountCard';
 
 const TABS = [
-  { href: '/staff', label: 'Өнөөдөр', icon: Calendar },
-  { href: '/staff/scan', label: 'Шалгах', icon: QrCode },
+  { href: '/staff', label: 'Өнөөдөр', icon: IconCalendar },
+  { href: '/staff/scan', label: 'Шалгах', icon: IconQr },
 ] as const;
 
 /** Phone-first: brand and account up top, two big tabs on the bottom edge. */

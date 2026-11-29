@@ -1,8 +1,8 @@
 'use client';
 
-import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { IconPlus } from '@/components/icons';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
@@ -76,7 +76,7 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
         subtitle="Билет шалгах ажилтан утасны дугаараар OTP кодоор нэвтэрнэ"
         action={
           <Button variant="primary" onClick={() => setOpen(true)} disabled={branches.length === 0}>
-            <Plus size={16} aria-hidden />
+            <IconPlus size={16} aria-hidden />
             Ажилтан нэмэх
           </Button>
         }

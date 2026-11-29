@@ -1,8 +1,8 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BranchPills } from '@/components/dashboard/BranchPills';
+import { IconChevronLeft, IconChevronRight } from '@/components/icons';
 import { DateJump } from '@/components/schedule/DateJump';
 import { ScheduleView } from '@/components/schedule/ScheduleView';
 import { buttonClass } from '@/components/ui/Button';
@@ -51,7 +51,7 @@ export default async function SchedulePage({ searchParams }: Props) {
             aria-label="Өмнөх өдөр"
             className={`${buttonClass('secondary')} !px-2.5`}
           >
-            <ChevronLeft size={16} />
+            <IconChevronLeft size={16} />
           </Link>
           <DateJump date={date} branch={branchId} />
           <Link
@@ -59,7 +59,7 @@ export default async function SchedulePage({ searchParams }: Props) {
             aria-label="Дараах өдөр"
             className={`${buttonClass('secondary')} !px-2.5`}
           >
-            <ChevronRight size={16} />
+            <IconChevronRight size={16} />
           </Link>
           {date !== today && (
             <Link href={href(today)} className={buttonClass('ghost')}>
