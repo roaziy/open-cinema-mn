@@ -29,6 +29,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     // Icon Composer document (layered Liquid Glass icon); `icon` above stays the flat fallback.
     icon: './assets/app.icon',
+    // Signing team for local device builds, kept out of the repo; every prebuild then keeps it
+    // instead of the team picked by hand in Xcode.
+    appleTeamId: process.env.APPLE_TEAM_ID,
     bundleIdentifier: process.env.APP_BUNDLE_ID ?? 'cloud.roaziy.opencinema',
     supportsTablet: false,
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
