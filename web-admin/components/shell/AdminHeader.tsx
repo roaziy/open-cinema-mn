@@ -34,12 +34,12 @@ export function AdminHeader({ data }: { data: ShellData }) {
     <header className="flex w-full items-center gap-3">
       <MenuTrigger />
       <SearchDialog data={data} />
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
           aria-label="Хайх"
-          className="md:hidden"
+          className="size-9 shrink-0 rounded-lg border border-hairline bg-raised text-body shadow-none hover:bg-fill hover:text-ink md:hidden"
           onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH))}
         >
           <IconSearch />
@@ -60,7 +60,7 @@ function MenuTrigger() {
       onClick={toggleSidebar}
       aria-label={shown ? 'Цэсийг хураах' : 'Цэс нээх'}
       aria-expanded={shown}
-      className="shrink-0 text-muted hover:text-ink"
+      className="size-9 shrink-0 rounded-lg border border-hairline bg-raised text-body shadow-none hover:bg-fill hover:text-ink"
     >
       {shown ? <IconPanelClose /> : <IconPanelOpen />}
     </Button>
@@ -77,7 +77,12 @@ function ThemeMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Өнгөний горим">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Өнгөний горим"
+          className="size-9 shrink-0 rounded-lg border border-hairline bg-raised text-body shadow-none hover:bg-fill hover:text-ink"
+        >
           <Icon />
         </Button>
       </DropdownMenuTrigger>

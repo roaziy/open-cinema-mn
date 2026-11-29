@@ -25,7 +25,7 @@ const TILT = [
 ];
 
 /**
- * The dashboard's opening banner. Always dark, in both themes: the films now showing are the
+ * The dashboard's opening banner, in the page's own theme: the films now showing are the
  * artwork, today's numbers sit on frosted tiles over them.
  */
 export function Hero({
@@ -46,7 +46,7 @@ export function Hero({
   return (
     <section
       aria-labelledby="hero-h"
-      className="dark relative isolate overflow-hidden rounded-[20px] bg-canvas text-body ring-1 ring-ink/10"
+      className="highlight relative isolate overflow-hidden rounded-[20px] border border-hairline bg-raised text-body"
     >
       {lead && (
         // biome-ignore lint/performance/noImgElement: posters come from arbitrary storage hosts
@@ -54,7 +54,7 @@ export function Hero({
           src={lead.posterUrl}
           alt=""
           aria-hidden
-          className="absolute -top-24 right-0 -z-10 h-[140%] w-2/3 object-cover opacity-35 blur-3xl"
+          className="absolute -top-24 right-0 -z-10 h-[140%] w-2/3 object-cover opacity-20 blur-3xl dark:opacity-35"
         />
       )}
       {art.length > 0 && (
@@ -68,14 +68,14 @@ export function Hero({
               key={m.id}
               src={m.posterUrl}
               alt=""
-              className={`-ml-10 aspect-[2/3] w-[112px] rounded-xl object-cover shadow-[0_18px_40px_rgb(0_0_0/0.5)] ring-1 ring-ink/15 first:ml-0 ${TILT[i]}`}
+              className={`-ml-10 aspect-[2/3] w-[112px] rounded-xl object-cover shadow-[0_14px_32px_rgb(0_0_0/0.22)] ring-1 ring-ink/10 dark:shadow-[0_18px_40px_rgb(0_0_0/0.5)] first:ml-0 ${TILT[i]}`}
             />
           ))}
         </div>
       )}
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas via-canvas/85 to-canvas/10"
+        className="absolute inset-0 -z-10 bg-gradient-to-r from-raised via-raised/85 to-raised/10"
       />
 
       <div className="p-6 sm:p-8">
@@ -92,7 +92,7 @@ export function Hero({
           {tiles.map((t) => (
             <div
               key={t.label}
-              className="min-w-0 rounded-2xl bg-ink/[0.05] p-4 ring-1 ring-ink/10 backdrop-blur-md max-sm:first:col-span-2 max-sm:last:col-span-2 sm:p-5"
+              className="min-w-0 rounded-2xl bg-raised/60 p-4 ring-1 ring-ink/10 backdrop-blur-md dark:bg-ink/[0.05] max-sm:first:col-span-2 max-sm:last:col-span-2 sm:p-5"
             >
               <dt className="flex items-center gap-2.5 text-[13px] text-muted">
                 <span
