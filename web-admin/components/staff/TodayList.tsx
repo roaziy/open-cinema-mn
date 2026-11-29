@@ -78,7 +78,7 @@ export function TodayList({
                 {scansHref && (
                   <Link
                     href={scansHref(r)}
-                    className="focus-ring shrink-0 rounded-tile px-2 py-1 text-[13px] font-medium text-body hover:bg-white/[0.06] hover:text-ink"
+                    className="focus-ring shrink-0 rounded-tile px-2 py-1 text-[13px] font-medium text-body hover:bg-ink/[0.06] hover:text-ink"
                   >
                     Шалгалт
                   </Link>

@@ -27,7 +27,7 @@ export function DateJump({
           `${base}?date=${e.target.value}${branch ? `&branch=${branch}` : ''}${extra ? `&${extra}` : ''}`,
         )
       }
-      className="focus-ring h-9 rounded-card border border-hairline bg-raised px-3 text-sm text-ink hover:border-white/15"
+      className="focus-ring h-9 rounded-card border border-hairline bg-raised px-3 text-sm text-ink hover:border-ink/15"
     />
   );
 }

@@ -170,7 +170,7 @@ export function ScheduleView({
                           <span
                             key={t.label}
                             aria-hidden
-                            className="pointer-events-none absolute inset-y-0 w-px bg-white/[0.04]"
+                            className="pointer-events-none absolute inset-y-0 w-px bg-ink/[0.04]"
                             style={{ left: `${t.left}%` }}
                           />
                         ))}
@@ -189,7 +189,7 @@ export function ScheduleView({
                                 onClick={() => setTarget({ mode: 'edit', showtime: s })}
                                 aria-label={chipLabel(s, fmt(startMin))}
                                 className={`focus-ring absolute inset-y-2 overflow-hidden rounded-card border text-left transition-[filter,border-color] hover:brightness-125 ${
-                                  cancelled ? 'border-dashed border-white/15' : 'border-white/10'
+                                  cancelled ? 'border-dashed border-ink/15' : 'border-ink/10'
                                 } ${ended || cancelled ? 'opacity-50' : ''}`}
                                 style={{
                                   left: `${left}%`,

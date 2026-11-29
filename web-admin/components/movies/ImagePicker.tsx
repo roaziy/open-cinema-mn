@@ -76,7 +76,7 @@ export function ImagePicker({
         aria-busy={busy}
         disabled={busy}
         onClick={() => input.current?.click()}
-        className={`focus-ring group relative block w-full overflow-hidden rounded-card border border-dashed border-white/15 bg-canvas transition-colors hover:border-white/30 ${aspect}`}
+        className={`focus-ring group relative block w-full overflow-hidden rounded-card border border-dashed border-ink/15 bg-canvas transition-colors hover:border-ink/30 ${aspect}`}
       >
         {shown ? (
           // biome-ignore lint/performance/noImgElement: local preview of a just-picked file

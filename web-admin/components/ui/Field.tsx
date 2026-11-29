@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes } from 'react';
 
 export const inputClass =
-  'focus-ring h-11 w-full rounded-card border border-hairline bg-raised px-3.5 text-[15px] text-ink placeholder:text-muted/70 transition-colors hover:border-white/15 focus:border-action/70';
+  'focus-ring h-11 w-full rounded-card border border-hairline bg-raised px-3.5 text-[15px] text-ink placeholder:text-muted/70 transition-colors hover:border-ink/15 focus:border-action/70';
 
 export function Field({
   label,

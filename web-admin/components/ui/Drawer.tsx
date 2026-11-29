@@ -108,7 +108,7 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Хаах"
-            className="focus-ring -mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-card text-muted transition-colors hover:bg-white/[0.06] hover:text-ink"
+            className="focus-ring -mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-card text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink"
           >
             <X size={18} />
           </button>
