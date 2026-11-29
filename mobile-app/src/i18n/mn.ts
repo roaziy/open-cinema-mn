@@ -171,6 +171,7 @@ export const mn = {
   'ticket.calendarDenied': 'Календарь руу хандах эрх олгогдоогүй',
   'ticket.calendarFail': 'Календарьт нэмж чадсангүй',
   'ticket.n': '{n} / {total}',
+  'ticket.walletPick': 'Аль суудлыг Wallet-д нэмэх вэ?',
   'receipt.processing': 'Захиалгыг шалгаж байна',
   'receipt.printing': 'Тасалбар хэвлэж байна',
   'receipt.done': 'Захиалга баталгаажлаа',

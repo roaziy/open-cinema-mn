@@ -172,6 +172,7 @@ export const en: Record<TKey, string> = {
   'ticket.calendarDenied': 'Calendar access was not allowed',
   'ticket.calendarFail': 'Could not add to calendar',
   'ticket.n': '{n} of {total}',
+  'ticket.walletPick': 'Which seat to add to Wallet?',
   'receipt.processing': 'Processing your order',
   'receipt.printing': 'Printing your tickets',
   'receipt.done': 'Order complete',

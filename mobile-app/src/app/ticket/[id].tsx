@@ -30,7 +30,9 @@ import { AddPassButton, canAddPasses } from '../../../modules/wallet-pass/src';
 
 /** Apple's own Wallet button, when this build has the module and the device can add passes. */
 const NativeWallet = AddPassButton && canAddPasses() ? AddPassButton : null;
-const hasWallet = !!NativeWallet || process.env.EXPO_OS === 'ios';
+/** Fill and ink Apple draws in its dark Wallet button; the Calendar button copies them. */
+const PASS_FILL = '#1D1E1E';
+const PASS_INK = '#FFFFFF';
 
 /** One ticket, or the printed receipt of a booking when opened right after paying (`?booking=`). */
 export default function TicketScreen() {
@@ -80,29 +82,17 @@ export default function TicketScreen() {
   );
 }
 
-/** Right after paying: the receipt prints, then Wallet for each ticket and Calendar once. */
+/** Right after paying: the receipt prints, then one Wallet button and Calendar. */
 function Paid({ booking }: { booking: BookingView }) {
-  const { t } = useI18n();
   const { tickets, failed } = useBookingTickets(booking.ticketIds);
-  const several = (tickets?.length ?? 0) > 1;
   return (
     <View style={styles.block}>
       <ReceiptPrinter booking={booking} tickets={tickets} />
       {failed ? <ErrorState error={failed.error} onRetry={() => failed.refetch()} /> : null}
-      {tickets ? (
+      {tickets?.[0] ? (
         <View style={styles.actions}>
-          {tickets.map((tk) => (
-            <View key={tk.id} style={styles.walletRow}>
-              {several && hasWallet ? (
-                <Text style={styles.count}>
-                  {t('ticket.seat')} {tk.seat.rowLabel}
-                  {tk.seat.number}
-                </Text>
-              ) : null}
-              <WalletButton ticket={tk} />
-            </View>
-          ))}
-          <CalendarButton ticket={tickets[0] as TicketView} />
+          <WalletButton tickets={tickets} />
+          <CalendarButton ticket={tickets[0]} />
         </View>
       ) : null}
     </View>
@@ -122,7 +112,7 @@ function TicketBlock({ id }: { id: string }) {
       <TicketStub ticket={ticket} />
       {ticket.status === 'valid' ? (
         <View style={styles.actions}>
-          <WalletButton ticket={ticket} />
+          <WalletButton tickets={[ticket]} />
           <CalendarButton ticket={ticket} />
         </View>
       ) : null}
@@ -130,12 +120,15 @@ function TicketBlock({ id }: { id: string }) {
   );
 }
 
-function WalletButton({ ticket }: { ticket: TicketView }) {
+/**
+ * One Wallet button for the whole booking. Apple's sheet adds one pass at a time here, so with
+ * several seats a system alert asks which seat first.
+ */
+function WalletButton({ tickets }: { tickets: TicketView[] }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
 
-  const wallet = async () => {
-    if (busy) return;
+  const add = async (ticket: TicketView) => {
     setBusy(true);
     const res = await addToWallet(ticket.id, t);
     setBusy(false);
@@ -145,9 +138,20 @@ function WalletButton({ ticket }: { ticket: TicketView }) {
     }
   };
 
+  const wallet = () => {
+    if (busy) return;
+    if (tickets.length === 1) return void add(tickets[0] as TicketView);
+    Alert.alert(t('ticket.walletPick'), undefined, [
+      ...tickets.map((tk) => ({
+        text: `${t('ticket.seat')} ${tk.seat.rowLabel}${tk.seat.number}`,
+        onPress: () => void add(tk),
+      })),
+      { text: t('common.cancel'), style: 'cancel' as const },
+    ]);
+  };
+
   if (NativeWallet) {
-    // Apple draws the button (and its font); the frame around it is the app's, so it matches
-    // the Calendar button below.
+    // Apple draws the button, its artwork and its label; the frame (height, radius) is the app's.
     return (
       <View style={[styles.action, styles.walletFrame, busy && styles.busy]}>
         <NativeWallet variant="black" onPress={wallet} style={styles.passButton} />
@@ -166,7 +170,7 @@ function WalletButton({ ticket }: { ticket: TicketView }) {
       {busy ? (
         <ActivityIndicator color={colors.ink} />
       ) : (
-        <Text style={styles.actionText}>{t('ticket.wallet')}</Text>
+        <Text style={styles.passLabel}>{t('ticket.wallet')}</Text>
       )}
     </Pressable>
   );
@@ -198,8 +202,8 @@ function CalendarButton({ ticket }: { ticket: TicketView }) {
 
   return (
     <Pressable style={styles.action} onPress={calendar} accessibilityRole="button">
-      <CalendarPlus size={20} strokeWidth={1.75} color={colors.ink} />
-      <Text style={styles.actionText}>{t('ticket.calendar')}</Text>
+      <CalendarPlus size={23} strokeWidth={2} color={PASS_INK} />
+      <Text style={styles.passLabel}>{t('ticket.calendar')}</Text>
     </Pressable>
   );
 }
@@ -209,22 +213,22 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: space.lg, gap: space.xxl },
   done: { ...type.bodyMedium, color: colors.action },
   block: { gap: space.md },
-  count: { ...type.footnote, color: colors.muted, marginLeft: space.xs },
   actions: { gap: space.sm },
-  walletRow: { gap: space.sm },
+  // Twin of Apple's dark PKAddPassButton at this height (measured on device): same fill, a 20 pt
+  // tall glyph, a 20 pt system-font label 10 pt after it.
   action: {
     borderCurve: 'continuous',
     height: 50,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.sm,
+    gap: 7,
     borderRadius: radius.card,
-    // The raised tone matches Apple's dark Wallet button, so both actions read as a pair.
-    backgroundColor: colors.raised,
+    backgroundColor: PASS_FILL,
   },
   busy: { opacity: 0.6 },
-  walletFrame: { overflow: 'hidden', paddingHorizontal: 0 },
+  walletFrame: { overflow: 'hidden' },
   passButton: StyleSheet.absoluteFill,
-  actionText: { ...type.headline, color: colors.ink },
+  // The system font, like Apple's label: a real weight, not a synthesized one.
+  passLabel: { fontSize: 20, fontWeight: '600', color: PASS_INK },
 });
