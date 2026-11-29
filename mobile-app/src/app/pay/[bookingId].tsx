@@ -60,7 +60,7 @@ export default function PayScreen() {
     if (!data || moved.current) return;
     if (data.status === 'paid' && data.ticketIds[0]) {
       moved.current = true;
-      haptic.success();
+      // The success haptic fires on the ticket screen, when the receipt reads "Order complete".
       router.replace(`/ticket/${data.ticketIds[0]}?booking=${data.id}`);
     }
   }, [data]);

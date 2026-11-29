@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { type BookingView, BookingViewSchema, type TicketView, TicketViewSchema } from '@/shared';
 import { ApiError, api } from './api';
 import { getUserId, useAuth } from './auth';
@@ -70,7 +70,22 @@ export function offlineSince(data: object | undefined): string | null {
 }
 
 export function useTicket(id: string) {
-  return useQuery({
+  return useQuery(ticketQuery(id));
+}
+
+/** Every ticket of a booking; `tickets` is set once all of them are loaded. */
+export function useBookingTickets(ids: string[]) {
+  return useQueries({
+    queries: ids.map(ticketQuery),
+    combine: (qs) => ({
+      tickets: qs.every((q) => q.data) ? qs.map((q) => q.data as TicketView) : null,
+      failed: qs.find((q) => q.isError && !q.data) ?? null,
+    }),
+  });
+}
+
+function ticketQuery(id: string) {
+  return queryOptions({
     queryKey: orderKeys.ticket(id),
     queryFn: async () => {
       const userId = getUserId();
