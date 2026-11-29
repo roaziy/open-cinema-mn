@@ -157,14 +157,20 @@ export default async function Dashboard({ searchParams }: Props) {
           <h2 id="sales-h" className="text-[15px] font-semibold text-ink">
             Цаг тутмын борлуулалт
           </h2>
-          <p className="mt-0.5 text-[13px] text-muted">
-            {data.today.tickets === 0
-              ? 'Өнөөдөр тасалбар хараахан зарагдаагүй байна.'
-              : 'Багана дээр заагаад тухайн цагийн дүнг харна.'}
-          </p>
-          <div className="mt-5">
-            <HourlyChart hours={data.hourlySales} nowHour={nowHour} />
-          </div>
+          {data.today.tickets === 0 ? (
+            <Empty bare title="Өнөөдөр тасалбар зарагдаагүй байна">
+              Эхний борлуулалт орж ирэхэд цаг бүрээр нь энд харагдана.
+            </Empty>
+          ) : (
+            <>
+              <p className="mt-0.5 text-[13px] text-muted">
+                Багана дээр заагаад тухайн цагийн дүнг харна.
+              </p>
+              <div className="mt-5">
+                <HourlyChart hours={data.hourlySales} nowHour={nowHour} />
+              </div>
+            </>
+          )}
         </section>
 
         <section
@@ -175,9 +181,9 @@ export default async function Dashboard({ searchParams }: Props) {
             Өнөөдрийн шилдэг кино
           </h2>
           {data.topFilms.length === 0 ? (
-            <div className="mt-4">
-              <Empty title="Өнөөдөр борлуулалт алга">Тасалбар зарагдахад эндээс харагдана.</Empty>
-            </div>
+            <Empty bare title="Өнөөдөр борлуулалт алга">
+              Тасалбар зарагдахад кинонууд энд эрэмбэлэгдэнэ.
+            </Empty>
           ) : (
             <>
               <PosterCluster films={data.topFilms} className="mx-auto mt-3 hidden sm:block" />
@@ -232,7 +238,7 @@ export default async function Dashboard({ searchParams }: Props) {
             capacity: u.capacity,
           }))}
         >
-          <Empty title="Удахгүй эхлэх сеанс алга">
+          <Empty bare title="Удахгүй эхлэх сеанс алга">
             <Link href="/admin/schedule" className="text-ink underline underline-offset-2">
               Хуваарьт сеанс нэмэх
             </Link>
