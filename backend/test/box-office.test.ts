@@ -94,13 +94,13 @@ describe('fetchBoxOffice', () => {
     expect(one).toMatchObject({
       synopsis: 'Тайлбар 1',
       durationMin: 120,
-      ageRating: '12+',
+      ageRating: 'PG-13',
       genres: ['Тулаант', 'Odd'],
       posterPath: '/poster1.jpg',
       trailerUrl: 'https://www.youtube.com/watch?v=trailer_123',
     });
     expect(two.synopsis).toBe('English text');
-    expect(six.ageRating).toBe('15+');
+    expect(six.ageRating).toBe('PG-13');
     expect(calls.every((c) => c.url.startsWith('https://api.themoviedb.org/3/'))).toBe(true);
     expect(calls.every((c) => c.auth === 'Bearer tok')).toBe(true);
   });
@@ -160,12 +160,13 @@ describe('ageRatingOf', () => {
   const of = (country: string, certification: string) => ({
     release_dates: { results: [{ iso_3166_1: country, release_dates: [{ certification }] }] },
   });
-  it('reads US ratings, numeric ratings and guesses 12+ without one', () => {
-    expect(ageRatingOf(of('US', 'R'), 'US')).toBe('16+');
-    expect(ageRatingOf(of('US', 'G'), 'MN')).toBe('0+');
-    expect(ageRatingOf(of('DE', '16'), 'DE')).toBe('16+');
-    expect(ageRatingOf(of('AU', 'MA15+'), 'AU')).toBe('15+');
-    expect(ageRatingOf({ release_dates: null }, 'US')).toBe('12+');
+  it('reads US ratings, maps numeric ones and guesses PG-13 without one', () => {
+    expect(ageRatingOf(of('US', 'R'), 'US')).toBe('R');
+    expect(ageRatingOf(of('US', 'G'), 'MN')).toBe('G');
+    expect(ageRatingOf(of('DE', '16'), 'DE')).toBe('R');
+    expect(ageRatingOf(of('AU', 'MA15+'), 'AU')).toBe('PG-13');
+    expect(ageRatingOf(of('AU', 'M'), 'AU')).toBe('PG-13');
+    expect(ageRatingOf({ release_dates: null }, 'US')).toBe('PG-13');
   });
 });
 
@@ -174,7 +175,7 @@ const film = (tmdbId: number, status: 'now' | 'soon' = 'now'): TmdbFilm => ({
   title: `Film ${tmdbId}`,
   synopsis: 'x',
   durationMin: 110,
-  ageRating: '12+',
+  ageRating: 'PG-13',
   genres: ['Драм'],
   posterPath: `/p${tmdbId}.jpg`,
   backdropPath: `/b${tmdbId}.jpg`,
@@ -225,7 +226,7 @@ describe('importFilms', () => {
       .values({
         title: 'Admin film',
         durationMin: 90,
-        ageRating: '0+',
+        ageRating: 'G',
         posterUrl: 'https://x/p.jpg',
         releaseDate: '2026-11-01',
         status: 'now',
@@ -296,7 +297,7 @@ describe('scheduleWeek', () => {
       [100, 130].map((durationMin, i) => ({
         title: `Now ${i}`,
         durationMin,
-        ageRating: '12+',
+        ageRating: 'PG-13' as const,
         posterUrl: 'https://x/p.jpg',
         releaseDate: '2026-11-01',
         status: 'now' as const,

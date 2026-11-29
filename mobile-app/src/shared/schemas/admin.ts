@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { avoidOrange } from '../palette';
+import { AgeRatingSchema, AgeRatingWire } from '../rating';
 
 export const SeatKindSchema = z.enum(['standard', 'premium', 'wheelchair', 'blocked']);
 export type SeatKind = z.infer<typeof SeatKindSchema>;
@@ -108,10 +109,13 @@ export type AdminHallDetail = z.infer<typeof AdminHallDetailSchema>;
 export const AdminMovieBody = z.object({
   title: z.string().trim().min(1).max(200),
   synopsis: z.string().max(5000).default(''),
+  shortSynopsis: z.string().trim().max(160).default(''),
   durationMin: z.number().int().min(1).max(600),
-  ageRating: z.string().trim().min(1).max(10),
+  ageRating: AgeRatingSchema,
   genres: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
   posterUrl: HttpUrl,
+  /** Required for every film saved from the admin; films imported from TMDB may lack one. */
+  logoUrl: HttpUrl,
   backdropUrl: HttpUrl.nullable().default(null),
   trailerUrl: HttpUrl.nullable().default(null),
   tone: Tone.default('#2E6BF0'),
@@ -124,10 +128,12 @@ export const AdminMoviePatch = z
   .object({
     title: AdminMovieBody.shape.title,
     synopsis: z.string().max(5000),
+    shortSynopsis: z.string().trim().max(160),
     durationMin: AdminMovieBody.shape.durationMin,
-    ageRating: AdminMovieBody.shape.ageRating,
+    ageRating: AgeRatingSchema,
     genres: z.array(z.string().trim().min(1).max(40)).max(10),
     posterUrl: HttpUrl,
+    logoUrl: HttpUrl,
     backdropUrl: HttpUrl.nullable(),
     trailerUrl: HttpUrl.nullable(),
     tone: Tone,
@@ -141,10 +147,12 @@ export const AdminMovieSchema = z.object({
   id: z.string(),
   title: z.string(),
   synopsis: z.string(),
+  shortSynopsis: z.string().default(''),
   durationMin: z.number().int(),
-  ageRating: z.string(),
+  ageRating: AgeRatingWire,
   genres: z.array(z.string()),
   posterUrl: z.string(),
+  logoUrl: z.string().nullable().default(null),
   backdropUrl: z.string().nullable(),
   trailerUrl: z.string().nullable(),
   tone: z.string(),

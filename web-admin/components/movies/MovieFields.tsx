@@ -3,6 +3,10 @@
 import { Labeled, Select, TextArea, TextInput } from '@/components/ui/Inputs';
 import { GenreInput } from './GenreInput';
 import type { Form } from './movieForm';
+import { RatingPicker } from './RatingPicker';
+
+/** The header blurb's limit (the API's too): about three lines on a phone. */
+const SHORT_MAX = 160;
 
 /** The text fields of the movie form. */
 export function MovieFields({
@@ -20,6 +24,21 @@ export function MovieFields({
           value={f.title}
           maxLength={200}
           onChange={(e) => set('title', e.target.value)}
+        />
+      </Labeled>
+      <Labeled
+        label="Богино тайлбар"
+        htmlFor="m-short"
+        className="sm:col-span-2"
+        hint={`Апп-ын толгой хэсэгт лого, огнооны доор 3 мөрөөр харагдана. Хоосон бол доорх тайлбарын эхлэл гарна. ${f.shortSynopsis.length}/${SHORT_MAX}`}
+      >
+        <TextArea
+          id="m-short"
+          rows={2}
+          maxLength={SHORT_MAX}
+          className="min-h-0"
+          value={f.shortSynopsis}
+          onChange={(e) => set('shortSynopsis', e.target.value)}
         />
       </Labeled>
       <Labeled label="Тайлбар" htmlFor="m-syn" className="sm:col-span-2">
@@ -41,14 +60,7 @@ export function MovieFields({
           onChange={(e) => set('durationMin', e.target.value)}
         />
       </Labeled>
-      <Labeled label="Насны ангилал" htmlFor="m-age" hint="Жишээ нь 12+, 16+">
-        <TextInput
-          id="m-age"
-          maxLength={10}
-          value={f.ageRating}
-          onChange={(e) => set('ageRating', e.target.value)}
-        />
-      </Labeled>
+      <RatingPicker value={f.ageRating} onChange={(r) => set('ageRating', r)} />
       <Labeled label="Гарах огноо" htmlFor="m-date">
         <TextInput
           id="m-date"

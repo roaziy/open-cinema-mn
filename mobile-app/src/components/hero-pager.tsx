@@ -17,9 +17,9 @@ import { haptic } from '@/lib/haptics';
 import type { MovieSummary } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
-import { AgeBadge } from './age-badge';
 import { KeyArt } from './key-art';
 import { Pressable } from './pressable';
+import { RatingBadge } from './rating-badge';
 
 export const HERO_HEIGHT = 720;
 /** Room under the art for the button, the facts and the page dots. */
@@ -170,8 +170,8 @@ function Page({
           <Text style={styles.ctaText}>{t('home.book')}</Text>
         </Pressable>
         <View style={styles.metaRow}>
+          <RatingBadge rating={movie.ageRating} />
           <Text style={styles.meta}>{formatDuration(movie.durationMin, t)}</Text>
-          <AgeBadge rating={movie.ageRating} />
         </View>
       </View>
     </View>

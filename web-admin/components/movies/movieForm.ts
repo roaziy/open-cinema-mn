@@ -1,13 +1,15 @@
 import { todayUb } from '@/lib/format';
-import { type AdminMovie, AdminMovieBody } from '@/lib/shared';
+import { type AdminMovie, AdminMovieBody, type AgeRating } from '@/lib/shared';
 
 export type Form = {
   title: string;
   synopsis: string;
+  shortSynopsis: string;
   durationMin: string;
-  ageRating: string;
+  ageRating: AgeRating | '';
   genres: string[];
   posterUrl: string;
+  logoUrl: string;
   backdropUrl: string;
   trailerUrl: string;
   tone: string;
@@ -18,10 +20,12 @@ export type Form = {
 const FIELD_LABEL: Record<string, string> = {
   title: 'Нэр',
   synopsis: 'Тайлбар',
+  shortSynopsis: 'Богино тайлбар',
   durationMin: 'Үргэлжлэх хугацаа',
   ageRating: 'Насны ангилал',
   genres: 'Төрөл',
   posterUrl: 'Постер',
+  logoUrl: 'Лого',
   backdropUrl: 'Баннер',
   trailerUrl: 'Трейлер холбоос',
   tone: 'Өнгө',
@@ -32,10 +36,12 @@ export function initialForm(m: AdminMovie | null): Form {
   return {
     title: m?.title ?? '',
     synopsis: m?.synopsis ?? '',
+    shortSynopsis: m?.shortSynopsis ?? '',
     durationMin: m ? String(m.durationMin) : '',
     ageRating: m?.ageRating ?? '',
     genres: m?.genres ?? [],
     posterUrl: m?.posterUrl ?? '',
+    logoUrl: m?.logoUrl ?? '',
     backdropUrl: m?.backdropUrl ?? '',
     trailerUrl: m?.trailerUrl ?? '',
     tone: m?.tone ?? '#2E6BF0',
@@ -51,10 +57,12 @@ export function toBody(
   const parsed = AdminMovieBody.safeParse({
     title: f.title,
     synopsis: f.synopsis,
+    shortSynopsis: f.shortSynopsis,
     durationMin: f.durationMin === '' ? Number.NaN : Number(f.durationMin),
     ageRating: f.ageRating,
     genres: f.genres,
     posterUrl: f.posterUrl,
+    logoUrl: f.logoUrl,
     backdropUrl: f.backdropUrl || null,
     trailerUrl: f.trailerUrl || null,
     tone: f.tone,

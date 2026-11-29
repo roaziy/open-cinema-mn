@@ -57,7 +57,13 @@ export function createCatalogRouter(deps: AppDeps, limiters: Limiters): Router {
 
   r.get('/movies/:id', async (req, res) => {
     const m = await findMovie(req.params.id);
-    const detail: MovieDetail = { ...toSummary(m), synopsis: m.synopsis, trailerUrl: m.trailerUrl };
+    const detail: MovieDetail = {
+      ...toSummary(m),
+      synopsis: m.synopsis,
+      shortSynopsis: m.shortSynopsis,
+      logoUrl: m.logoUrl,
+      trailerUrl: m.trailerUrl,
+    };
     res.json(detail);
   });
 

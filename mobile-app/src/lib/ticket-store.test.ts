@@ -19,7 +19,7 @@ const ticket = (id: string): TicketView =>
       posterUrl: 'p',
       backdropUrl: null,
       tone: '#2E6BF0',
-      ageRating: '12+',
+      ageRating: 'PG-13',
       durationMin: 90,
       genres: [],
       status: 'now',

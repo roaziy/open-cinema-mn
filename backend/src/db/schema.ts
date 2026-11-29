@@ -15,7 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { type ScanResult, type SeatKind, SeatKindSchema } from '../shared';
+import { AGE_RATINGS, type ScanResult, type SeatKind, SeatKindSchema } from '../shared';
 
 const id = () => uuid('id').primaryKey().default(sql`gen_random_uuid()`);
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -27,6 +27,7 @@ export const userRole = pgEnum('user_role', ['guest', 'customer', 'staff', 'admi
 export const staffRole = pgEnum('staff_role', ['staff', 'admin']);
 // Same values as the shared contract so API and clients cannot drift apart.
 export const seatKind = pgEnum('seat_kind', SeatKindSchema.options as [SeatKind, ...SeatKind[]]);
+export const ageRating = pgEnum('age_rating', AGE_RATINGS);
 export const movieStatus = pgEnum('movie_status', ['now', 'soon', 'archived']);
 export const showtimeFormat = pgEnum('showtime_format', ['2D', '3D', 'IMAX']);
 export const showtimeStatus = pgEnum('showtime_status', ['scheduled', 'cancelled']);
@@ -200,10 +201,14 @@ export const movies = pgTable(
     id: id(),
     title: text('title').notNull(),
     synopsis: text('synopsis').notNull().default(''),
+    /** The header's blurb, at most 160 characters; empty means the apps show `synopsis`. */
+    shortSynopsis: text('short_synopsis').notNull().default(''),
     durationMin: integer('duration_min').notNull(),
-    ageRating: text('age_rating').notNull(),
+    ageRating: ageRating('age_rating').notNull(),
     genres: text('genres').array().notNull().default(sql`'{}'::text[]`),
     posterUrl: text('poster_url').notNull(),
+    /** The film's title logo. Required by the admin form; null on rows made before it was. */
+    logoUrl: text('logo_url'),
     backdropUrl: text('backdrop_url'),
     trailerUrl: text('trailer_url'),
     tone: text('tone').notNull().default('#2E6BF0'),

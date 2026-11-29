@@ -170,9 +170,10 @@ describe('palette', () => {
       title: 'T',
       synopsis: '',
       durationMin: 100,
-      ageRating: '12+',
+      ageRating: 'PG-13',
       genres: [],
       posterUrl: 'https://x.mn/p.jpg',
+      logoUrl: 'https://x.mn/logo.png',
       releaseDate: '2026-11-01',
       status: 'now',
     };

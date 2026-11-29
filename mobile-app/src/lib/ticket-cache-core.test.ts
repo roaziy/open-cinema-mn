@@ -26,7 +26,7 @@ const ticket = (id: string, over: Partial<TicketView> = {}): TicketView => ({
     posterUrl: 'https://x.mn/p.jpg',
     backdropUrl: null,
     tone: '#2E6BF0',
-    ageRating: '12+',
+    ageRating: 'PG-13',
     durationMin: 100,
     genres: [],
     status: 'now',

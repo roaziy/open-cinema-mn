@@ -123,6 +123,21 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
                   зурагт харагдана. Байхгүй бол постерыг ашиглана.
                 </p>
               </div>
+              <div className="space-y-1.5">
+                <ImagePicker
+                  label="Лого"
+                  url={f.logoUrl || null}
+                  aspect="aspect-[16/5]"
+                  alpha
+                  onUploaded={(url) => set('logoUrl', url)}
+                  onError={(m) => setErrors([m])}
+                  onBusy={onBusy}
+                />
+                <p className="text-[13px] text-muted">
+                  Киноны нэрийн лого, тунгалаг дэвсгэртэй PNG эсвэл WebP. Апп-ын толгойд нэрийн
+                  оронд гарна. Заавал оруулна.
+                </p>
+              </div>
               <ToneField
                 value={f.tone}
                 suggested={toneSuggested}

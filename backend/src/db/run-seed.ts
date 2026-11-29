@@ -4,7 +4,14 @@ import { hash } from '@node-rs/argon2';
 import { sql } from 'drizzle-orm';
 import { BACKEND_ROOT } from '../lib/paths';
 import { PREMIUM_EXTRA, planDay, priceFor } from '../services/schedule';
-import { addDays, generateSeats, type HallGenParams, ubDate, ubDayRange } from '../shared';
+import {
+  type AgeRating,
+  addDays,
+  generateSeats,
+  type HallGenParams,
+  ubDate,
+  ubDayRange,
+} from '../shared';
 import type { StorageProvider } from '../storage';
 import type { Db } from './client';
 import { branches, halls, movies, seats, showtimes, staffAccounts } from './schema';
@@ -17,7 +24,7 @@ type FilmSeed = {
   tone: string;
   genre: string;
   durationMin: number;
-  ageRating: string;
+  ageRating: AgeRating;
   /** Days from today: <= 0 is already showing, > 0 is coming soon. */
   releaseOffsetDays: number;
   synopsis: string;
@@ -30,7 +37,7 @@ const FILMS: FilmSeed[] = [
     tone: '#3D6FC2',
     genre: 'Драм',
     durationMin: 128,
-    ageRating: '16+',
+    ageRating: 'R',
     releaseOffsetDays: -21,
     synopsis:
       'Хот руу явсан эгч нь гэнэт буцаж ирэхэд хоёр дүүгийн нам гүм өвөл самуурна. Талын салхи хуучин зөрчлийг ил гаргаж, тэд эцсийн шийдвэрээ гаргахаас өөр аргагүй болно.',
@@ -41,7 +48,7 @@ const FILMS: FilmSeed[] = [
     tone: '#E63B2E',
     genre: 'Триллер',
     durationMin: 112,
-    ageRating: '18+',
+    ageRating: 'NC-17',
     releaseOffsetDays: -14,
     synopsis:
       'Шөнийн автобусны жолооч сүүлчийн эргэлтдээ нэг сэжигтэй зорчигч тээнэ. Үүр цайхаас өмнө тэр өөрийн өнгөрсөн нууцтай нүүр тулах ёстой болно.',
@@ -52,7 +59,7 @@ const FILMS: FilmSeed[] = [
     tone: '#3B7C99',
     genre: 'Адал явдал',
     durationMin: 104,
-    ageRating: '12+',
+    ageRating: 'PG-13',
     releaseOffsetDays: -7,
     synopsis:
       'Гурван хүүхэд өвлийн амралтаараа хөлдсөн голын дагуу өвөөгийнхөө нутаг руу явахаар шийднэ. Нимгэн мөс, ширүүн цаг агаар тэдний нөхөрлөлийг хамгийн хатуу шалгалтад оруулна.',
@@ -63,7 +70,7 @@ const FILMS: FilmSeed[] = [
     tone: '#B3262B',
     genre: 'Түүхэн',
     durationMin: 141,
-    ageRating: '16+',
+    ageRating: 'R',
     releaseOffsetDays: 12,
     synopsis:
       'Өнгөрсөн зууны эхээр нэгэн малчин өвөг дээдсийнхээ өв болсон улаан морийг аврахаар хол газар зорино. Түүний аялал нэг гэр бүлийн төдийгүй бүхэл бүтэн үеийн түүхийг өгүүлнэ.',
@@ -74,7 +81,7 @@ const FILMS: FilmSeed[] = [
     tone: '#F4C542',
     genre: 'Хүүхэлдэйн кино',
     durationMin: 91,
-    ageRating: '0+',
+    ageRating: 'G',
     releaseOffsetDays: -28,
     synopsis:
       'Тоглоомын дэлгүүрийн тавиур дээрх жижигхэн хотод тоглоомууд шөнө бүр амилдаг. Шинэ тоглоом ирэхэд тэд хамтдаа хотоо аврах нууц даалгавар авна.',
@@ -85,7 +92,7 @@ const FILMS: FilmSeed[] = [
     tone: '#2F7F74',
     genre: 'Уран зөгнөлт',
     durationMin: 122,
-    ageRating: '12+',
+    ageRating: 'PG-13',
     releaseOffsetDays: 26,
     synopsis:
       'Алслагдсан ажиглалтын цэгийн инженер тэнгэрээс ирсэн нууцлаг дохио хүлээн авна. Тэр дохиог тайлах тусам өөрийн санаж буй дурсамжууд үнэн эсэхэд эргэлзэж эхэлнэ.',

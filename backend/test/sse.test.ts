@@ -39,7 +39,7 @@ async function setup() {
     .values({
       title: 'M',
       durationMin: 90,
-      ageRating: '12+',
+      ageRating: 'PG-13',
       posterUrl: 'p',
       status: 'now',
       releaseDate: '2026-11-01',

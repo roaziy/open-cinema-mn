@@ -14,6 +14,7 @@ export function ImagePicker({
   label,
   url,
   aspect,
+  alpha = false,
   onUploaded,
   onError,
   onBusy,
@@ -21,6 +22,8 @@ export function ImagePicker({
   label: string;
   url: string | null;
   aspect: string;
+  /** A transparent title logo: PNG or WebP only, kept transparent, shown whole instead of cropped. */
+  alpha?: boolean;
   onUploaded: (url: string, file: File) => void;
   onError: (message: string) => void;
   onBusy: (busy: boolean) => void;
@@ -33,7 +36,11 @@ export function ImagePicker({
 
   async function pick(file: File | undefined) {
     if (!file) return;
-    const problem = imageProblem(file);
+    const problem =
+      imageProblem(file) ??
+      (alpha && file.type === 'image/jpeg'
+        ? 'Лого тунгалаг дэвсгэртэй PNG эсвэл WebP байх ёстой.'
+        : null);
     if (problem) {
       onError(problem);
       if (input.current) input.current.value = '';
@@ -47,7 +54,7 @@ export function ImagePicker({
     setBusy(true);
     onBusy(true);
     try {
-      const ready = await prepareImage(file);
+      const ready = await prepareImage(file, { alpha });
       onUploaded(await uploadImage(ready), ready);
     } catch (err) {
       onError(
@@ -76,11 +83,15 @@ export function ImagePicker({
         aria-busy={busy}
         disabled={busy}
         onClick={() => input.current?.click()}
-        className={`focus-ring group relative block w-full overflow-hidden rounded-card border border-dashed border-ink/15 bg-canvas transition-colors hover:border-ink/30 ${aspect}`}
+        className={`focus-ring group relative block w-full overflow-hidden rounded-card border border-dashed border-ink/15 bg-canvas transition-colors hover:border-ink/30 ${aspect} ${alpha ? 'dark' : ''}`}
       >
         {shown ? (
           // biome-ignore lint/performance/noImgElement: local preview of a just-picked file
-          <img src={shown} alt="" className="absolute inset-0 size-full object-cover" />
+          <img
+            src={shown}
+            alt=""
+            className={`absolute inset-0 size-full ${alpha ? 'object-contain p-4' : 'object-cover'}`}
+          />
         ) : (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-muted">
             <IconUpload size={22} />
@@ -101,7 +112,7 @@ export function ImagePicker({
       <input
         ref={input}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={alpha ? 'image/png,image/webp' : 'image/jpeg,image/png,image/webp'}
         className="sr-only"
         tabIndex={-1}
         aria-hidden

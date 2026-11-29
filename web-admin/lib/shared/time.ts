@@ -29,6 +29,9 @@ export function ubDate(d: Date | string): string {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+/** A YYYY-MM-DD date as the apps print a release date: 2026.11.06. */
+export const dotDate = (date: string): string => date.replaceAll('-', '.');
+
 /** UTC instants bounding a Ulaanbaatar calendar day: [start, end). */
 export function ubDayRange(date: string): { start: Date; end: Date } {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];

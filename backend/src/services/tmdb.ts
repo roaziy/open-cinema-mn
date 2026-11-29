@@ -1,7 +1,7 @@
 // Reads current cinema releases from TMDB (themoviedb.org). Every response is validated before
 // use, and only TMDB's own image host is ever fetched.
 import { z } from 'zod';
-import { addDays, ubDate } from '../shared';
+import { type AgeRating, addDays, toAgeRating, ubDate } from '../shared';
 
 const API = 'https://api.themoviedb.org/3';
 export const TMDB_IMAGE = 'https://image.tmdb.org/t/p/';
@@ -16,7 +16,7 @@ export type TmdbFilm = {
   title: string;
   synopsis: string;
   durationMin: number;
-  ageRating: string;
+  ageRating: AgeRating;
   genres: string[];
   posterPath: string;
   backdropPath: string | null;
@@ -92,33 +92,20 @@ const GENRES_MN: Record<number, string> = {
   37: 'Вестерн',
 };
 
-const US_RATINGS: Record<string, string> = {
-  G: '0+',
-  PG: '6+',
-  'PG-13': '12+',
-  R: '16+',
-  'NC-17': '18+',
-};
-
 /** Age rating from the region's certification, then the US one. */
-export function ageRatingOf(d: Pick<Detail, 'release_dates'>, region: string): string {
+export function ageRatingOf(d: Pick<Detail, 'release_dates'>, region: string): AgeRating {
   const certOf = (country: string) =>
     d.release_dates?.results
       .find((r) => r.iso_3166_1 === country)
       ?.release_dates.map((r) => r.certification?.trim() ?? '')
       .find((c) => c !== '');
   for (const country of [region, 'US']) {
-    const cert = certOf(country);
-    if (!cert) continue;
-    const us = US_RATINGS[cert.toUpperCase()];
-    if (us) return us;
-    const n = cert.match(/\d{1,2}/)?.[0];
-    if (n) return `${Number(n)}+`;
-    if (/^(G|U|ALL|AL|TP|0)$/i.test(cert)) return '0+';
+    const rating = toAgeRating(certOf(country) ?? '');
+    if (rating) return rating;
   }
-  // ponytail: no certification published yet (common for new releases); 12+ is a guess an admin
-  // can correct in the movie editor.
-  return '12+';
+  // ponytail: no certification published yet (common for new releases); PG-13 is a guess an
+  // admin can correct in the movie editor.
+  return 'PG-13';
 }
 
 function trailerOf(d: Pick<Detail, 'videos'>): string | null {

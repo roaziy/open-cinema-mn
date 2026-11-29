@@ -6,6 +6,7 @@ import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Poster } from '@/components/ui/Poster';
+import { RatingBadge } from '@/components/ui/RatingBadge';
 import { getMovies, safely } from '@/lib/admin-data';
 import { dayMonth } from '@/lib/format';
 import type { AdminMovie } from '@/lib/shared';
@@ -78,8 +79,9 @@ export default async function MoviesPage() {
                           />
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-ink">{m.title}</p>
-                            <p className="truncate text-xs text-muted">
-                              {m.ageRating} · {m.durationMin} мин · {dayMonth(m.releaseDate)}
+                            <p className="flex items-center gap-1.5 truncate text-xs text-muted">
+                              <RatingBadge rating={m.ageRating} />
+                              {m.durationMin} мин · {dayMonth(m.releaseDate)}
                             </p>
                           </div>
                         </div>

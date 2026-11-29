@@ -110,7 +110,7 @@ async function fixture() {
         .values({
           title: 'Movie',
           durationMin: 100,
-          ageRating: '12+',
+          ageRating: 'PG-13',
           posterUrl: 'p.jpg',
           tone: '#112233',
           status: 'now',
@@ -261,12 +261,22 @@ describe('branches and movies', () => {
     const body = {
       title: 'New film',
       durationMin: 95,
-      ageRating: '16+',
+      ageRating: 'R',
       posterUrl: 'http://files.test/media/p.jpg',
+      logoUrl: 'http://files.test/media/logo.png',
       releaseDate: '2026-12-01',
     };
     await a('post', '/movies')
       .send({ ...body, durationMin: 0 })
+      .expect(400);
+    // Ratings are a fixed set, and a film saved from the admin needs its logo.
+    await a('post', '/movies')
+      .send({ ...body, ageRating: '16+' })
+      .expect(400);
+    const { logoUrl: _, ...noLogo } = body;
+    await a('post', '/movies').send(noLogo).expect(400);
+    await a('post', '/movies')
+      .send({ ...body, shortSynopsis: 'x'.repeat(161) })
       .expect(400);
     const made = await a('post', '/movies').send(body).expect(201);
     expect(made.body).toMatchObject({
@@ -274,11 +284,19 @@ describe('branches and movies', () => {
       tone: '#2E6BF0',
       genres: [],
       backdropUrl: null,
+      shortSynopsis: '',
+      logoUrl: 'http://files.test/media/logo.png',
     });
     const patched = await a('patch', `/movies/${made.body.id}`)
-      .send({ status: 'archived' })
+      .send({ status: 'archived', ageRating: 'NC-17', shortSynopsis: '  Богино.  ' })
       .expect(200);
-    expect(patched.body).toMatchObject({ status: 'archived', title: 'New film' });
+    expect(patched.body).toMatchObject({
+      status: 'archived',
+      title: 'New film',
+      ageRating: 'NC-17',
+      shortSynopsis: 'Богино.',
+    });
+    await a('patch', `/movies/${made.body.id}`).send({ logoUrl: null }).expect(400);
     const all = await a('get', '/movies').expect(200);
     expect(all.body).toHaveLength(2);
     await a('delete', `/movies/${made.body.id}`).expect(204);
@@ -1259,8 +1277,9 @@ describe('admin validation', () => {
     const movie = {
       title: 'T',
       durationMin: 90,
-      ageRating: '12+',
+      ageRating: 'PG-13',
       posterUrl: 'https://x.mn/p.jpg',
+      logoUrl: 'https://x.mn/logo.png',
       releaseDate: '2026-12-01',
     };
     await a('post', '/movies')

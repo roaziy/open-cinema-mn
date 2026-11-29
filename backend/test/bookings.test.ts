@@ -61,7 +61,7 @@ async function fixture(clock: () => Date) {
         .values({
           title: 'Movie',
           durationMin: 90,
-          ageRating: '12+',
+          ageRating: 'PG-13',
           posterUrl: 'p',
           status: 'now',
           releaseDate: '2026-11-01',

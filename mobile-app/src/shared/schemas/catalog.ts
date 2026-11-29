@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AgeRatingWire } from '../rating';
 import { SeatKindSchema } from './admin';
 
 export const BranchSchema = z.object({
@@ -16,7 +17,7 @@ export const MovieSummarySchema = z.object({
   posterUrl: z.string(),
   backdropUrl: z.string().nullable(),
   tone: z.string(),
-  ageRating: z.string(),
+  ageRating: AgeRatingWire,
   durationMin: z.number().int(),
   genres: z.array(z.string()),
   status: z.enum(['now', 'soon']),
@@ -26,6 +27,10 @@ export type MovieSummary = z.infer<typeof MovieSummarySchema>;
 
 export const MovieDetailSchema = MovieSummarySchema.extend({
   synopsis: z.string(),
+  /** Up to 160 characters for the header; empty when the admin wrote none (show `synopsis`). */
+  shortSynopsis: z.string().default(''),
+  /** The film's title logo (transparent PNG/WebP); null until the admin uploads one. */
+  logoUrl: z.string().nullable().default(null),
   trailerUrl: z.string().nullable(),
 });
 export type MovieDetail = z.infer<typeof MovieDetailSchema>;

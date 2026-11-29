@@ -4,6 +4,7 @@ export * from './hall-templates';
 export * from './money';
 export * from './normalize';
 export * from './palette';
+export * from './rating';
 export * from './schemas/admin';
 export * from './schemas/auth';
 export * from './schemas/booking';

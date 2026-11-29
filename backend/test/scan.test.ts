@@ -66,7 +66,7 @@ async function fixture() {
         .values({
           title: 'Movie',
           durationMin: 90,
-          ageRating: '12+',
+          ageRating: 'PG-13',
           posterUrl: 'p.jpg',
           tone: '#112233',
           status: 'now',

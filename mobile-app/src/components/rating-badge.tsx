@@ -1,29 +1,45 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useI18n } from '@/i18n';
+import type { AgeRating } from '@/shared';
 import { colors } from '@/theme/tokens';
-import { type } from '@/theme/type';
 
-/** Age rating chip; 18+ reads as a warning. */
-export function AgeBadge({ rating }: { rating: string }) {
-  const strict = rating.startsWith('18');
+/**
+ * An MPA rating the way posters print it: the letters in a heavy serif inside a rounded, outlined
+ * box. Drawn in type, no rating-board artwork.
+ */
+export function RatingBadge({ rating }: { rating: AgeRating }) {
+  const { t } = useI18n();
   return (
-    <View style={[styles.badge, strict && styles.strict]}>
-      <Text style={[styles.text, strict && styles.strictText]}>{rating}</Text>
+    <View style={styles.box} accessible accessibilityLabel={`${t('movie.age')}: ${rating}`}>
+      <Text style={styles.text} allowFontScaling={false}>
+        {rating}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  badge: {
-    paddingHorizontal: 7,
-    height: 22,
-    borderRadius: 6,
+  box: {
+    height: 26,
+    minWidth: 42,
+    paddingHorizontal: 9,
+    borderRadius: 7,
+    borderCurve: 'continuous',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.32)',
+    backgroundColor: 'rgba(0,0,0,0.28)',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.chipFill,
-    borderWidth: 1,
-    borderColor: colors.chipBorder,
   },
-  text: { ...type.footnote, color: colors.ink },
-  strict: { backgroundColor: colors.dangerFill, borderColor: colors.dangerEdge },
-  strictText: { color: colors.danger },
+  // The system serif (New York on iOS) has real heavy weights, so fontWeight is safe here, unlike
+  // the app's own fonts.
+  text: {
+    fontFamily: Platform.select({ ios: 'ui-serif', default: 'serif' }),
+    fontWeight: Platform.select({ ios: '900', default: '700' }),
+    fontSize: 16,
+    lineHeight: 19,
+    letterSpacing: 0.3,
+    color: colors.ink,
+    includeFontPadding: false,
+  },
 });

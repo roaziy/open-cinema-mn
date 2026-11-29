@@ -61,7 +61,7 @@ async function fixture() {
   const base = {
     synopsis: 's',
     durationMin: 100,
-    ageRating: '12+',
+    ageRating: 'PG-13' as const,
     posterUrl: 'http://x/p.png',
   };
   const [now1] = await db
