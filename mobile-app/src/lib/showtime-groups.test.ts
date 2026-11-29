@@ -13,7 +13,7 @@ const slot = {
   hallName: 'A',
 } as const;
 const branch = (id: string, n: number): BranchShowtimes => ({
-  branch: { id, name: id, address: '', lat: 0, lng: 0 },
+  branch: { id, name: id, address: '', lat: 0, lng: 0, imageUrl: null },
   showtimes: Array.from({ length: n }, () => ({ ...slot })),
 });
 

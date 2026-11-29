@@ -45,6 +45,8 @@ export const AdminBranchBody = z.object({
   address: z.string().trim().min(1).max(300),
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
+  /** No default: a PATCH that leaves the photo out must keep it. null removes it. */
+  imageUrl: HttpUrl.nullable().optional(),
 });
 export type AdminBranchBody = z.infer<typeof AdminBranchBody>;
 export const AdminBranchPatch = AdminBranchBody.partial();

@@ -8,6 +8,8 @@ export const BranchSchema = z.object({
   address: z.string(),
   lat: z.number(),
   lng: z.number(),
+  /** The building's photo; null until the admin uploads one (the apps draw a placeholder). */
+  imageUrl: z.string().nullable().default(null),
 });
 export type Branch = z.infer<typeof BranchSchema>;
 

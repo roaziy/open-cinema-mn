@@ -66,6 +66,8 @@ export const branches = pgTable('branches', {
   address: text('address').notNull(),
   lat: doublePrecision('lat').notNull(),
   lng: doublePrecision('lng').notNull(),
+  /** A photo of the building, uploaded by the admin; null shows the apps' placeholder. */
+  imageUrl: text('image_url'),
   createdAt: createdAt(),
 });
 

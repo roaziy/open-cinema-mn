@@ -32,7 +32,7 @@ const ticket = (id: string, over: Partial<TicketView> = {}): TicketView => ({
     status: 'now',
     releaseDate: '2026-11-01',
   },
-  branch: { id: 'br1', name: 'Central', address: 'a', lat: 47.9, lng: 106.9 },
+  branch: { id: 'br1', name: 'Central', address: 'a', lat: 47.9, lng: 106.9, imageUrl: null },
   qrToken: 'oc1.token',
   checkCode: 'K7Q2',
   passUrl: 'https://api.example/pass/signed',

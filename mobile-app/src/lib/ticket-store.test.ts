@@ -25,7 +25,7 @@ const ticket = (id: string): TicketView =>
       status: 'now',
       releaseDate: '2026-11-01',
     },
-    branch: { id: 'br', name: 'B', address: 'a', lat: 1, lng: 1 },
+    branch: { id: 'br', name: 'B', address: 'a', lat: 1, lng: 1, imageUrl: null },
     qrToken: 'oc1.t',
     checkCode: 'AAAA',
     passUrl: null,

@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { IconBuilding, IconPen, IconPlus } from '@/components/icons';
+import { IconPen, IconPlus } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { count } from '@/lib/format';
 import type { Branch } from '@/lib/shared';
 import { BranchDrawer } from './BranchDrawer';
+import { BranchPhoto } from './BranchPhoto';
 
 export type BranchRow = Branch & { halls: number; seats: number; today: number };
 
@@ -34,15 +35,10 @@ export function BranchesView({ branches }: { branches: BranchRow[] }) {
             return (
               <li
                 key={b.id}
-                className="highlight group relative rounded-panel border border-hairline bg-raised p-4"
+                className="highlight group relative overflow-hidden rounded-panel border border-hairline bg-raised"
               >
-                <div className="flex items-start gap-3">
-                  <IconBuilding
-                    size={22}
-                    strokeWidth={1.75}
-                    className="mt-0.5 shrink-0 text-muted"
-                    aria-hidden
-                  />
+                <BranchPhoto branch={b} className="aspect-[16/7] w-full border-b border-hairline" />
+                <div className="flex items-start gap-3 px-4 pt-3.5">
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/admin/branches/${b.id}`}
@@ -61,7 +57,7 @@ export function BranchesView({ branches }: { branches: BranchRow[] }) {
                     <IconPen size={16} />
                   </button>
                 </div>
-                <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-hairline pt-3">
+                <dl className="mx-4 mt-4 mb-4 grid grid-cols-3 gap-2 border-t border-hairline pt-3">
                   {[
                     ['Заал', b.halls],
                     ['Суудал', b.seats],

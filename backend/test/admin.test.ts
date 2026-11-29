@@ -243,8 +243,20 @@ describe('branches and movies', () => {
     const made = await a('post', '/branches')
       .send({ name: 'North', address: 'x', lat: 48, lng: 107 })
       .expect(201);
-    await a('patch', `/branches/${made.body.id}`).send({ name: 'North 2' }).expect(200);
+    expect(made.body.imageUrl).toBeNull();
+    // A photo goes in with a URL, survives a PATCH that leaves it out and comes off with null.
+    const photo = 'http://files.test/media/north.webp';
+    await a('patch', `/branches/${made.body.id}`).send({ imageUrl: 'javascript:x' }).expect(400);
+    await a('patch', `/branches/${made.body.id}`).send({ imageUrl: photo }).expect(200);
+    const renamed = await a('patch', `/branches/${made.body.id}`)
+      .send({ name: 'North 2' })
+      .expect(200);
+    expect(renamed.body.imageUrl).toBe(photo);
+    const pub = await request(s.app).get('/v1/branches').expect(200);
+    expect(pub.body.find((b: { id: string }) => b.id === made.body.id).imageUrl).toBe(photo);
+    await a('patch', `/branches/${made.body.id}`).send({ imageUrl: null }).expect(200);
     const list = await a('get', '/branches').expect(200);
+    expect(list.body.find((b: { id: string }) => b.id === made.body.id).imageUrl).toBeNull();
     expect(list.body.map((b: { name: string }) => b.name)).toEqual(['Central', 'North 2']);
     await a('delete', `/branches/${made.body.id}`).expect(204);
     await addShowtime(f, '2026-11-09T04:00:00Z');

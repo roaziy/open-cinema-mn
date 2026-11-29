@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { AgeRatingWire, dotDate, MovieDetailSchema, toAgeRating } from '../src/shared';
+import {
+  AgeRatingWire,
+  BranchSchema,
+  dotDate,
+  MovieDetailSchema,
+  toAgeRating,
+} from '../src/shared';
 
 describe('toAgeRating', () => {
   it('keeps MPA labels however they were typed', () => {
@@ -53,6 +59,13 @@ describe('reading a movie from an API', () => {
       trailerUrl: null,
     });
     expect(m).toMatchObject({ ageRating: 'PG-13', shortSynopsis: '', logoUrl: null });
+  });
+});
+
+describe('reading a branch from an API', () => {
+  it('has no photo until one is uploaded, even from an API that predates photos', () => {
+    const b = BranchSchema.parse({ id: '1', name: 'Төв', address: 'УБ', lat: 47.9, lng: 106.9 });
+    expect(b.imageUrl).toBeNull();
   });
 });
 

@@ -12,6 +12,7 @@ import {
 } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { fonts, type } from '@/theme/type';
+import { BranchPhoto } from './branch-photo';
 import { FormatMark } from './format-mark';
 import { Pressable } from './pressable';
 import { Skeleton } from './skeleton';
@@ -76,10 +77,13 @@ export function ShowtimeGroups({ groups, durationMin, loading, error, onRetry, o
       {shown.map(({ branch, showtimes }) => (
         <View key={branch.id} style={styles.group}>
           <View style={styles.head}>
-            <Text style={styles.branchName}>{branch.name}</Text>
-            <Text style={styles.branchAddr} numberOfLines={1}>
-              {branch.address}
-            </Text>
+            <BranchPhoto branch={branch} style={styles.thumb} iconSize={18} />
+            <View style={styles.headText}>
+              <Text style={styles.branchName}>{branch.name}</Text>
+              <Text style={styles.branchAddr} numberOfLines={1}>
+                {branch.address}
+              </Text>
+            </View>
           </View>
           <View style={styles.card}>
             {showtimes.map((s, i) => (
@@ -199,7 +203,9 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: colors.body },
   chipTextOn: { color: colors.onAction },
   group: { gap: space.md },
-  head: { gap: 2 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  headText: { flex: 1, gap: 2 },
+  thumb: { width: 44, height: 44, borderRadius: radius.inner },
   branchName: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink },
   branchAddr: { ...type.caption, color: colors.muted },
   // Shop.mn card: one borderless surface, continuous corners, rows split by inset hairlines.

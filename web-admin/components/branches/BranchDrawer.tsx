@@ -9,6 +9,7 @@ import { Notice } from '@/components/ui/Notice';
 import { call, messageOf } from '@/lib/client-api';
 import { parseLocation } from '@/lib/map-link';
 import { AdminBranchBody, type Branch } from '@/lib/shared';
+import { ImagePicker } from '../movies/ImagePicker';
 import { MapPicker } from './MapPicker';
 
 // Ulaanbaatar city centre: a starting point the admin nudges, not a real branch location.
@@ -27,6 +28,10 @@ export function BranchDrawer({
   const router = useRouter();
   const [name, setName] = useState(branch?.name ?? '');
   const [address, setAddress] = useState(branch?.address ?? '');
+  const [image, setImage] = useState(branch?.imageUrl ?? '');
+  // Bumped on "remove" so the picker drops the preview of a file it just showed.
+  const [pickerKey, setPickerKey] = useState(0);
+  const [uploads, setUploads] = useState(0);
   const [lat, setLat] = useState(branch ? String(branch.lat) : CENTER.lat);
   const [lng, setLng] = useState(branch ? String(branch.lng) : CENTER.lng);
   const [link, setLink] = useState('');
@@ -56,6 +61,7 @@ export function BranchDrawer({
       address,
       lat: Number(lat),
       lng: Number(lng),
+      imageUrl: image || null,
     });
     if (!parsed.success) {
       setError('Нэр, хаяг, координатаа шалгана уу.');
@@ -117,8 +123,13 @@ export function BranchDrawer({
               <Button variant="ghost" onClick={onClose}>
                 Болих
               </Button>
-              <Button type="submit" form="branch-form" variant="primary" disabled={pending}>
-                {pending ? 'Хадгалж байна…' : 'Хадгалах'}
+              <Button
+                type="submit"
+                form="branch-form"
+                variant="primary"
+                disabled={pending || uploads > 0}
+              >
+                {uploads > 0 ? 'Зураг байршуулж байна…' : pending ? 'Хадгалж байна…' : 'Хадгалах'}
               </Button>
             </>
           )}
@@ -130,7 +141,7 @@ export function BranchDrawer({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          save();
+          if (uploads === 0) save();
         }}
       >
         <Labeled label="Салбарын нэр" htmlFor="b-name">
@@ -150,6 +161,35 @@ export function BranchDrawer({
             onChange={(e) => setAddress(e.target.value)}
           />
         </Labeled>
+        <div>
+          <ImagePicker
+            key={pickerKey}
+            label="Барилгын зураг"
+            url={image || null}
+            aspect="aspect-[16/9]"
+            onUploaded={(url) => setImage(url)}
+            onError={setError}
+            onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
+          />
+          <div className="mt-1.5 flex items-start justify-between gap-3">
+            <p className="text-xs text-muted">
+              Салбарын барилгын гаднах бодит зураг, хэвтээ (16:9 орчим). Апп-ын салбар сонгох хэсэг,
+              хуваарьт харагдана. Байхгүй бол салбарын өнгөөр орлоно.
+            </p>
+            {image && (
+              <button
+                type="button"
+                onClick={() => {
+                  setImage('');
+                  setPickerKey((k) => k + 1);
+                }}
+                className="focus-ring shrink-0 rounded text-xs font-medium text-muted hover:text-ink"
+              >
+                Зургийг хасах
+              </button>
+            )}
+          </div>
+        </div>
         <Labeled
           label="Байршил"
           htmlFor="b-link"

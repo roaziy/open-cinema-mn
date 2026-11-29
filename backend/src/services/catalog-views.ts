@@ -33,6 +33,7 @@ export const toBranch = (b: BranchRow): Branch => ({
   address: b.address,
   lat: b.lat,
   lng: b.lng,
+  imageUrl: b.imageUrl,
 });
 
 export const SLOT_COLUMNS = {
