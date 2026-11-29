@@ -63,3 +63,16 @@ export function brandLogo(mark: Mark): (typeof BRAND_LOGOS)[BrandMark] | null {
 export function brandSvg(logo: (typeof BRAND_LOGOS)[BrandMark]): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${logo.viewBox}" fill="currentColor">${logo.body}</svg>`;
 }
+
+const BRAND_WORDS = /\b(imax|dolby\s+(?:vision|atmos|cinema)|dolby)\b/gi;
+
+/**
+ * A hall name split into what its brand logos already say and what they don't, so a list can
+ * show "3D" + the Dolby Vision logo instead of "3D Dolby Vision" + the same logo.
+ */
+export function splitBrand(hallName: string): { text: string; brands: BrandMark[] } {
+  const brands = formatMarks('2D', hallName).marks.filter((m): m is BrandMark => m in BRAND_LOGOS);
+  if (brands.length === 0) return { text: hallName, brands };
+  const text = hallName.replace(BRAND_WORDS, '').replace(/\s+/g, ' ').trim();
+  return { text, brands };
+}

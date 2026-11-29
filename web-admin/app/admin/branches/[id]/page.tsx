@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BranchEditButton } from '@/components/branches/BranchEditButton';
 import { IconHall, IconPlus } from '@/components/icons';
-import { BrandLogos } from '@/components/ui/BrandLogos';
+import { HallName } from '@/components/ui/BrandLogos';
 import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -63,8 +63,7 @@ export default async function BranchPage({ params }: Props) {
                 />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink">
-                    {h.name}
-                    <BrandLogos hallName={h.name} height={10} />
+                    <HallName name={h.name} />
                   </p>
                   <p className="text-xs text-muted">
                     Дэлгэц {h.screen_width_m} × {h.screen_height_m} м

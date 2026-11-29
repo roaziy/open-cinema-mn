@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMarks } from '../src/shared/formats';
+import { formatMarks, splitBrand } from '../src/shared/formats';
 
 describe('formatMarks', () => {
   it('names the format and drops a hall name that only repeats it', () => {
@@ -20,5 +20,18 @@ describe('formatMarks', () => {
   it('keeps the part of the hall name the marks do not say', () => {
     expect(formatMarks('2D', 'Жижиг танхим')).toEqual({ marks: ['2D'], hall: 'Жижиг танхим' });
     expect(formatMarks('2D', 'Танхим 1')).toEqual({ marks: ['2D'], hall: 'Танхим 1' });
+  });
+});
+
+describe('splitBrand', () => {
+  it('drops the words a brand logo already says', () => {
+    expect(splitBrand('3D Dolby Vision')).toEqual({ text: '3D', brands: ['DOLBY VISION'] });
+    expect(splitBrand('IMAX')).toEqual({ text: '', brands: ['IMAX'] });
+    expect(splitBrand('Dolby Atmos 4')).toEqual({ text: '4', brands: ['DOLBY ATMOS'] });
+  });
+
+  it('leaves names without a brand alone', () => {
+    expect(splitBrand('Жижиг танхим')).toEqual({ text: 'Жижиг танхим', brands: [] });
+    expect(splitBrand('VIP')).toEqual({ text: 'VIP', brands: [] });
   });
 });

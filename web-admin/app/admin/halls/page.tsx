@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { IconHall, IconLock, IconPlus } from '@/components/icons';
-import { BrandLogos } from '@/components/ui/BrandLogos';
+import { HallName } from '@/components/ui/BrandLogos';
 import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -88,8 +88,7 @@ export default async function HallsPage() {
                           />
                           <div className="min-w-0 flex-1">
                             <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink">
-                              {h.name}
-                              <BrandLogos hallName={h.name} height={10} />
+                              <HallName name={h.name} />
                               {h.locked && (
                                 <IconLock
                                   size={12}
