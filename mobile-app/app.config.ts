@@ -27,6 +27,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   backgroundColor: CANVAS,
   platforms: ['ios', 'android'],
   ios: {
+    // Icon Composer document (layered Liquid Glass icon); `icon` above stays the flat fallback.
+    icon: './assets/app.icon',
     bundleIdentifier: process.env.APP_BUNDLE_ID ?? 'cloud.roaziy.opencinema',
     supportsTablet: false,
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
@@ -34,7 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: process.env.APP_BUNDLE_ID ?? 'cloud.roaziy.opencinema',
     adaptiveIcon: {
-      backgroundColor: '#2E6BF0',
+      backgroundColor: '#2B7FFF',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
