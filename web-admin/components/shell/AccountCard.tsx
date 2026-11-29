@@ -37,7 +37,7 @@ export function AccountCard({
           href={accountHref}
           aria-label="Миний бүртгэл, нууц үг солих"
           title="Нууц үг солих"
-          className="focus-ring flex size-8 items-center justify-center rounded-tile text-muted transition-colors hover:bg-white/[0.08] hover:text-ink"
+          className="focus-ring flex size-8 items-center justify-center rounded-tile text-muted transition-colors hover:bg-ink/[0.08] hover:text-ink"
         >
           <IconSettings size={18} />
         </Link>
@@ -47,7 +47,7 @@ export function AccountCard({
           type="submit"
           aria-label="Гарах"
           title="Гарах"
-          className="focus-ring flex size-8 items-center justify-center rounded-tile text-muted transition-colors hover:bg-white/[0.08] hover:text-ink"
+          className="focus-ring flex size-8 items-center justify-center rounded-tile text-muted transition-colors hover:bg-ink/[0.08] hover:text-ink"
         >
           <IconSignOut size={18} />
         </button>

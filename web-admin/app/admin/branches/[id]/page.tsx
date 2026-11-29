@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BranchEditButton } from '@/components/branches/BranchEditButton';
 import { IconHall, IconPlus } from '@/components/icons';
+import { BrandLogos } from '@/components/ui/BrandLogos';
 import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -52,7 +53,7 @@ export default async function BranchPage({ params }: Props) {
             <li key={h.id}>
               <Link
                 href={`/admin/halls/${h.id}`}
-                className="focus-ring highlight flex items-center gap-3 rounded-panel border border-hairline bg-raised p-3.5 transition-colors hover:border-white/15"
+                className="focus-ring highlight flex items-center gap-3 rounded-panel border border-hairline bg-raised p-3.5 transition-colors hover:border-ink/15"
               >
                 <IconHall
                   size={20}
@@ -61,7 +62,10 @@ export default async function BranchPage({ params }: Props) {
                   aria-hidden
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">{h.name}</p>
+                  <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink">
+                    {h.name}
+                    <BrandLogos hallName={h.name} height={10} />
+                  </p>
                   <p className="text-xs text-muted">
                     Дэлгэц {h.screen_width_m} × {h.screen_height_m} м
                   </p>

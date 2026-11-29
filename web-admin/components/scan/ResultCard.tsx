@@ -16,7 +16,7 @@ const SURFACE: Record<Tone, string> = {
 const SECONDARY: Record<Tone, string> = {
   admit: 'bg-black/15 text-on-green active:bg-black/25',
   reject: 'bg-black/15 text-on-red active:bg-black/25',
-  neutral: 'bg-fill text-ink active:bg-white/[0.14]',
+  neutral: 'bg-fill text-ink active:bg-ink/[0.14]',
 };
 
 const PRIMARY: Record<Tone, string> = {

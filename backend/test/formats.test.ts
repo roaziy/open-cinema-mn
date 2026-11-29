@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMarks } from './format-marks';
+import { formatMarks } from '../src/shared/formats';
 
 describe('formatMarks', () => {
   it('names the format and drops a hall name that only repeats it', () => {

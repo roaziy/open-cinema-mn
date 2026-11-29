@@ -56,7 +56,7 @@ export function BranchesView({ branches }: { branches: BranchRow[] }) {
                     type="button"
                     onClick={() => setEditing(b)}
                     aria-label={`${b.name} засах`}
-                    className="focus-ring relative z-10 -mr-1 -mt-1 flex size-8 items-center justify-center rounded-card text-muted transition-colors hover:bg-white/[0.06] hover:text-ink"
+                    className="focus-ring relative z-10 -mr-1 -mt-1 flex size-8 items-center justify-center rounded-card text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink"
                   >
                     <IconPen size={16} />
                   </button>

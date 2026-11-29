@@ -86,7 +86,7 @@ export default async function GuestTicketPage({
             href={mapLink(branch.lat, branch.lng)}
             target="_blank"
             rel="noopener noreferrer"
-            className="focus-ring mt-3 flex h-11 items-center justify-center rounded-card bg-fill text-[15px] font-semibold text-ink active:bg-white/[0.14]"
+            className="focus-ring mt-3 flex h-11 items-center justify-center rounded-card bg-fill text-[15px] font-semibold text-ink active:bg-ink/[0.14]"
           >
             Газрын зураг дээр харах
           </a>

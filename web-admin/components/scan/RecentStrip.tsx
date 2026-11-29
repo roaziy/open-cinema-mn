@@ -68,7 +68,7 @@ export function RecentStrip({
                 type="button"
                 disabled={undoing === result.scanId}
                 onClick={() => onUndo(result.scanId)}
-                className="focus-ring ml-1 h-11 rounded-card bg-fill px-3 text-[14px] font-semibold text-ink active:bg-white/[0.14] disabled:opacity-60"
+                className="focus-ring ml-1 h-11 rounded-card bg-fill px-3 text-[14px] font-semibold text-ink active:bg-ink/[0.14] disabled:opacity-60"
               >
                 Буцаах
               </button>

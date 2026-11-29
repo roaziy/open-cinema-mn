@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { IconPlus } from '@/components/icons';
+import { BrandLogos } from '@/components/ui/BrandLogos';
 import { Button } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { count, minutesIntoDay } from '@/lib/format';
@@ -214,7 +215,12 @@ export function ScheduleView({
                                     ) : (
                                       <>
                                         {fmt(startMin)} · {s.sold}/{s.capacity}
-                                        {s.format === '2D' ? '' : ` · ${s.format}`}
+                                        {s.format === '3D' ? ' · 3D' : ''}{' '}
+                                        <BrandLogos
+                                          format={s.format}
+                                          hallName={s.hallName}
+                                          height={8}
+                                        />
                                       </>
                                     )}
                                   </span>

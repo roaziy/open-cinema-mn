@@ -1,38 +1,37 @@
 import { StyleSheet, Text, View } from 'react-native';
-import type { Mark } from '@/lib/format-marks';
+import { SvgXml } from 'react-native-svg';
+import { brandLogo, brandSvg, type Mark } from '@/shared';
 import { colors } from '@/theme/tokens';
 import { fonts } from '@/theme/type';
 
+/** Logo height by mark: the two-line Dolby marks need more room than the IMAX wordmark. */
+const LOGO_HEIGHT: Partial<Record<Mark, number>> = {
+  IMAX: 11,
+  'DOLBY ATMOS': 11,
+  'DOLBY VISION': 20,
+  DOLBY: 20,
+};
+
 /**
- * A screening format as a small monochrome mark, each with its own build so the eye tells them
- * apart at a glance: IMAX a solid plate, Dolby a split plate, 3D an outline, VIP a filled tag,
- * 2D a quiet outline. Drawn in type, not the trademark artwork.
+ * A screening format: IMAX and Dolby as their real logos in the ink colour; 3D, VIP and 2D (no
+ * brand) as small type marks, 3D an outline, VIP a filled tag, 2D a quiet outline.
  */
 export function FormatMark({ mark }: { mark: Mark }) {
-  if (mark.startsWith('DOLBY')) {
-    const second = mark.slice(6);
+  const logo = brandLogo(mark);
+  if (logo) {
+    const height = LOGO_HEIGHT[mark] ?? 12;
     return (
-      <View style={[styles.plate, styles.split]} accessibilityLabel={mark}>
-        <View style={[styles.half, styles.solid]}>
-          <Text style={[styles.text, styles.onSolid]}>DOLBY</Text>
-        </View>
-        {second ? (
-          <View style={styles.half}>
-            <Text style={styles.text}>{second}</Text>
-          </View>
-        ) : null}
-      </View>
+      <SvgXml
+        xml={brandSvg(logo)}
+        height={height}
+        width={Math.round(height * logo.ratio)}
+        color={colors.ink}
+        accessibilityLabel={mark}
+      />
     );
   }
-  const plate =
-    mark === 'IMAX'
-      ? styles.solid
-      : mark === 'VIP'
-        ? styles.filled
-        : mark === '3D'
-          ? styles.outline
-          : styles.quiet;
-  const ink = mark === 'IMAX' ? styles.onSolid : mark === '2D' ? styles.quietText : null;
+  const plate = mark === 'VIP' ? styles.filled : mark === '3D' ? styles.outline : styles.quiet;
+  const ink = mark === '2D' ? styles.quietText : null;
   return (
     <View style={[styles.plate, plate]} accessibilityLabel={mark}>
       <Text style={[styles.text, ink]}>{mark}</Text>
@@ -56,17 +55,8 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     color: colors.ink,
   },
-  solid: { backgroundColor: colors.ink },
-  onSolid: { color: colors.canvas },
   filled: { backgroundColor: colors.fill },
   outline: { borderWidth: 1, borderColor: colors.ink },
   quiet: { borderWidth: 1, borderColor: colors.chipBorder },
   quietText: { color: colors.muted },
-  split: {
-    flexDirection: 'row',
-    paddingHorizontal: 0,
-    borderWidth: 1,
-    borderColor: colors.ink,
-  },
-  half: { paddingHorizontal: 5, justifyContent: 'center' },
 });

@@ -34,7 +34,7 @@ export default async function StaffLoginPage({
         Админ уу?{' '}
         <Link
           href="/login"
-          className="focus-ring rounded font-medium text-ink underline decoration-white/25 underline-offset-4 hover:decoration-white/60"
+          className="focus-ring rounded font-medium text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink/60"
         >
           Имэйлээр нэвтрэх
         </Link>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { IconHall, IconLock, IconPlus } from '@/components/icons';
+import { BrandLogos } from '@/components/ui/BrandLogos';
 import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -77,7 +78,7 @@ export default async function HallsPage() {
                       <li key={h.id}>
                         <Link
                           href={`/admin/halls/${h.id}`}
-                          className="focus-ring highlight flex items-center gap-3 rounded-panel border border-hairline bg-raised p-3.5 transition-colors hover:border-white/15"
+                          className="focus-ring highlight flex items-center gap-3 rounded-panel border border-hairline bg-raised p-3.5 transition-colors hover:border-ink/15"
                         >
                           <IconHall
                             size={20}
@@ -88,6 +89,7 @@ export default async function HallsPage() {
                           <div className="min-w-0 flex-1">
                             <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink">
                               {h.name}
+                              <BrandLogos hallName={h.name} height={10} />
                               {h.locked && (
                                 <IconLock
                                   size={12}

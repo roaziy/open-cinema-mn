@@ -2,9 +2,14 @@ import { ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable as RNPressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useI18n } from '@/i18n';
-import { formatMarks } from '@/lib/format-marks';
 import { haptic } from '@/lib/haptics';
-import { type BranchShowtimes, formatMnt, formatUbTime, type ShowtimeSlot } from '@/shared';
+import {
+  type BranchShowtimes,
+  formatMarks,
+  formatMnt,
+  formatUbTime,
+  type ShowtimeSlot,
+} from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { fonts, type } from '@/theme/type';
 import { FormatMark } from './format-mark';

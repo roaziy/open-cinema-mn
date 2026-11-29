@@ -110,7 +110,7 @@ export default async function ReportsPage({ searchParams }: Props) {
               href={url({ from: p.from, to: p.to })}
               className={`focus-ring rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
                 p.from === from && p.to === to
-                  ? 'border-white/20 bg-fill text-ink'
+                  ? 'border-ink/20 bg-fill text-ink'
                   : 'border-hairline text-muted hover:text-ink'
               }`}
             >

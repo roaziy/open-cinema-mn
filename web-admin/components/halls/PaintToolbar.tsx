@@ -52,13 +52,13 @@ function ToolButton({
       className={`focus-ring inline-flex h-8 items-center gap-2 rounded-full border px-3 text-[13px] font-medium transition-colors ${
         active
           ? 'border-action bg-action/15 text-ink'
-          : 'border-hairline text-body hover:border-white/20'
+          : 'border-hairline text-body hover:border-ink/20'
       }`}
     >
       {swatch && (
         <span
           aria-hidden
-          className="size-3 rounded-[4px] border border-white/15"
+          className="size-3 rounded-[4px] border border-ink/15"
           style={{ background: swatch }}
         />
       )}

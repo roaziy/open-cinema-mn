@@ -64,7 +64,7 @@ export function SideProfile({
         rx={2}
         className="fill-ink"
       />
-      <polyline points={floor} fill="none" className="stroke-white/20" strokeWidth={1.5} />
+      <polyline points={floor} fill="none" className="stroke-ink/20" strokeWidth={1.5} />
       <line x1={x(0)} x2={x(maxY)} y1={y(0)} y2={y(0)} className="stroke-hairline" />
       {eye &&
         targets.map((t, i) => (
@@ -95,7 +95,7 @@ export function SideProfile({
               x2={x(s.y_m)}
               y1={y(s.z_m + EYE_HEIGHT_M)}
               y2={y(s.z_m)}
-              className="stroke-white/10"
+              className="stroke-ink/10"
             />
             {(on || line.length <= 14) && (
               <text
