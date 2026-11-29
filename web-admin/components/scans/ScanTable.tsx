@@ -1,5 +1,4 @@
 import { clockUb } from '@/lib/format';
-import { HUES, hueFor } from '@/lib/hues';
 import { RESULT_TITLES, RESULT_TONES } from '@/lib/scan/card';
 import type { AdminScan } from '@/lib/shared';
 
@@ -55,14 +54,7 @@ export function ScanTable({ items }: { items: AdminScan[] }) {
               </td>
               <td className="px-4 py-2.5">
                 {s.branchId ? (
-                  <span className="inline-flex items-center gap-2 text-body">
-                    <span
-                      aria-hidden
-                      className="size-2 rounded-full"
-                      style={{ background: HUES[hueFor(s.branchId)] }}
-                    />
-                    {s.branchName}
-                  </span>
+                  <span className="text-body">{s.branchName}</span>
                 ) : (
                   <span className="text-muted">—</span>
                 )}

@@ -4,13 +4,11 @@ import { cache } from 'react';
 import { z } from 'zod';
 import { BranchSchema } from '@/lib/shared';
 import { apiGet } from './api';
-import { type HueKey, hueFor } from './hues';
 import { type TodayShowtime, TodayShowtimeSchema } from './schemas';
 
 export type ShellBranch = {
   id: string;
   name: string;
-  hue: HueKey;
   /** Showtimes today at this branch. */
   showtimes: number;
   /** A show is about to start here and nobody has been scanned in yet. */
@@ -67,7 +65,6 @@ export const loadAdminShellData = cache(async (): Promise<ShellData> => {
         return {
           id: b.id,
           name: b.name,
-          hue: hueFor(b.id),
           showtimes: rows.length,
           attention: needsAttention(rows, now),
         };

@@ -1,12 +1,10 @@
 import { count, pct } from '@/lib/format';
-import { HUES, type HueKey } from '@/lib/hues';
 import { formatMnt } from '@/lib/shared';
 
 export type RankedRow = {
   id: string;
   label: string;
   sub?: string;
-  hue: HueKey;
   revenue: number;
   tickets: number;
   occupancy: number;
@@ -29,8 +27,8 @@ export function RankedBars({ rows }: { rows: RankedRow[] }) {
             </p>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-fill">
               <div
-                className="h-full rounded-full"
-                style={{ width: `${(r.revenue / max) * 100}%`, background: HUES[r.hue] }}
+                className="h-full rounded-full bg-hue-green"
+                style={{ width: `${(r.revenue / max) * 100}%` }}
               />
             </div>
           </div>

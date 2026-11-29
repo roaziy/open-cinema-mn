@@ -11,7 +11,6 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { getBranches, getScans, safely } from '@/lib/admin-data';
 import { businessToday, dayMonth, isDate, weekdayMn } from '@/lib/format';
-import { hueFor } from '@/lib/hues';
 import { isUuid } from '@/lib/ids';
 import { ScanResultCodeSchema } from '@/lib/shared';
 
@@ -54,7 +53,7 @@ export default async function ScansPage({ searchParams }: Props) {
   const active = branches?.find((b) => b.id === q.branch)?.id;
   if (q.branch && branches && !active) redirect('/admin/scans');
 
-  const pills = (branches ?? []).map((b) => ({ id: b.id, name: b.name, hue: hueFor(b.id) }));
+  const pills = (branches ?? []).map((b) => ({ id: b.id, name: b.name }));
   const nextHref = (cursor: string) =>
     `/admin/scans?${query({ branch: active, date, result, showtime: showtimeId, cursor })}`;
 
@@ -71,29 +70,30 @@ export default async function ScansPage({ searchParams }: Props) {
             extra={query({ result, showtime: showtimeId })}
           />
         }
-      />
-      <div className="mb-5 flex flex-col gap-3">
-        {pills.length > 1 && (
-          <BranchPills
-            branches={pills}
-            active={active}
-            base="/admin/scans"
-            extra={query({ date, result, showtime: showtimeId })}
-          />
-        )}
-        <ResultPills active={result} params={{ branch: active, date, showtime: showtimeId }} />
-        {showtimeId && (
-          <p className="text-[13px] text-muted">
-            Нэг сеансаар шүүсэн.{' '}
-            <Link
-              href={`/admin/scans?${query({ branch: active, date, result })}`}
-              className="text-ink underline underline-offset-2"
-            >
-              Бүх сеанс
-            </Link>
-          </p>
-        )}
-      </div>
+      >
+        <div className="flex flex-col gap-3">
+          {pills.length > 1 && (
+            <BranchPills
+              branches={pills}
+              active={active}
+              base="/admin/scans"
+              extra={query({ date, result, showtime: showtimeId })}
+            />
+          )}
+          <ResultPills active={result} params={{ branch: active, date, showtime: showtimeId }} />
+          {showtimeId && (
+            <p className="text-[13px] text-muted">
+              Нэг сеансаар шүүсэн.{' '}
+              <Link
+                href={`/admin/scans?${query({ branch: active, date, result })}`}
+                className="text-ink underline underline-offset-2"
+              >
+                Бүх сеанс
+              </Link>
+            </p>
+          )}
+        </div>
+      </PageHeader>
 
       {!page ? (
         <ErrorState message="Шалгалтын жагсаалтыг ачаалж чадсангүй." />

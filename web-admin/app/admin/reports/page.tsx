@@ -12,7 +12,6 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Tabs } from '@/components/ui/Tabs';
 import { getBranches, getReport, safely } from '@/lib/admin-data';
 import { addDays, count, dayMonth, isDate, pct, todayUb, weekdayMn } from '@/lib/format';
-import { hueFor } from '@/lib/hues';
 import { isUuid } from '@/lib/ids';
 import { formatMnt } from '@/lib/shared';
 
@@ -70,63 +69,67 @@ export default async function ReportsPage({ searchParams }: Props) {
       <PageHeader
         title="Борлуулалт, дүүргэлт"
         subtitle={`${dayMonth(from)} – ${dayMonth(to)} · ${spanDays(from, to)} хоног`}
-      />
-
+      >
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+            <form method="get" action="/admin/reports" className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="view" value={view} />
+              {branchId && <input type="hidden" name="branch" value={branchId} />}
+              <label className="text-xs text-muted">
+                <span className="mb-1 block">Эхлэх</span>
+                <input
+                  type="date"
+                  name="from"
+                  defaultValue={from}
+                  className="focus-ring h-9 rounded-card border border-hairline bg-raised px-3 text-sm text-ink"
+                />
+              </label>
+              <label className="text-xs text-muted">
+                <span className="mb-1 block">Дуусах</span>
+                <input
+                  type="date"
+                  name="to"
+                  defaultValue={to}
+                  className="focus-ring h-9 rounded-card border border-hairline bg-raised px-3 text-sm text-ink"
+                />
+              </label>
+              <button
+                type="submit"
+                className={buttonClass('secondary', 'sm')}
+                style={{ height: 36 }}
+              >
+                Харуулах
+              </button>
+            </form>
+            <div className="flex gap-1.5">
+              {presets.map((p) => (
+                <Link
+                  key={p.label}
+                  href={url({ from: p.from, to: p.to })}
+                  className={`focus-ring rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
+                    p.from === from && p.to === to
+                      ? 'border-ink/20 bg-fill text-ink'
+                      : 'border-hairline text-muted hover:text-ink'
+                  }`}
+                >
+                  {p.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+          {branches && branches.length > 1 && (
+            <BranchPills
+              branches={branches.map((b) => ({ id: b.id, name: b.name }))}
+              active={branchId}
+              base="/admin/reports"
+              extra={`from=${from}&to=${to}&view=${view}`}
+            />
+          )}
+        </div>
+      </PageHeader>
       {badDate && (
-        <div className="mb-4">
-          <Notice>Огнооны хэлбэр буруу байна. Боломжит огноогоор харуулж байна.</Notice>
-        </div>
-      )}
-      <div className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
-        <form method="get" action="/admin/reports" className="flex flex-wrap items-end gap-2">
-          <input type="hidden" name="view" value={view} />
-          {branchId && <input type="hidden" name="branch" value={branchId} />}
-          <label className="text-xs text-muted">
-            <span className="mb-1 block">Эхлэх</span>
-            <input
-              type="date"
-              name="from"
-              defaultValue={from}
-              className="focus-ring h-9 rounded-card border border-hairline bg-raised px-3 text-sm text-ink"
-            />
-          </label>
-          <label className="text-xs text-muted">
-            <span className="mb-1 block">Дуусах</span>
-            <input
-              type="date"
-              name="to"
-              defaultValue={to}
-              className="focus-ring h-9 rounded-card border border-hairline bg-raised px-3 text-sm text-ink"
-            />
-          </label>
-          <button type="submit" className={buttonClass('secondary', 'sm')} style={{ height: 36 }}>
-            Харуулах
-          </button>
-        </form>
-        <div className="flex gap-1.5">
-          {presets.map((p) => (
-            <Link
-              key={p.label}
-              href={url({ from: p.from, to: p.to })}
-              className={`focus-ring rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
-                p.from === from && p.to === to
-                  ? 'border-ink/20 bg-fill text-ink'
-                  : 'border-hairline text-muted hover:text-ink'
-              }`}
-            >
-              {p.label}
-            </Link>
-          ))}
-        </div>
-      </div>
-      {branches && branches.length > 1 && (
         <div className="mb-5">
-          <BranchPills
-            branches={branches.map((b) => ({ id: b.id, name: b.name, hue: hueFor(b.id) }))}
-            active={branchId}
-            base="/admin/reports"
-            extra={`from=${from}&to=${to}&view=${view}`}
-          />
+          <Notice>Огнооны хэлбэр буруу байна. Боломжит огноогоор харуулж байна.</Notice>
         </div>
       )}
 
@@ -212,7 +215,6 @@ export default async function ReportsPage({ searchParams }: Props) {
                     .map((m) => ({
                       id: m.movieId,
                       label: m.title,
-                      hue: hueFor(m.movieId),
                       revenue: m.revenue,
                       tickets: m.tickets,
                       occupancy: m.occupancy,
@@ -230,7 +232,6 @@ export default async function ReportsPage({ searchParams }: Props) {
                       id: h.hallId,
                       label: h.hallName,
                       sub: h.branchName,
-                      hue: hueFor(h.hallId),
                       revenue: h.revenue,
                       tickets: h.tickets,
                       occupancy: h.occupancy,

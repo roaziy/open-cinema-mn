@@ -6,12 +6,11 @@ import { BrandLogos } from '@/components/ui/BrandLogos';
 import { Button } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { count, minutesIntoDay } from '@/lib/format';
-import { HUES, type HueKey } from '@/lib/hues';
 import type { AdminMovie, AdminShowtime } from '@/lib/shared';
 import { clickToStart, hourTicks, nowOffset, place, rangeFor } from '@/lib/timeline';
 import { type DrawerTarget, type HallOption, ShowtimeDrawer } from './ShowtimeDrawer';
 
-export type HallRow = HallOption & { branchId: string; hue: HueKey };
+export type HallRow = HallOption & { branchId: string };
 
 const LABEL_W = 168;
 const ROW_H = 68;
@@ -61,9 +60,9 @@ export function ScheduleView({
   const capacity = live.reduce((n, i) => n + i.s.capacity, 0);
 
   const byBranch = useMemo(() => {
-    const map = new Map<string, { name: string; hue: HueKey; halls: HallRow[] }>();
+    const map = new Map<string, { name: string; halls: HallRow[] }>();
     for (const h of halls) {
-      const g = map.get(h.branchId) ?? { name: h.branchName, hue: h.hue, halls: [] };
+      const g = map.get(h.branchId) ?? { name: h.branchName, halls: [] };
       g.halls.push(h);
       map.set(h.branchId, g);
     }
@@ -142,11 +141,6 @@ export function ScheduleView({
               {byBranch.map((g) => (
                 <section key={g.name} aria-label={g.name}>
                   <div className="flex items-center gap-2 border-b border-hairline bg-surface px-4 py-1.5 text-xs font-medium text-body">
-                    <span
-                      aria-hidden
-                      className="size-2 rounded-full"
-                      style={{ background: HUES[g.hue] }}
-                    />
                     {g.name}
                   </div>
                   {g.halls.map((h) => (

@@ -205,7 +205,7 @@ export function UpcomingSessions({
           </table>
         </div>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((u, i) => {
             const m = motion(i);
             return (

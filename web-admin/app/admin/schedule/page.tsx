@@ -11,7 +11,6 @@ import { Notice } from '@/components/ui/Notice';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { getBranches, getHalls, getMovies, getShowtimes, safely } from '@/lib/admin-data';
 import { addDays, dayMonth, isDate, todayUb, weekdayMn } from '@/lib/format';
-import { hueFor } from '@/lib/hues';
 import { isUuid } from '@/lib/ids';
 
 export const metadata: Metadata = { title: 'Үзвэр' };
@@ -40,7 +39,7 @@ export default async function SchedulePage({ searchParams }: Props) {
     return `/admin/schedule?${p}`;
   };
 
-  const header = (
+  const header = (filters?: React.ReactNode) => (
     <PageHeader
       title="Үзвэр"
       subtitle={`${dayMonth(date)}, ${weekdayMn(date)}${date === today ? ' · өнөөдөр' : ''}`}
@@ -68,13 +67,15 @@ export default async function SchedulePage({ searchParams }: Props) {
           )}
         </div>
       }
-    />
+    >
+      {filters}
+    </PageHeader>
   );
 
   if (!branches || !halls || !showtimes || !movies) {
     return (
       <>
-        {header}
+        {header()}
         <ErrorState message="Хуваарийг ачаалж чадсангүй." />
       </>
     );
@@ -87,7 +88,6 @@ export default async function SchedulePage({ searchParams }: Props) {
       name: h.name,
       branchId: h.branchId,
       branchName: branchName.get(h.branchId) ?? '',
-      hue: hueFor(h.branchId),
     }))
     .sort(
       (a, b) =>
@@ -96,20 +96,19 @@ export default async function SchedulePage({ searchParams }: Props) {
 
   return (
     <>
-      {header}
-      {badDate && (
-        <div className="mb-4">
-          <Notice>Огнооны хэлбэр буруу байна. Өнөөдрийн хуваарийг харуулж байна.</Notice>
-        </div>
-      )}
-      {branches.length > 1 && (
-        <div className="-mt-3 mb-4">
+      {header(
+        branches.length > 1 && (
           <BranchPills
-            branches={branches.map((b) => ({ id: b.id, name: b.name, hue: hueFor(b.id) }))}
+            branches={branches.map((b) => ({ id: b.id, name: b.name }))}
             active={branchId}
             base="/admin/schedule"
             extra={`date=${date}`}
           />
+        ),
+      )}
+      {badDate && (
+        <div className="mb-5">
+          <Notice>Огнооны хэлбэр буруу байна. Өнөөдрийн хуваарийг харуулж байна.</Notice>
         </div>
       )}
       <ScheduleView

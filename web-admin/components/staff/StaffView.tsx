@@ -11,7 +11,6 @@ import { Labeled, Select, TextInput } from '@/components/ui/Inputs';
 import { Notice } from '@/components/ui/Notice';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { call, messageOf } from '@/lib/client-api';
-import { HUES, hueFor } from '@/lib/hues';
 import { type AdminStaff, normalizePhone } from '@/lib/shared';
 
 type Branch = { id: string; name: string };
@@ -108,21 +107,14 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
                 <tr key={s.id}>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-3">
-                      <Avatar seed={s.id} name={s.name} size={32} />
+                      <Avatar name={s.name} size={32} />
                       <span className="font-medium text-ink">{s.name ?? 'Нэргүй'}</span>
                     </div>
                   </td>
                   <td className="px-4 py-2.5 text-body tabular-nums">{s.phone ?? '—'}</td>
                   <td className="px-4 py-2.5">
                     {s.branchId ? (
-                      <span className="inline-flex items-center gap-2 text-body">
-                        <span
-                          aria-hidden
-                          className="size-2 rounded-full"
-                          style={{ background: HUES[hueFor(s.branchId)] }}
-                        />
-                        {s.branchName}
-                      </span>
+                      <span className="text-body">{s.branchName}</span>
                     ) : (
                       <span className="text-muted">Салбаргүй</span>
                     )}

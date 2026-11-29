@@ -20,8 +20,6 @@ export type NavItemDef = {
   icon: Icon;
   /** Which live number sits at the right edge. */
   count?: 'showtimes' | 'admitted';
-  /** Marks the item whose children are the branches. */
-  branches?: boolean;
 };
 
 export type NavGroupDef = {
@@ -52,12 +50,7 @@ export const ADMIN_NAV: NavGroupDef[] = [
     label: 'Кино театр',
     icon: IconClapper,
     items: [
-      {
-        href: '/admin/branches',
-        label: 'Салбар',
-        icon: IconBuilding,
-        branches: true,
-      },
+      { href: '/admin/branches', label: 'Салбар', icon: IconBuilding },
       { href: '/admin/halls', label: 'Заал', icon: IconHall },
       { href: '/admin/movies', label: 'Кино', icon: IconFilm },
       { href: '/admin/schedule', label: 'Үзвэр', icon: IconTicket },

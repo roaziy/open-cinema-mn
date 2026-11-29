@@ -44,7 +44,6 @@ export function StaffShell({
       <div className="sticky bottom-0 -mx-2 mt-2 bg-canvas/90 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 backdrop-blur">
         <div className="highlight mb-2 rounded-panel border border-hairline bg-surface p-1">
           <AccountCard
-            id={user.id}
             name={user.name}
             role={user.role}
             detail={branchName}

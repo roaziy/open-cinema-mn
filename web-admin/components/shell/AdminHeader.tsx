@@ -1,73 +1,53 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { Dialog } from 'radix-ui';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   IconDesktop,
   IconMoon,
   IconPanelClose,
   IconPanelOpen,
   IconSearch,
-  IconSettings,
-  IconSignOut,
   IconSun,
 } from '@/components/icons';
 import { Button } from '@/components/shadcn/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/shadcn/dropdown-menu';
 import { useSidebar } from '@/components/shadcn/sidebar';
 import type { ShellData } from '@/lib/shell-data';
-import { Avatar } from '../ui/Avatar';
 import { ADMIN_NAV } from './nav';
-import { signOut } from './sign-out';
 
-type User = { id: string; name: string | null; email: string | null; role: string };
-
-/** The admin top bar (shadcn/studio dashboard shell 05), on the page itself: no colour band. */
-export function AdminHeader({ user, role, data }: { user: User; role: string; data: ShellData }) {
-  const name = user.name ?? user.email ?? 'Админ';
+/**
+ * The admin top bar: fold/open the sidebar, jump anywhere (⌘K) and the colour mode. The page's own
+ * header carries the title; the account lives at the foot of the sidebar.
+ */
+export function AdminHeader({ data }: { data: ShellData }) {
   return (
-    <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-6 px-4 sm:px-6">
-      <div className="flex min-w-0 items-center gap-4">
-        <MenuTrigger />
-        <div className="hidden min-w-0 sm:block">
-          <p className="truncate text-lg font-semibold text-ink">
-            Сайн байна уу, {firstName(name)}
-          </p>
-          <p className="truncate text-muted md:max-lg:hidden">Удирдлагын самбарт тавтай морил</p>
-        </div>
-      </div>
+    <header className="flex w-full items-center gap-3">
+      <MenuTrigger />
       <SearchDialog data={data} />
-      <div className="flex items-center gap-1.5">
+      <div className="ml-auto flex items-center gap-1">
         <Button
           variant="ghost"
           size="icon"
           aria-label="Хайх"
-          className="xl:hidden"
+          className="md:hidden"
           onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH))}
         >
           <IconSearch />
         </Button>
         <ThemeMenu />
-        <ProfileMenu user={user} name={name} role={role} />
       </div>
     </header>
   );
-}
-
-function firstName(name: string): string {
-  return name.includes('@') ? name : (name.split(' ')[0] ?? name);
 }
 
 function MenuTrigger() {
@@ -75,12 +55,12 @@ function MenuTrigger() {
   const shown = isMobile ? openMobile : open;
   return (
     <Button
-      variant="outline"
+      variant="ghost"
       size="icon"
       onClick={toggleSidebar}
       aria-label={shown ? 'Цэсийг хураах' : 'Цэс нээх'}
       aria-expanded={shown}
-      className="shrink-0 bg-raised shadow-none"
+      className="shrink-0 text-muted hover:text-ink"
     >
       {shown ? <IconPanelClose /> : <IconPanelOpen />}
     </Button>
@@ -116,43 +96,6 @@ function ThemeMenu() {
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function ProfileMenu({ user, name, role }: { user: User; name: string; role: string }) {
-  const form = useRef<HTMLFormElement>(null);
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Миний бүртгэл" className="size-9.5">
-            <Avatar seed={user.id} name={name} size={36} />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64">
-          <DropdownMenuLabel className="flex items-center gap-3 py-2.5 font-normal">
-            <Avatar seed={user.id} name={name} size={40} />
-            <div className="min-w-0">
-              <p className="truncate font-semibold text-ink">{name}</p>
-              <p className="truncate text-sm text-muted">
-                {role}
-                {user.name && user.email ? ` · ${user.email}` : ''}
-              </p>
-            </div>
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem asChild>
-            <Link href="/admin/account">
-              <IconSettings /> Бүртгэл, нууц үг
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onSelect={() => form.current?.requestSubmit()}>
-            <IconSignOut /> Гарах
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <form ref={form} action={signOut.bind(null, '/login')} hidden />
-    </>
   );
 }
 
@@ -210,7 +153,7 @@ function SearchDialog({ data }: { data: ShellData }) {
       <Dialog.Trigger asChild>
         <button
           type="button"
-          className="focus-ring hidden min-w-60 items-center gap-2 rounded-md border bg-raised px-3 py-2 text-sm text-muted transition-colors hover:text-ink xl:flex"
+          className="focus-ring hidden h-9 w-full max-w-80 items-center gap-2 rounded-lg border border-hairline bg-raised px-3 text-sm text-muted transition-colors hover:text-ink md:flex"
         >
           <IconSearch className="size-4" />
           <span className="flex-1 text-left">Хайх…</span>

@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { HUES, type HueKey } from '@/lib/hues';
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -16,7 +15,7 @@ export function BranchPills({
   base,
   extra = '',
 }: {
-  branches: { id: string; name: string; hue: HueKey }[];
+  branches: { id: string; name: string }[];
   active: string | undefined;
   base: string;
   extra?: string;
@@ -50,7 +49,7 @@ export function BranchPills({
   };
   const pill = (id: string) => {
     const on = picked === id;
-    return `focus-ring relative z-10 inline-flex h-8 items-center gap-2 rounded-full border px-3 text-[13px] font-medium transition-colors duration-100 ${
+    return `focus-ring relative z-10 inline-flex h-8 items-center rounded-full border px-3 text-[13px] font-medium transition-colors duration-100 ${
       on
         ? `text-ink ${box ? 'border-transparent' : 'border-ink/20 bg-fill'}`
         : 'border-hairline text-muted hover:border-ink/15 hover:text-ink'
@@ -93,7 +92,6 @@ export function BranchPills({
           aria-current={active === b.id ? 'page' : undefined}
           className={pill(b.id)}
         >
-          <span aria-hidden className="size-2 rounded-full" style={{ background: HUES[b.hue] }} />
           {b.name}
         </Link>
       ))}

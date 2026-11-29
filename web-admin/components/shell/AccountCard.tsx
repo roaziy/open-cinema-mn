@@ -7,14 +7,12 @@ import { signOut } from './sign-out';
 
 /** Who you are, which role, and the way out. */
 export function AccountCard({
-  id,
   name,
   detail,
   role,
   loginPath,
   accountHref,
 }: {
-  id: string;
   name: string;
   detail?: string | null;
   role: string;
@@ -24,7 +22,7 @@ export function AccountCard({
 }) {
   return (
     <div className="highlight flex items-center gap-2.5 rounded-card border border-hairline bg-fill p-2">
-      <Avatar seed={id} name={name} size={34} />
+      <Avatar name={name} size={34} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-semibold leading-tight text-ink">{name}</p>
         <p className="truncate text-xs leading-tight text-muted">
