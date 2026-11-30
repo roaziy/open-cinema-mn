@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { HallEditor } from '@/components/halls/HallEditor';
+import { PageCrumb } from '@/components/shell/crumb';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { getBranches, getHall, safely } from '@/lib/admin-data';
@@ -31,6 +32,7 @@ export default async function HallPage({ params, searchParams }: Props) {
   }
   return (
     <>
+      <PageCrumb label={title} />
       <PageHeader
         title={title}
         subtitle={

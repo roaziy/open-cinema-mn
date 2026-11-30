@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { HourlyChart } from '@/components/charts/HourlyChart';
-import { BranchPills } from '@/components/dashboard/BranchPills';
 import { Delta } from '@/components/dashboard/Delta';
 import { Hero, type HeroTile } from '@/components/dashboard/Hero';
 import { PosterCluster } from '@/components/dashboard/PosterCluster';
@@ -106,13 +105,10 @@ export default async function Dashboard({ searchParams }: Props) {
 
   const maxFilm = Math.max(...data.topFilms.map((f) => f.revenue), 1);
   const nowHour = Number(formatUbTime(new Date()).slice(0, 2));
-  const pills = (branches ?? []).map((b) => ({ id: b.id, name: b.name }));
 
   return (
     <div className="flex flex-col gap-5">
-      <Hero title={`Сайн байна уу, ${first}`} subtitle={subtitle} art={art} tiles={tiles}>
-        {pills.length > 1 && <BranchPills branches={pills} active={active} base="/admin" />}
-      </Hero>
+      <Hero title={`Сайн байна уу, ${first}`} subtitle={subtitle} art={art} tiles={tiles} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <section

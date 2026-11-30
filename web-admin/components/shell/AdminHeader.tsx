@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { Dialog } from 'radix-ui';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconDesktop,
   IconMoon,
@@ -15,6 +15,14 @@ import {
   IconSignOut,
   IconSun,
 } from '@/components/icons';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/shadcn/breadcrumb';
 import { Button } from '@/components/shadcn/button';
 import {
   DropdownMenu,
@@ -31,22 +39,30 @@ import { call } from '@/lib/client-api';
 import { matches } from '@/lib/search';
 import type { AdminHall, AdminMovie } from '@/lib/shared';
 import type { ShellData } from '@/lib/shell-data';
+import { cn } from '@/lib/utils';
 import { Avatar } from '../ui/Avatar';
-import { ADMIN_NAV } from './nav';
+import { usePageCrumb } from './crumb';
+import { ADMIN_NAV, isActive } from './nav';
 import { signOut } from './sign-out';
 
 type User = { id: string; name: string | null; email: string | null };
 
 /**
- * The admin top bar: fold/open the sidebar, jump anywhere (⌘K), the colour mode and the account.
- * The page's own header carries the title.
+ * The admin top bar: fold/open the sidebar and where you are on the left, jump anywhere (⌘K) in
+ * the middle, the colour mode and the account on the right.
  */
 export function AdminHeader({ data, user, role }: { data: ShellData; user: User; role: string }) {
   return (
-    <header className="flex w-full items-center gap-3">
-      <MenuTrigger />
-      <SearchDialog data={data} />
-      <div className="ml-auto flex items-center gap-2">
+    <header className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <MenuTrigger />
+        <Trail data={data} />
+      </div>
+      {/* A wrapper, so the middle column stays put when the bar is hidden on phones. */}
+      <div>
+        <SearchDialog data={data} />
+      </div>
+      <div className="flex items-center justify-end gap-2">
         <Button
           variant="ghost"
           size="icon"
@@ -60,6 +76,59 @@ export function AdminHeader({ data, user, role }: { data: ShellData; user: User;
         <AccountMenu user={user} role={role} />
       </div>
     </header>
+  );
+}
+
+type Crumb = { label: string; href?: string };
+/** At most three steps; their place is their identity. */
+const STEPS = ['section', 'page', 'item'];
+
+/** Section › page › open item, from the URL; phones show only the last step. */
+function Trail({ data }: { data: ShellData }) {
+  const pathname = usePathname();
+  const named = usePageCrumb();
+  const crumbs: Crumb[] = [];
+  if (pathname === '/admin/account') crumbs.push({ label: 'Миний бүртгэл' });
+  for (const g of ADMIN_NAV) {
+    const item = g.items.find((i) => isActive(pathname, i.href));
+    if (!item) continue;
+    const deeper = pathname !== item.href;
+    crumbs.push({ label: g.label }, { label: item.label, href: deeper ? item.href : undefined });
+    if (deeper) {
+      const id = pathname.split('/')[3];
+      const branch = data.branches.find((b) => b.id === id)?.name;
+      const last = branch ?? named;
+      if (last) crumbs.push({ label: last });
+    }
+    break;
+  }
+  if (crumbs.length === 0) return null;
+  return (
+    <Breadcrumb className="min-w-0">
+      <BreadcrumbList className="flex-nowrap text-[13px] text-muted sm:gap-2">
+        {crumbs.map((c, i) => {
+          const last = i === crumbs.length - 1;
+          return (
+            <Fragment key={STEPS[i]}>
+              {i > 0 && <BreadcrumbSeparator className="hidden md:block" />}
+              <BreadcrumbItem className={cn('min-w-0', !last && 'hidden md:inline-flex')}>
+                {last ? (
+                  <BreadcrumbPage className="truncate font-medium text-ink">
+                    {c.label}
+                  </BreadcrumbPage>
+                ) : c.href ? (
+                  <BreadcrumbLink asChild className="truncate hover:text-ink">
+                    <Link href={c.href}>{c.label}</Link>
+                  </BreadcrumbLink>
+                ) : (
+                  <span className="truncate">{c.label}</span>
+                )}
+              </BreadcrumbItem>
+            </Fragment>
+          );
+        })}
+      </BreadcrumbList>
+    </Breadcrumb>
   );
 }
 
@@ -254,7 +323,7 @@ function SearchDialog({ data }: { data: ShellData }) {
       <Dialog.Trigger asChild>
         <button
           type="button"
-          className="focus-ring hidden h-9 w-full max-w-80 items-center gap-2 rounded-lg border border-hairline bg-raised px-3 text-sm text-muted transition-colors hover:text-ink md:flex"
+          className="focus-ring hidden h-9 w-72 items-center gap-2 rounded-lg border border-hairline bg-raised px-3 text-sm text-muted transition-colors hover:text-ink md:flex lg:w-96"
         >
           <IconSearch className="size-4" />
           <span className="flex-1 text-left">Хайх…</span>

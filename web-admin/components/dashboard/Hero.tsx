@@ -33,14 +33,11 @@ export function Hero({
   subtitle,
   art,
   tiles,
-  children,
 }: {
   title: string;
   subtitle: string;
   art: Art[];
   tiles: HeroTile[];
-  /** Page filters, under the subtitle. */
-  children?: ReactNode;
 }) {
   const lead = art[0];
   return (
@@ -86,7 +83,6 @@ export function Hero({
           {title}
         </h1>
         <p className="mt-1.5 text-[15px] text-muted">{subtitle}</p>
-        {children && <div className="mt-5">{children}</div>}
 
         <dl className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tiles.map((t) => (
