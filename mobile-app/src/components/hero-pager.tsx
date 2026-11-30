@@ -168,12 +168,16 @@ function Page({
       />
       <View style={styles.foot} pointerEvents="box-none">
         <View style={styles.headline} pointerEvents="none">
-          <MovieTitle
-            movie={movie}
-            width={Math.min(width - space.xxxl * 2, 280)}
-            height={88}
-            titleStyle={styles.title}
-          />
+          {/* The poster prints its own title, so a text title on top would say it twice: only an
+              uploaded logo goes here (the page is still announced by its title, on the art). */}
+          {movie.logoUrl ? (
+            <MovieTitle
+              movie={movie}
+              width={Math.min(width - space.xxxl * 2, 280)}
+              height={88}
+              titleStyle={styles.title}
+            />
+          ) : null}
           <MovieMeta movie={movie} />
           {blurb ? (
             <Text style={styles.blurb} numberOfLines={3}>
