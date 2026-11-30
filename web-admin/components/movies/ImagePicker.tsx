@@ -6,8 +6,7 @@ import { CallError, imageProblem, messageOf, uploadImage } from '@/lib/client-ap
 import { prepareImage, TooLargeError } from '@/lib/image-resize';
 
 /**
- * Click-to-pick or drop-a-file image slot (one tab stop: the button; the file input is only opened
- * by it). Shows
+ * Click-to-pick image slot (one tab stop: the button; the file input is only opened by it). Shows
  * the local file straight away, uploads in the background and hands the stored URL, and the raw
  * file for tone sampling, to the parent. `onBusy` lets the parent hold Save while a file is going up.
  */
@@ -33,7 +32,6 @@ export function ImagePicker({
   const input = useRef<HTMLInputElement>(null);
   const [local, setLocal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [over, setOver] = useState(false);
   const shown = local ?? url;
 
   async function pick(file: File | undefined) {
@@ -85,23 +83,7 @@ export function ImagePicker({
         aria-busy={busy}
         disabled={busy}
         onClick={() => input.current?.click()}
-        onDragOver={(e) => {
-          if (busy || !e.dataTransfer.types.includes('Files')) return;
-          // Without this the browser would open the dropped file instead of handing it to us.
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'copy';
-          setOver(true);
-        }}
-        onDragLeave={(e) => {
-          // Moving over the preview inside still counts as over the slot.
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          setOver(false);
-          if (!busy) pick(e.dataTransfer.files[0]);
-        }}
-        className={`focus-ring group relative block w-full overflow-hidden rounded-card border border-dashed bg-canvas transition-colors ${over ? 'border-action bg-action/5' : 'border-ink/15 hover:border-ink/30'} ${aspect} ${alpha ? 'dark' : ''}`}
+        className={`focus-ring group relative block w-full overflow-hidden rounded-card border border-dashed border-ink/15 bg-canvas transition-colors hover:border-ink/30 ${aspect} ${alpha ? 'dark' : ''}`}
       >
         {shown ? (
           // biome-ignore lint/performance/noImgElement: local preview of a just-picked file
@@ -113,26 +95,17 @@ export function ImagePicker({
         ) : (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-muted">
             <IconUpload size={22} />
-            <span className="text-[13px]">Зураг сонгох эсвэл чирч оруулах</span>
+            <span className="text-[13px]">Зураг сонгох</span>
           </span>
         )}
-        {over && (
-          <span className="absolute inset-0 flex items-center justify-center bg-action/15 text-[13px] font-medium text-action">
-            Энд буулгана уу
-          </span>
-        )}
-        {shown && !over && (
-          <span className="absolute inset-x-0 bottom-0 bg-black/60 px-3 py-1.5 text-left text-[12px] text-white opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+        {shown && (
+          <span className="absolute inset-x-0 bottom-0 bg-black/60 px-3 py-1.5 text-left text-[12px] text-ink opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
             Солих
           </span>
         )}
         {busy && (
           <span className="absolute inset-0 flex items-center justify-center bg-black/55">
-            <IconSpinner
-              size={22}
-              className="animate-spin text-white"
-              aria-label="Байршуулж байна"
-            />
+            <IconSpinner size={22} className="animate-spin text-ink" aria-label="Байршуулж байна" />
           </span>
         )}
       </button>
