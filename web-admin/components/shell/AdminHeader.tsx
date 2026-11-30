@@ -6,7 +6,10 @@ import { useTheme } from 'next-themes';
 import { Dialog } from 'radix-ui';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  IconCheck,
+  IconChevronDown,
   IconDesktop,
+  IconHome,
   IconMoon,
   IconPanelClose,
   IconPanelOpen,
@@ -79,38 +82,67 @@ export function AdminHeader({ data, user, role }: { data: ShellData; user: User;
   );
 }
 
-type Crumb = { label: string; href?: string };
-/** At most three steps; their place is their identity. */
-const STEPS = ['section', 'page', 'item'];
+/** The steps after the section menu; their place is their identity. */
+const STEPS = ['page', 'item'];
 
-/** Section › page › open item, from the URL; phones show only the last step. */
+/**
+ * Where you are, after shadcn studio's Breadcrumb 8 (an outlined bar with a home icon) with the
+ * section as Breadcrumb 7's menu of its pages. Phones show only the last step.
+ */
 function Trail({ data }: { data: ShellData }) {
   const pathname = usePathname();
   const named = usePageCrumb();
-  const crumbs: Crumb[] = [];
-  if (pathname === '/admin/account') crumbs.push({ label: 'Миний бүртгэл' });
-  for (const g of ADMIN_NAV) {
-    const item = g.items.find((i) => isActive(pathname, i.href));
-    if (!item) continue;
-    const deeper = pathname !== item.href;
-    crumbs.push({ label: g.label }, { label: item.label, href: deeper ? item.href : undefined });
-    if (deeper) {
-      const id = pathname.split('/')[3];
-      const branch = data.branches.find((b) => b.id === id)?.name;
-      const last = branch ?? named;
-      if (last) crumbs.push({ label: last });
-    }
-    break;
-  }
-  if (crumbs.length === 0) return null;
+  const group = ADMIN_NAV.find((g) => g.items.some((i) => isActive(pathname, i.href)));
+  const item = group?.items.find((i) => isActive(pathname, i.href));
+  const deeper = item !== undefined && pathname !== item.href;
+  const id = pathname.split('/')[3];
+  const open = deeper ? (data.branches.find((b) => b.id === id)?.name ?? named) : null;
+  const tail = [
+    item && { label: item.label, href: deeper ? item.href : undefined },
+    open && { label: open },
+  ].filter((c): c is { label: string; href: string | undefined } => Boolean(c));
+  if (pathname === '/admin/account') tail.push({ label: 'Миний бүртгэл', href: undefined });
+
   return (
     <Breadcrumb className="min-w-0">
-      <BreadcrumbList className="flex-nowrap text-[13px] text-muted sm:gap-2">
-        {crumbs.map((c, i) => {
-          const last = i === crumbs.length - 1;
+      <BreadcrumbList className="h-9 flex-nowrap gap-2 rounded-lg border border-hairline bg-raised px-3 text-[13px] text-muted sm:gap-2">
+        <BreadcrumbItem className="hidden md:inline-flex">
+          <BreadcrumbLink asChild className="hover:text-ink">
+            <Link href="/admin">
+              <IconHome className="size-4" />
+              <span className="sr-only">Хяналтын самбар</span>
+            </Link>
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        {group && (
+          <>
+            <BreadcrumbSeparator className="hidden md:block" />
+            <BreadcrumbItem className="hidden md:inline-flex">
+              <DropdownMenu>
+                <DropdownMenuTrigger className="focus-ring flex items-center gap-1 rounded-sm hover:text-ink data-[state=open]:text-ink">
+                  {group.label}
+                  <IconChevronDown className="size-3.5" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-48">
+                  {group.items.map((i) => (
+                    <DropdownMenuItem key={i.href} asChild>
+                      <Link href={i.href}>
+                        <i.icon size={16} />
+                        <span className="flex-1">{i.label}</span>
+                        {i === item && <IconCheck className="text-ink" />}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </BreadcrumbItem>
+          </>
+        )}
+        {tail.map((c, i) => {
+          const last = i === tail.length - 1;
           return (
             <Fragment key={STEPS[i]}>
-              {i > 0 && <BreadcrumbSeparator className="hidden md:block" />}
+              <BreadcrumbSeparator className="hidden md:block" />
               <BreadcrumbItem className={cn('min-w-0', !last && 'hidden md:inline-flex')}>
                 {last ? (
                   <BreadcrumbPage className="truncate font-medium text-ink">
