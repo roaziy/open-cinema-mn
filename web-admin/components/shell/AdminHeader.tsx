@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/shadcn/dropdown-menu';
 import { useSidebar } from '@/components/shadcn/sidebar';
+import { matches } from '@/lib/search';
 import type { ShellData } from '@/lib/shell-data';
 import { ADMIN_NAV } from './nav';
 
@@ -104,7 +105,7 @@ function ThemeMenu() {
   );
 }
 
-type Hit = { href: string; label: string; group: string };
+type Hit = { href: string; label: string; group: string; also?: string };
 
 /** The narrow-screen search icon sits in the right group; it opens the same dialog. */
 const OPEN_SEARCH = 'oc:open-search';
@@ -134,7 +135,7 @@ function SearchDialog({ data }: { data: ShellData }) {
   const all = useMemo<Hit[]>(
     () => [
       ...ADMIN_NAV.flatMap((g) =>
-        g.items.map((i) => ({ href: i.href, label: i.label, group: g.label })),
+        g.items.map((i) => ({ href: i.href, label: i.label, group: g.label, also: i.also })),
       ),
       ...data.branches.map((b) => ({
         href: `/admin/branches/${b.id}`,
@@ -144,8 +145,8 @@ function SearchDialog({ data }: { data: ShellData }) {
     ],
     [data.branches],
   );
-  const q = query.trim().toLowerCase();
-  const hits = q ? all.filter((h) => h.label.toLowerCase().includes(q)) : all;
+  // Latin or Cyrillic, Mongolian or English: "tailan", "Тайлан" and "reports" all find the page.
+  const hits = all.filter((h) => matches(query, h.label, h.group, h.also));
 
   const go = (href: string) => {
     setOpen(false);

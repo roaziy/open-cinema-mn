@@ -19,6 +19,8 @@ export type NavItemDef = {
   icon: Icon;
   /** Which live number sits at the right edge. */
   count?: 'admitted';
+  /** More words that find it in search: English and older names. */
+  also: string;
 };
 
 export type NavGroupDef = {
@@ -34,8 +36,19 @@ export const ADMIN_NAV: NavGroupDef[] = [
     label: 'Өнөөдөр',
     icon: IconDashboard,
     items: [
-      { href: '/admin', label: 'Хяналтын самбар', icon: IconDashboard },
-      { href: '/admin/scans', label: 'Ирц', icon: IconQr, count: 'admitted' },
+      {
+        href: '/admin',
+        label: 'Хяналтын самбар',
+        icon: IconDashboard,
+        also: 'dashboard home overview',
+      },
+      {
+        href: '/admin/scans',
+        label: 'Ирц',
+        icon: IconQr,
+        count: 'admitted',
+        also: 'attendance scans check-in door entry шалгалт уншилт',
+      },
     ],
   },
   {
@@ -43,23 +56,52 @@ export const ADMIN_NAV: NavGroupDef[] = [
     label: 'Кино театр',
     icon: IconClapper,
     items: [
-      { href: '/admin/branches', label: 'Салбар', icon: IconBuilding },
-      { href: '/admin/halls', label: 'Заал', icon: IconHall },
-      { href: '/admin/movies', label: 'Кино', icon: IconFilm },
-      { href: '/admin/schedule', label: 'Үзвэр', icon: IconTicket },
+      {
+        href: '/admin/branches',
+        label: 'Салбар',
+        icon: IconBuilding,
+        also: 'branches cinemas theaters locations',
+      },
+      {
+        href: '/admin/halls',
+        label: 'Заал',
+        icon: IconHall,
+        also: 'halls screens rooms auditoriums seats танхим',
+      },
+      { href: '/admin/movies', label: 'Кино', icon: IconFilm, also: 'movies films' },
+      {
+        href: '/admin/schedule',
+        label: 'Үзвэр',
+        icon: IconTicket,
+        also: 'schedule showtimes shows sessions хуваарь сеанс',
+      },
     ],
   },
   {
     key: 'team',
     label: 'Баг',
     icon: IconUsers,
-    items: [{ href: '/admin/staff', label: 'Ажилтнууд', icon: IconUsers }],
+    items: [
+      {
+        href: '/admin/staff',
+        label: 'Ажилтнууд',
+        icon: IconUsers,
+        also: 'staff team employees users ажилтан',
+      },
+    ],
   },
   {
     key: 'reports',
     label: 'Тайлан',
     icon: IconChart,
-    items: [{ href: '/admin/reports', label: 'Борлуулалт, дүүргэлт', icon: IconChart }],
+    items: [
+      {
+        href: '/admin/reports',
+        label: 'Борлуулалт, дүүргэлт',
+        icon: IconChart,
+        also: 'reports sales revenue occupancy analytics орлого',
+      },
+    ],
   },
 ];
 
