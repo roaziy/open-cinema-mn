@@ -6,8 +6,8 @@ import { Logo } from '../ui/Logo';
 const POINTS = [
   {
     icon: IconCalendar,
-    title: 'Өнөөдрийн сеанс',
-    text: 'Заал бүрийн хуваарь, зарагдсан суудал',
+    title: 'Ирц',
+    text: 'Сеанс бүрийн зарагдсан суудал, орсон үзэгч',
   },
   {
     icon: IconQr,

@@ -38,7 +38,7 @@ export const ADMIN_NAV: NavGroupDef[] = [
       { href: '/admin', label: 'Хяналтын самбар', icon: IconDashboard },
       {
         href: '/admin/today',
-        label: 'Өнөөдрийн сеанс',
+        label: 'Ирц',
         icon: IconCalendar,
         count: 'showtimes',
       },

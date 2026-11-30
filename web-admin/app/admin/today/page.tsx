@@ -10,7 +10,7 @@ import { getBranches, getTodayAll, safely } from '@/lib/admin-data';
 import { businessToday, count, dayMonth, weekdayMn } from '@/lib/format';
 import { isUuid } from '@/lib/ids';
 
-export const metadata: Metadata = { title: 'Өнөөдрийн сеанс' };
+export const metadata: Metadata = { title: 'Ирц' };
 
 type Props = { searchParams: Promise<{ branch?: string }> };
 
@@ -19,13 +19,13 @@ export default async function TodayPage({ searchParams }: Props) {
   const [branches, rows] = await Promise.all([safely(getBranches), safely(getTodayAll)]);
   const now = Date.now();
   const today = businessToday(new Date(now));
-  const title = 'Өнөөдрийн сеанс';
+  const title = 'Ирц';
   const subtitle = `${weekdayMn(today)}, ${dayMonth(today)}`;
   if (!rows || !branches) {
     return (
       <>
         <PageHeader title={title} subtitle={subtitle} />
-        <ErrorState message="Өнөөдрийн сеансыг ачаалж чадсангүй." />
+        <ErrorState message="Ирцийг ачаалж чадсангүй." />
       </>
     );
   }
