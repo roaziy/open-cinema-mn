@@ -2,14 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useRef } from 'react';
-import { IconBuilding, IconCheck, IconSettings, IconSignOut, IconSort } from '@/components/icons';
+import { IconBuilding, IconCheck, IconSort } from '@/components/icons';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/shadcn/dropdown-menu';
 import {
@@ -27,12 +25,8 @@ import {
   useSidebar,
 } from '@/components/shadcn/sidebar';
 import type { ShellData } from '@/lib/shell-data';
-import { Avatar } from '../ui/Avatar';
 import { Logo } from '../ui/Logo';
 import { ADMIN_NAV, isActive, type NavItemDef } from './nav';
-import { signOut } from './sign-out';
-
-type User = { id: string; name: string | null; email: string | null };
 
 /** Pages that take `?branch=`: the switcher filters them in place. */
 const FILTERED = ['/admin', '/admin/scans', '/admin/schedule', '/admin/reports'];
@@ -41,20 +35,10 @@ const ITEM =
   'h-9 gap-2.5 px-2.5 text-[14px] font-medium text-body hover:text-ink data-[active=true]:bg-fill data-[active=true]:text-ink [&>svg]:size-[18px] group-data-[collapsible=icon]:size-9!';
 
 /**
- * The admin sidebar: a floating card with the branch switcher on top, compact nav groups and the
- * signed-in account at the foot. Folds to icons on desktop and becomes a drawer on phones.
+ * The admin sidebar: a floating card with the logo on top, compact nav groups and the branch
+ * switcher at the foot. Folds to icons on desktop and becomes a drawer on phones.
  */
-export function AdminSidebar({
-  data,
-  appName,
-  user,
-  role,
-}: {
-  data: ShellData;
-  appName: string;
-  user: User;
-  role: string;
-}) {
+export function AdminSidebar({ data, appName }: { data: ShellData; appName: string }) {
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
   // A tap in the phone drawer opens the page; the drawer should get out of the way.
@@ -80,7 +64,6 @@ export function AdminSidebar({
             {appName}
           </span>
         </Link>
-        <BranchSwitcher data={data} onPick={done} />
       </SidebarHeader>
 
       <SidebarContent className="gap-0 px-1">
@@ -127,8 +110,8 @@ export function AdminSidebar({
         ))}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-hairline p-3">
-        <AccountMenu user={user} role={role} />
+      <SidebarFooter className="p-3">
+        <BranchSwitcher data={data} onPick={done} />
       </SidebarFooter>
     </Sidebar>
   );
@@ -183,6 +166,7 @@ function BranchSwitcher({ data, onPick }: { data: ShellData; onPick: () => void 
         </SidebarMenuButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent
+        side="top"
         align="start"
         className="w-(--radix-dropdown-menu-trigger-width) min-w-60"
       >
@@ -202,50 +186,5 @@ function BranchSwitcher({ data, onPick }: { data: ShellData; onPick: () => void 
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-/** The signed-in admin: account settings and the way out. */
-function AccountMenu({ user, role }: { user: User; role: string }) {
-  const form = useRef<HTMLFormElement>(null);
-  const name = user.name ?? user.email ?? 'Админ';
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <SidebarMenuButton
-            size="lg"
-            tooltip={name}
-            className="h-12 gap-2.5 px-1.5 data-[state=open]:bg-fill"
-          >
-            <Avatar name={name} size={34} />
-            <span className="grid min-w-0 flex-1 leading-tight">
-              <span className="truncate text-[14px] font-semibold text-ink">{name}</span>
-              <span className="truncate text-xs text-muted">
-                {user.name && user.email ? user.email : role}
-              </span>
-            </span>
-            <IconSort size={16} className="shrink-0 text-muted" />
-          </SidebarMenuButton>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          side="top"
-          align="start"
-          className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
-        >
-          <DropdownMenuLabel className="text-xs font-normal text-muted">{role}</DropdownMenuLabel>
-          <DropdownMenuItem asChild>
-            <Link href="/admin/account">
-              <IconSettings /> Бүртгэл, нууц үг
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => form.current?.requestSubmit()}>
-            <IconSignOut /> Гарах
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <form ref={form} action={signOut.bind(null, '/login')} hidden />
-    </>
   );
 }

@@ -1,24 +1,29 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { Dialog } from 'radix-ui';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconDesktop,
   IconMoon,
   IconPanelClose,
   IconPanelOpen,
   IconSearch,
+  IconSettings,
+  IconSignOut,
   IconSun,
 } from '@/components/icons';
 import { Button } from '@/components/shadcn/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/shadcn/dropdown-menu';
 import { useSidebar } from '@/components/shadcn/sidebar';
@@ -26,13 +31,17 @@ import { call } from '@/lib/client-api';
 import { matches } from '@/lib/search';
 import type { AdminHall, AdminMovie } from '@/lib/shared';
 import type { ShellData } from '@/lib/shell-data';
+import { Avatar } from '../ui/Avatar';
 import { ADMIN_NAV } from './nav';
+import { signOut } from './sign-out';
+
+type User = { id: string; name: string | null; email: string | null };
 
 /**
- * The admin top bar: fold/open the sidebar, jump anywhere (⌘K) and the colour mode. The page's own
- * header carries the title; the account lives at the foot of the sidebar.
+ * The admin top bar: fold/open the sidebar, jump anywhere (⌘K), the colour mode and the account.
+ * The page's own header carries the title.
  */
-export function AdminHeader({ data }: { data: ShellData }) {
+export function AdminHeader({ data, user, role }: { data: ShellData; user: User; role: string }) {
   return (
     <header className="flex w-full items-center gap-3">
       <MenuTrigger />
@@ -48,6 +57,7 @@ export function AdminHeader({ data }: { data: ShellData }) {
           <IconSearch />
         </Button>
         <ThemeMenu />
+        <AccountMenu user={user} role={role} />
       </div>
     </header>
   );
@@ -108,6 +118,45 @@ function ThemeMenu() {
 }
 
 /** `keys` are what the query is matched against. */
+/** The signed-in admin: who it is, account settings and the way out. */
+function AccountMenu({ user, role }: { user: User; role: string }) {
+  const form = useRef<HTMLFormElement>(null);
+  const name = user.name ?? user.email ?? 'Админ';
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={`Бүртгэл: ${name}`}
+            className="focus-ring shrink-0 rounded-full"
+          >
+            <Avatar name={name} size={36} />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-60">
+          <DropdownMenuLabel className="flex flex-col gap-0.5 font-normal">
+            <span className="truncate text-sm font-semibold text-ink">{name}</span>
+            <span className="truncate text-xs text-muted">
+              {user.name && user.email ? `${user.email} · ${role}` : role}
+            </span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link href="/admin/account">
+              <IconSettings /> Бүртгэл, нууц үг
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onSelect={() => form.current?.requestSubmit()}>
+            <IconSignOut /> Гарах
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <form ref={form} action={signOut.bind(null, '/login')} hidden />
+    </>
+  );
+}
+
 type Hit = { href: string; label: string; group: string; keys: string[] };
 
 /** The narrow-screen search icon sits in the right group; it opens the same dialog. */

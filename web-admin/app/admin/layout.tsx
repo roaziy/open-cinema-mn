@@ -20,15 +20,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       className="bg-canvas"
       style={{ '--sidebar-width': '16.5rem', '--sidebar-width-icon': '3.5rem' } as CSSProperties}
     >
-      <AdminSidebar
-        data={data}
-        appName={APP_NAME}
-        user={me}
-        role={ROLE_LABEL[user.role] ?? user.role}
-      />
+      <AdminSidebar data={data} appName={APP_NAME} />
       <SidebarInset className="min-w-0 bg-canvas">
         <div className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col px-4 pt-4 pb-12 sm:px-6 lg:px-8">
-          <AdminHeader data={data} />
+          <AdminHeader data={data} user={me} role={ROLE_LABEL[user.role] ?? user.role} />
           <main className="flex-1 pt-6">{children}</main>
         </div>
       </SidebarInset>
