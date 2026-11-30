@@ -134,8 +134,9 @@ function Page({
   const insets = useSafeAreaInsets();
   const open = () => router.push(`/movie/${movie.id}`);
   const book = () => router.push(`/movie/${movie.id}/showtimes`);
-  // The poster at its own 2:3 shape, full width; the film's logo, facts and blurb sit on its foot.
-  const artH = Math.min(Math.round(width * 1.5), HERO_HEIGHT - DOTS_ROOM);
+  // The movie page's header, page by page: the film's clean key art (no printed title) filling the
+  // hero, its logo, facts and blurb on the art's foot, then the button.
+  const artH = HERO_HEIGHT - DOTS_ROOM;
   const blurb = blurbOf(movie);
   return (
     <View style={{ width, height: HERO_HEIGHT }}>
@@ -144,7 +145,7 @@ function Page({
       <View style={[styles.artClip, { height: STRETCH_ROOM + artH }]} pointerEvents="none">
         <View style={[styles.artBox, { height: artH }]}>
           <KeyArt
-            uri={movie.posterUrl}
+            uri={movie.backdropUrl ?? movie.posterUrl}
             pageColor={colors.canvas}
             height={artH}
             topInset={insets.top}
@@ -168,16 +169,12 @@ function Page({
       />
       <View style={styles.foot} pointerEvents="box-none">
         <View style={styles.headline} pointerEvents="none">
-          {/* The poster prints its own title, so a text title on top would say it twice: only an
-              uploaded logo goes here (the page is still announced by its title, on the art). */}
-          {movie.logoUrl ? (
-            <MovieTitle
-              movie={movie}
-              width={Math.min(width - space.xxxl * 2, 280)}
-              height={88}
-              titleStyle={styles.title}
-            />
-          ) : null}
+          <MovieTitle
+            movie={movie}
+            width={Math.min(width - space.xxxl * 2, 280)}
+            height={88}
+            titleStyle={styles.title}
+          />
           <MovieMeta movie={movie} />
           {blurb ? (
             <Text style={styles.blurb} numberOfLines={3}>
@@ -221,10 +218,12 @@ const styles = StyleSheet.create({
   headline: { alignItems: 'center', gap: 10, paddingHorizontal: space.xxl },
   title: { ...type.largeTitle, fontSize: 30, lineHeight: 36 },
   blurb: { ...type.body, lineHeight: 20, color: colors.body, textAlign: 'center' },
+  // Full width like the movie page's button.
   cta: {
+    alignSelf: 'stretch',
+    marginHorizontal: space.lg,
     backgroundColor: colors.action,
     borderRadius: radius.pill,
-    paddingHorizontal: space.xxxl,
     height: 52,
     alignItems: 'center',
     justifyContent: 'center',
