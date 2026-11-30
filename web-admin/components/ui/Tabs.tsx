@@ -11,10 +11,7 @@ export function Tabs({
   label: string;
 }) {
   return (
-    <nav
-      aria-label={label}
-      className="inline-flex rounded-card bg-fill p-0.5"
-    >
+    <nav aria-label={label} className="inline-flex rounded-card bg-fill p-0.5">
       {items.map((i) => (
         <Link
           key={i.key}
