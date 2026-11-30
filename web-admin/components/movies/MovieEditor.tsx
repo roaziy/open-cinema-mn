@@ -154,7 +154,7 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
         ))}
         {deleteBlocked && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-4 py-3 text-[13px] text-body">
-            Сеанстай киног устгах боломжгүй. Оронд нь архивлаж, жагсаалтаас нууж болно.
+            Үзвэртэй киног устгах боломжгүй. Оронд нь архивлаж, жагсаалтаас нууж болно.
             <Button size="sm" onClick={archive} disabled={pending}>
               Архивлах
             </Button>

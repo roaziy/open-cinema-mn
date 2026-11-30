@@ -7,7 +7,7 @@ const POINTS = [
   {
     icon: IconCalendar,
     title: 'Ирц',
-    text: 'Сеанс бүрийн зарагдсан суудал, орсон үзэгч',
+    text: 'Үзвэр бүрийн зарагдсан суудал, орсон үзэгч',
   },
   {
     icon: IconQr,

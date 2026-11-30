@@ -146,7 +146,7 @@ export default async function Dashboard({ searchParams }: Props) {
 
       <LiveStrip
         scans={feed}
-        href={`/admin/scans?${new URLSearchParams({ date: day, ...(active ? { branch: active } : {}) })}`}
+        href={`/admin/scans?${new URLSearchParams({ date: day, ...(active ? { branch: active } : {}) })}#reads`}
       />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
@@ -238,9 +238,9 @@ export default async function Dashboard({ searchParams }: Props) {
             capacity: u.capacity,
           }))}
         >
-          <Empty bare title="Удахгүй эхлэх сеанс алга">
+          <Empty bare title="Удахгүй эхлэх үзвэр алга">
             <Link href="/admin/schedule" className="text-ink underline underline-offset-2">
-              Хуваарьт сеанс нэмэх
+              Хуваарьт үзвэр нэмэх
             </Link>
           </Empty>
         </UpcomingSessions>

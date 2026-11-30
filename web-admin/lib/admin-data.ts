@@ -66,5 +66,6 @@ export const getScans = (p: {
   cursor?: string;
 }) => apiGet(`/admin/scans${q(p)}`, AdminScanPageSchema);
 
-/** Today's showtimes of every branch (the current business day). */
-export const getTodayAll = () => apiGet('/staff/today', z.array(TodayShowtimeSchema));
+/** One business day's showtimes with door progress, every branch unless one is named. */
+export const getDayShows = (p: { date: string; branchId?: string }) =>
+  apiGet(`/staff/today${q(p)}`, z.array(TodayShowtimeSchema));

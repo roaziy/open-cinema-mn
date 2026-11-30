@@ -41,7 +41,7 @@ export function ScanTable({ items }: { items: AdminScan[] }) {
                       {s.ticket.movieTitle} · {s.ticket.hallName} · {s.ticket.seatCode}
                     </p>
                     <p className="text-xs text-muted tabular-nums">
-                      {s.ticket.orderNo} · сеанс {clockUb(s.ticket.startsAt)}
+                      {s.ticket.orderNo} · үзвэр {clockUb(s.ticket.startsAt)}
                     </p>
                   </>
                 ) : (

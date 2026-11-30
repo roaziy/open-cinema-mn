@@ -94,11 +94,11 @@ export function UpcomingSessions({
     <>
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 id="up-h" className="text-[15px] font-semibold text-ink">
-          Дараагийн сеанс
+          Дараагийн үзвэр
         </h2>
         {rows.length > 0 && (
           <span className="text-[13px] text-muted tabular-nums">
-            {rows.length} сеанс · эхлэх цагаар
+            {rows.length} үзвэр · эхлэх цагаар
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">

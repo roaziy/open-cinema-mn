@@ -97,7 +97,7 @@ export default async function GuestTicketPage({
             role="status"
             className="rounded-panel border border-hue-red/30 bg-hue-red/10 p-4 text-[16px] text-ink"
           >
-            Сеанс цуцлагдсан. Төлбөр буцаагдана.
+            Үзвэр цуцлагдсан. Төлбөр буцаагдана.
           </p>
         )}
         {wallet && Object.hasOwn(WALLET_NOTE, wallet) && (

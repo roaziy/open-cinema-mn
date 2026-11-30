@@ -35,7 +35,7 @@ import { signOut } from './sign-out';
 type User = { id: string; name: string | null; email: string | null };
 
 /** Pages that take `?branch=`: the switcher filters them in place. */
-const FILTERED = ['/admin', '/admin/today', '/admin/scans', '/admin/schedule', '/admin/reports'];
+const FILTERED = ['/admin', '/admin/scans', '/admin/schedule', '/admin/reports'];
 
 const ITEM =
   'h-9 gap-2.5 px-2.5 text-[14px] font-medium text-body hover:text-ink data-[active=true]:bg-fill data-[active=true]:text-ink [&>svg]:size-[18px] group-data-[collapsible=icon]:size-9!';
@@ -110,7 +110,7 @@ export function AdminSidebar({
                       {n !== undefined && (
                         <SidebarMenuBadge
                           className="top-2 gap-1.5 px-1.5 text-muted"
-                          title={alert ? 'Удахгүй эхлэх сеансад хэн ч ороогүй' : undefined}
+                          title={alert ? 'Удахгүй эхлэх үзвэрт хэн ч ороогүй' : undefined}
                         >
                           {alert && (
                             <span aria-hidden className="size-1.5 rounded-full bg-danger" />
@@ -159,8 +159,8 @@ function BranchSwitcher({ data, onPick }: { data: ShellData; onPick: () => void 
   const detail = data.failed
     ? 'Мэдээлэл ачаалсангүй'
     : current
-      ? `Өнөөдөр ${shows} сеанс`
-      : `${data.branches.length} салбар · ${shows} сеанс`;
+      ? `Өнөөдөр ${shows} үзвэр`
+      : `${data.branches.length} салбар · ${shows} үзвэр`;
 
   return (
     <DropdownMenu>

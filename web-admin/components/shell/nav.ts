@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react';
 import {
   IconBuilding,
-  IconCalendar,
   IconChart,
   IconClapper,
   IconDashboard,
@@ -19,7 +18,7 @@ export type NavItemDef = {
   label: string;
   icon: Icon;
   /** Which live number sits at the right edge. */
-  count?: 'showtimes' | 'admitted';
+  count?: 'admitted';
 };
 
 export type NavGroupDef = {
@@ -36,13 +35,7 @@ export const ADMIN_NAV: NavGroupDef[] = [
     icon: IconDashboard,
     items: [
       { href: '/admin', label: 'Хяналтын самбар', icon: IconDashboard },
-      {
-        href: '/admin/today',
-        label: 'Ирц',
-        icon: IconCalendar,
-        count: 'showtimes',
-      },
-      { href: '/admin/scans', label: 'Шалгалт', icon: IconQr, count: 'admitted' },
+      { href: '/admin/scans', label: 'Ирц', icon: IconQr, count: 'admitted' },
     ],
   },
   {

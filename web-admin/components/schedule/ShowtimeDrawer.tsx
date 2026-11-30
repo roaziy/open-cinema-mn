@@ -91,12 +91,12 @@ export function ShowtimeDrawer({
 
   const title =
     step === 'cancel'
-      ? 'Сеанс цуцлах'
+      ? 'Үзвэр цуцлах'
       : step === 'done'
-        ? 'Сеанс цуцлагдлаа'
+        ? 'Үзвэр цуцлагдлаа'
         : editing
-          ? 'Сеанс засах'
-          : 'Шинэ сеанс';
+          ? 'Үзвэр засах'
+          : 'Шинэ үзвэр';
 
   return (
     <Drawer
@@ -110,7 +110,7 @@ export function ShowtimeDrawer({
           <>
             {canCancel && (
               <Button variant="danger" className="mr-auto" onClick={() => setStep('cancel')}>
-                Сеанс цуцлах
+                Үзвэр цуцлах
               </Button>
             )}
             <Button variant="ghost" onClick={onClose}>
@@ -118,7 +118,7 @@ export function ShowtimeDrawer({
             </Button>
             {!over && (
               <Button type="submit" form="showtime-form" variant="primary" disabled={pending}>
-                {pending ? 'Хадгалж байна…' : editing ? 'Хадгалах' : 'Сеанс нэмэх'}
+                {pending ? 'Хадгалж байна…' : editing ? 'Хадгалах' : 'Үзвэр нэмэх'}
               </Button>
             )}
           </>
@@ -156,10 +156,10 @@ export function ShowtimeDrawer({
             if (!over) save();
           }}
         >
-          {isCancelled && <Notice>Энэ сеанс цуцлагдсан тул засах боломжгүй.</Notice>}
+          {isCancelled && <Notice>Энэ үзвэр цуцлагдсан тул засах боломжгүй.</Notice>}
           {started && !isCancelled && (
             <p className="rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-              Сеанс эхэлсэн тул засах, цуцлах боломжгүй.
+              Үзвэр эхэлсэн тул засах, цуцлах боломжгүй.
             </p>
           )}
           {editing && (
@@ -202,7 +202,7 @@ export function ShowtimeDrawer({
 
       {step === 'done' && result && (
         <div className="space-y-3 text-[15px] text-body">
-          <p>Сеанс цуцлагдлаа.</p>
+          <p>Үзвэр цуцлагдлаа.</p>
           <p className="tabular-nums">
             {result.cancelledBookings === 0
               ? 'Буцаалт хийгдсэн захиалга байхгүй.'

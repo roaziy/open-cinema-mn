@@ -80,7 +80,7 @@ export function ScheduleView({
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted tabular-nums">
-          <span className="font-medium text-ink">{count(live.length)}</span> сеанс ·{' '}
+          <span className="font-medium text-ink">{count(live.length)}</span> үзвэр ·{' '}
           <span className="font-medium text-ink">{count(sold)}</span> / {count(capacity)} суудал
           зарагдсан
         </p>
@@ -90,17 +90,17 @@ export function ScheduleView({
           disabled={halls.length === 0 || movies.length === 0}
         >
           <IconPlus size={16} aria-hidden />
-          Шинэ сеанс
+          Шинэ үзвэр
         </Button>
       </div>
       {truncated && (
         <p className="mb-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-          Сеанс хэт олон тул зарим нь харагдахгүй байна. Салбараар шүүнэ үү.
+          Үзвэр хэт олон тул зарим нь харагдахгүй байна. Салбараар шүүнэ үү.
         </p>
       )}
 
       {halls.length === 0 ? (
-        <Empty title="Заал алга">Сеанс товлохын өмнө салбар, заал нэмнэ үү.</Empty>
+        <Empty title="Заал алга">Үзвэр товлохын өмнө салбар, заал нэмнэ үү.</Empty>
       ) : (
         <div className="highlight overflow-x-auto rounded-panel border border-hairline bg-canvas">
           <div style={{ minWidth: LABEL_W + MIN_TRACK }}>
@@ -155,7 +155,7 @@ export function ScheduleView({
                       >
                         <span className="truncate">{h.name}</span>
                       </div>
-                      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the "Шинэ сеанс" button is the keyboard path */}
+                      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the "Шинэ үзвэр" button is the keyboard path */}
                       {/* biome-ignore lint/a11y/noStaticElementInteractions: click-to-create shortcut on the empty track */}
                       <div
                         className="relative flex-1 cursor-copy"

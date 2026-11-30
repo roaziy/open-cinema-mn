@@ -24,7 +24,7 @@ export function ResultPills({
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...params, result })) if (v) p.set(k, v);
     const s = p.toString();
-    return s ? `/admin/scans?${s}` : '/admin/scans';
+    return `/admin/scans${s ? `?${s}` : ''}#reads`;
   };
   const pill = (on: boolean) =>
     `focus-ring inline-flex h-8 items-center rounded-full border px-3 text-[13px] font-medium transition-colors ${

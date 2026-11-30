@@ -5,16 +5,18 @@ import { BranchPills } from '@/components/dashboard/BranchPills';
 import { ResultPills } from '@/components/scans/ResultPills';
 import { ScanTable } from '@/components/scans/ScanTable';
 import { DateJump } from '@/components/schedule/DateJump';
+import { AutoRefresh } from '@/components/staff/AutoRefresh';
+import { TodayList } from '@/components/staff/TodayList';
 import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { getBranches, getScans, safely } from '@/lib/admin-data';
-import { businessToday, dayMonth, isDate, weekdayMn } from '@/lib/format';
+import { getBranches, getDayShows, getScans, safely } from '@/lib/admin-data';
+import { businessToday, count, dayMonth, isDate, weekdayMn } from '@/lib/format';
 import { isUuid } from '@/lib/ids';
 import { ScanResultCodeSchema } from '@/lib/shared';
 
-export const metadata: Metadata = { title: 'Шалгалт' };
+export const metadata: Metadata = { title: 'Ирц' };
 
 type Props = {
   searchParams: Promise<{
@@ -34,15 +36,19 @@ const query = (params: Record<string, string | undefined>) => {
 
 export default async function ScansPage({ searchParams }: Props) {
   const q = await searchParams;
-  const date = isDate(q.date) ? q.date : businessToday();
+  const now = Date.now();
+  const today = businessToday(new Date(now));
+  const date = isDate(q.date) ? q.date : today;
+  const branchId = isUuid(q.branch) ? q.branch : undefined;
   const parsed = ScanResultCodeSchema.safeParse(q.result);
   const result = parsed.success ? parsed.data : undefined;
   const showtimeId = isUuid(q.showtime) ? q.showtime : undefined;
-  const [branches, page] = await Promise.all([
+  const [branches, shows, page] = await Promise.all([
     safely(getBranches),
+    safely(() => getDayShows({ date, branchId })),
     safely(() =>
       getScans({
-        branchId: isUuid(q.branch) ? q.branch : undefined,
+        branchId,
         date,
         showtimeId,
         result,
@@ -56,12 +62,19 @@ export default async function ScansPage({ searchParams }: Props) {
   const pills = (branches ?? []).map((b) => ({ id: b.id, name: b.name }));
   const nextHref = (cursor: string) =>
     `/admin/scans?${query({ branch: active, date, result, showtime: showtimeId, cursor })}`;
+  const sold = shows?.reduce((n, r) => n + r.sold, 0) ?? 0;
+  const admitted = shows?.reduce((n, r) => n + r.admitted, 0) ?? 0;
+  // Branch headings only when several branches are on the page.
+  const groups = (branches ?? [])
+    .map((b) => ({ ...b, rows: shows?.filter((r) => r.branchId === b.id) ?? [] }))
+    .filter((g) => g.rows.length > 0);
 
   return (
     <>
+      {date === today && <AutoRefresh seconds={15} />}
       <PageHeader
-        title="Шалгалт"
-        subtitle={`${weekdayMn(date)}, ${dayMonth(date)} · хаалган дээр уншуулсан тасалбарууд`}
+        title="Ирц"
+        subtitle={`${weekdayMn(date)}, ${dayMonth(date)}${date === today ? ' · өнөөдөр' : ''}${shows?.length ? ` · ${shows.length} үзвэр · ${count(admitted)} / ${count(sold)} орсон` : ''}`}
         action={
           <DateJump
             date={date}
@@ -80,37 +93,75 @@ export default async function ScansPage({ searchParams }: Props) {
               extra={query({ date, result, showtime: showtimeId })}
             />
           )}
+        </div>
+      </PageHeader>
+
+      <section aria-labelledby="shows" className="mb-10">
+        <h2 id="shows" className="mb-3 text-[15px] font-semibold text-ink">
+          Үзвэр
+        </h2>
+        {!shows ? (
+          <ErrorState message="Үзвэрүүдийг ачаалж чадсангүй." />
+        ) : shows.length === 0 ? (
+          <Empty bare title="Энэ өдөр үзвэр алга" />
+        ) : (
+          <div className="flex flex-col gap-6">
+            {groups.map((g) => (
+              <div key={g.id}>
+                {groups.length > 1 && (
+                  <h3 className="mb-2.5 text-[13px] font-medium text-muted">{g.name}</h3>
+                )}
+                <TodayList
+                  rows={g.rows}
+                  // Other days get no "letting in now" or "over" marks.
+                  now={date === today ? now : 0}
+                  scansHref={(r) =>
+                    `/admin/scans?${query({ branch: active, date, result, showtime: r.id })}#reads`
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="reads-title" id="reads" className="scroll-mt-6">
+        <h2 id="reads-title" className="mb-3 text-[15px] font-semibold text-ink">
+          Уншилт
+        </h2>
+        <div className="mb-4 flex flex-col gap-3">
           <ResultPills active={result} params={{ branch: active, date, showtime: showtimeId }} />
           {showtimeId && (
             <p className="text-[13px] text-muted">
-              Нэг сеансаар шүүсэн.{' '}
+              Нэг үзвэрээр шүүсэн.{' '}
               <Link
-                href={`/admin/scans?${query({ branch: active, date, result })}`}
+                href={`/admin/scans?${query({ branch: active, date, result })}#reads`}
                 className="text-ink underline underline-offset-2"
               >
-                Бүх сеанс
+                Бүх үзвэр
               </Link>
             </p>
           )}
         </div>
-      </PageHeader>
-
-      {!page ? (
-        <ErrorState message="Шалгалтын жагсаалтыг ачаалж чадсангүй." />
-      ) : page.items.length === 0 ? (
-        <Empty title="Энэ өдөр уншилт байхгүй">Шүүлтүүрээ өөрчилж эсвэл өөр өдөр сонгоно уу.</Empty>
-      ) : (
-        <>
-          <ScanTable items={page.items} />
-          {page.nextCursor && (
-            <div className="mt-4 flex justify-center">
-              <Link href={nextHref(page.nextCursor)} className={buttonClass('secondary')}>
-                Цааш харах
-              </Link>
-            </div>
-          )}
-        </>
-      )}
+        {!page ? (
+          <ErrorState message="Уншилтыг ачаалж чадсангүй." />
+        ) : page.items.length === 0 ? (
+          <Empty title="Энэ өдөр уншилт байхгүй">
+            Шүүлтүүрээ өөрчилж эсвэл өөр өдөр сонгоно уу.
+          </Empty>
+        ) : (
+          <>
+            <ScanTable items={page.items} />
+            {page.nextCursor && (
+              <div className="mt-4 flex justify-center">
+                <Link href={nextHref(page.nextCursor)} className={buttonClass('secondary')}>
+                  Цааш харах
+                </Link>
+              </div>
+            )}
+          </>
+        )}
+      </section>
     </>
   );
 }

@@ -59,7 +59,7 @@ export function CancelStep({
   return (
     <div className="space-y-4">
       <p className="text-[15px] text-body">
-        <span className="font-medium text-ink">{movieTitle}</span>, {time}, {hallName} сеансыг
+        <span className="font-medium text-ink">{movieTitle}</span>, {time}, {hallName} үзвэрийг
         цуцлах уу? Зарагдсан бүх тасалбар хүчингүй болж, төлсөн мөнгийг худалдан авагчид буцаана.
       </p>
       <div className="rounded-panel border border-hairline bg-raised p-4" aria-live="polite">

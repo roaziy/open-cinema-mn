@@ -38,7 +38,7 @@ export default async function StaffToday() {
     return (
       <>
         <PageHeader title={title} />
-        <ErrorState message="Өнөөдрийн сеансыг ачаалж чадсангүй." />
+        <ErrorState message="Өнөөдрийн үзвэрийг ачаалж чадсангүй." />
       </>
     );
   }
@@ -51,14 +51,14 @@ export default async function StaffToday() {
         title={title}
         subtitle={
           rows.length
-            ? `${rows.length} сеанс · ${count(admitted)} / ${count(sold)} орсон`
+            ? `${rows.length} үзвэр · ${count(admitted)} / ${count(sold)} орсон`
             : undefined
         }
       />
       <div className="mb-4">{scanButton}</div>
       {rows.length === 0 ? (
         <p className="rounded-panel border border-hairline bg-raised p-4 text-[15px] text-muted">
-          Өнөөдөр товлогдсон сеанс алга.
+          Өнөөдөр товлогдсон үзвэр алга.
         </p>
       ) : (
         <TodayList rows={rows} now={now} />

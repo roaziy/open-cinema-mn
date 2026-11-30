@@ -244,7 +244,7 @@ export function Scanner() {
       <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <Link
           href="/staff"
-          aria-label="Өнөөдрийн сеанс руу буцах"
+          aria-label="Өнөөдрийн үзвэр рүү буцах"
           className="focus-ring flex size-12 shrink-0 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur"
         >
           <IconChevronLeft size={24} />
