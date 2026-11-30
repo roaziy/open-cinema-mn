@@ -56,6 +56,12 @@ export function DatePicker({
   const [open, setOpen] = useState(false);
   const current = value ?? own;
   const selected = current ? toDate(current) : undefined;
+  const today = todayUb();
+  const pick = (v: string) => {
+    setOwn(v);
+    onChange?.(v);
+    setOpen(false);
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -86,21 +92,25 @@ export function DatePicker({
         <Calendar
           mode="single"
           required
-          today={toDate(todayUb())}
+          today={toDate(today)}
           locale={mn}
           weekStartsOn={1}
           formatters={{ formatCaption: (d) => `${d.getFullYear()} оны ${d.getMonth() + 1}-р сар` }}
           selected={selected}
           defaultMonth={selected}
-          onSelect={(d) => {
-            if (!d) return;
-            const v = toValue(d);
-            setOwn(v);
-            onChange?.(v);
-            setOpen(false);
-          }}
+          onSelect={(d) => d && pick(toValue(d))}
           className="[--cell-size:--spacing(9)]"
         />
+        <div className="border-t border-hairline p-2">
+          <Button
+            variant="ghost"
+            disabled={current === today}
+            onClick={() => pick(today)}
+            className="h-9 w-full text-sm text-ink hover:bg-fill"
+          >
+            Өнөөдөр
+          </Button>
+        </div>
       </PopoverContent>
       {name && <input type="hidden" name={name} value={current} />}
     </Popover>

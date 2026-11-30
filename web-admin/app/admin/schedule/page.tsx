@@ -60,11 +60,6 @@ export default async function SchedulePage({ searchParams }: Props) {
           >
             <IconChevronRight size={16} />
           </Link>
-          {date !== today && (
-            <Link href={href(today)} className={buttonClass('ghost')}>
-              Өнөөдөр
-            </Link>
-          )}
         </div>
       }
     >
