@@ -5,7 +5,6 @@ import { HourlyChart } from '@/components/charts/HourlyChart';
 import { BranchPills } from '@/components/dashboard/BranchPills';
 import { Delta } from '@/components/dashboard/Delta';
 import { Hero, type HeroTile } from '@/components/dashboard/Hero';
-import { type LiveScan, LiveStrip } from '@/components/dashboard/LiveStrip';
 import { PosterCluster } from '@/components/dashboard/PosterCluster';
 import { UpcomingSessions } from '@/components/dashboard/UpcomingSessions';
 import { IconPercent, IconRefund, IconTicket, IconWallet } from '@/components/icons';
@@ -13,26 +12,9 @@ import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Poster } from '@/components/ui/Poster';
-import {
-  getBranches,
-  getDashboard,
-  getMovies,
-  getScans,
-  getShowtimes,
-  safely,
-} from '@/lib/admin-data';
-import {
-  businessToday,
-  clockUb,
-  count,
-  dayMonth,
-  dayPrefix,
-  pct,
-  todayUb,
-  weekdayMn,
-} from '@/lib/format';
+import { getBranches, getDashboard, getMovies, getShowtimes, safely } from '@/lib/admin-data';
+import { businessToday, count, dayMonth, dayPrefix, pct, todayUb, weekdayMn } from '@/lib/format';
 import { isUuid } from '@/lib/ids';
-import { RESULT_TITLES, RESULT_TONES } from '@/lib/scan/card';
 import { getUser } from '@/lib/session';
 import { formatMnt, formatUbTime } from '@/lib/shared';
 
@@ -44,13 +26,12 @@ export default async function Dashboard({ searchParams }: Props) {
   const { branch } = await searchParams;
   const branchId = isUuid(branch) ? branch : undefined;
   const day = businessToday();
-  const [user, branches, data, todayShows, movies, scans] = await Promise.all([
+  const [user, branches, data, todayShows, movies] = await Promise.all([
     getUser(),
     safely(getBranches),
     safely(() => getDashboard(branchId)),
     safely(() => getShowtimes({ from: todayUb(), to: todayUb(), branchId })),
     safely(getMovies),
-    safely(() => getScans({ date: day, branchId })),
   ]);
   const active = branches?.find((b) => b.id === branch)?.id;
   if (branch && branches && !active) redirect('/admin');
@@ -123,17 +104,6 @@ export default async function Dashboard({ searchParams }: Props) {
     },
   ];
 
-  const feed: LiveScan[] = (scans?.items ?? []).slice(0, 20).map((s) => ({
-    id: s.id,
-    time: clockUb(s.at),
-    title: s.ticket?.movieTitle ?? 'Билет олдсонгүй',
-    detail: [s.ticket && `${s.ticket.hallName} · ${s.ticket.seatCode}`, s.branchName, s.staffName]
-      .filter(Boolean)
-      .join(' · '),
-    label: RESULT_TITLES[s.result],
-    tone: RESULT_TONES[s.result],
-  }));
-
   const maxFilm = Math.max(...data.topFilms.map((f) => f.revenue), 1);
   const nowHour = Number(formatUbTime(new Date()).slice(0, 2));
   const pills = (branches ?? []).map((b) => ({ id: b.id, name: b.name }));
@@ -143,11 +113,6 @@ export default async function Dashboard({ searchParams }: Props) {
       <Hero title={`Сайн байна уу, ${first}`} subtitle={subtitle} art={art} tiles={tiles}>
         {pills.length > 1 && <BranchPills branches={pills} active={active} base="/admin" />}
       </Hero>
-
-      <LiveStrip
-        scans={feed}
-        href={`/admin/scans?${new URLSearchParams({ date: day, ...(active ? { branch: active } : {}) })}#reads`}
-      />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <section

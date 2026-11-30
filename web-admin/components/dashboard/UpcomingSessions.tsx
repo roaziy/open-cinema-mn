@@ -111,18 +111,18 @@ export function UpcomingSessions({
                 title="Мөрийн зай"
                 onClick={() => setRoomy((r) => !r)}
                 className={`focus-ring grid size-8 place-items-center rounded-full transition-colors duration-100 ${
-                  roomy ? 'bg-fill text-ink' : 'text-muted hover:bg-fill hover:text-ink'
+                  roomy ? 'bg-action/15 text-action' : 'bg-fill text-body hover:text-ink'
                 }`}
               >
                 <IconLineSpacing size={16} />
               </button>
               <fieldset
                 aria-label="Харагдац"
-                className="relative grid grid-cols-2 rounded-full border border-hairline p-0.5"
+                className="relative grid grid-cols-2 rounded-full bg-fill p-0.5"
               >
                 <span
                   aria-hidden
-                  className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-fill transition-[translate] duration-90 ease-out motion-reduce:transition-none ${
+                  className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-thumb shadow-sm transition-[translate] duration-90 ease-out motion-reduce:transition-none ${
                     view === 'cards' ? 'translate-x-full' : ''
                   }`}
                 />
@@ -133,7 +133,7 @@ export function UpcomingSessions({
                     aria-pressed={view === key}
                     onClick={() => pick(key)}
                     className={`focus-ring relative inline-flex h-7 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors duration-90 ${
-                      view === key ? 'text-ink' : 'text-muted hover:text-ink'
+                      view === key ? 'text-ink' : 'text-body hover:text-ink'
                     }`}
                   >
                     <Icon size={14} />
@@ -145,7 +145,7 @@ export function UpcomingSessions({
           )}
           <Link
             href="/admin/schedule"
-            className="focus-ring rounded px-1 text-[13px] text-muted transition-colors hover:text-ink"
+            className="focus-ring rounded px-1 text-[13px] font-medium text-action transition-colors hover:text-action-hover"
           >
             Хуваарь
           </Link>
