@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
+import { Button } from '@/components/shadcn/button';
 
 /** Action-blue primary button that locks itself while its form is submitting. */
 export function SubmitButton({
@@ -13,12 +14,12 @@ export function SubmitButton({
 }) {
   const { pending } = useFormStatus();
   return (
-    <button
+    <Button
       type="submit"
       disabled={pending}
-      className="focus-ring flex h-11 w-full items-center justify-center rounded-card bg-action text-[15px] font-semibold text-white transition-colors hover:bg-action-hover disabled:cursor-wait disabled:opacity-70"
+      className="h-11 w-full rounded-card text-[15px] font-semibold disabled:opacity-70"
     >
       {pending ? (busy ?? 'Түр хүлээнэ үү…') : children}
-    </button>
+    </Button>
   );
 }

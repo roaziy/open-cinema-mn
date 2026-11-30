@@ -125,16 +125,9 @@ export function HallEditor({
               <Select
                 id="h-branch"
                 value={branchId}
-                onChange={edited((e: ChangeEvent<HTMLSelectElement>) =>
-                  setBranchId(e.target.value),
-                )}
-              >
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </Select>
+                onValueChange={edited(setBranchId)}
+                options={branches.map((b) => ({ value: b.id, label: b.name }))}
+              />
             </Labeled>
           )}
           <div className="grid grid-cols-2 gap-3">

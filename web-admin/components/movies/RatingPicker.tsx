@@ -1,5 +1,7 @@
 'use client';
 
+import { RadioGroup } from 'radix-ui';
+import { useId } from 'react';
 import { RatingBadge } from '@/components/ui/RatingBadge';
 import { AGE_RATING_NOTE, AGE_RATINGS, type AgeRating } from '@/lib/shared';
 
@@ -11,30 +13,32 @@ export function RatingPicker({
   value: AgeRating | '';
   onChange: (rating: AgeRating) => void;
 }) {
+  const labelId = useId();
   return (
-    <fieldset>
-      <legend className="mb-1.5 block text-[13px] font-medium text-body">Насны ангилал</legend>
-      <div className="grid h-11 grid-cols-5 gap-0.5 rounded-card border border-hairline bg-canvas p-0.5">
+    <div>
+      <span id={labelId} className="mb-1.5 block text-[13px] font-medium text-body">
+        Насны ангилал
+      </span>
+      <RadioGroup.Root
+        aria-labelledby={labelId}
+        value={value}
+        onValueChange={(r) => onChange(r as AgeRating)}
+        orientation="horizontal"
+        className="grid h-11 grid-cols-5 gap-0.5 rounded-card border border-hairline bg-canvas p-0.5"
+      >
         {AGE_RATINGS.map((r) => (
-          <label
+          <RadioGroup.Item
             key={r}
-            className="flex cursor-pointer items-center justify-center rounded-[8px] text-muted transition-colors hover:text-ink has-checked:bg-fill has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-action"
+            value={r}
+            className="flex items-center justify-center rounded-[8px] text-muted outline-none transition-colors hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=checked]:bg-fill data-[state=checked]:text-ink"
           >
-            <input
-              type="radio"
-              name="age-rating"
-              value={r}
-              checked={value === r}
-              onChange={() => onChange(r)}
-              className="sr-only"
-            />
             <RatingBadge rating={r} />
-          </label>
+          </RadioGroup.Item>
         ))}
-      </div>
+      </RadioGroup.Root>
       <p className="mt-1.5 text-xs text-muted">
         {value ? AGE_RATING_NOTE[value] : 'Аль нэгийг сонгоно уу'}
       </p>
-    </fieldset>
+    </div>
   );
 }

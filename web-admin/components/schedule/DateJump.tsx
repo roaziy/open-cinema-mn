@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { DatePicker } from '@/components/ui/Inputs';
 
 /** Jump to any day: the date lives in the URL, so a change is just a navigation. */
 export function DateJump({
@@ -17,17 +18,15 @@ export function DateJump({
 }) {
   const router = useRouter();
   return (
-    <input
-      type="date"
+    <DatePicker
       aria-label="Огноо сонгох"
       value={date}
-      onChange={(e) =>
-        e.target.value &&
+      onChange={(v) =>
         router.push(
-          `${base}?date=${e.target.value}${branch ? `&branch=${branch}` : ''}${extra ? `&${extra}` : ''}`,
+          `${base}?date=${v}${branch ? `&branch=${branch}` : ''}${extra ? `&${extra}` : ''}`,
         )
       }
-      className="focus-ring h-9 rounded-card border border-hairline bg-raised px-3 text-sm text-ink hover:border-ink/15"
+      className="h-9 w-auto gap-3 px-3 text-sm has-[>svg]:px-3"
     />
   );
 }

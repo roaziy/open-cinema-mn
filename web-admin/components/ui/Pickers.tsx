@@ -1,0 +1,289 @@
+'use client';
+
+import { type KeyboardEvent, useId, useRef, useState } from 'react';
+import { mn } from 'react-day-picker/locale';
+import { flushSync } from 'react-dom';
+import { IconCalendar, IconClock } from '@/components/icons';
+import { Button } from '@/components/shadcn/button';
+import { Calendar } from '@/components/shadcn/calendar';
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/shadcn/popover';
+import { parseTime, todayUb, weekdayMn } from '@/lib/format';
+import { dotDate } from '@/lib/shared';
+import { cn } from '@/lib/utils';
+import { inputClass, triggerClass } from './Field';
+
+const toDate = (v: string) => {
+  const [y, m, d] = v.split('-').map(Number) as [number, number, number];
+  return new Date(y, m - 1, d);
+};
+const toValue = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/**
+ * A YYYY-MM-DD date in the field box, picked on a Monday-first Mongolian calendar. Controlled
+ * with `value`, or uncontrolled with `defaultValue` + `name` inside a plain GET form.
+ */
+export function DatePicker({
+  id,
+  value,
+  defaultValue = '',
+  onChange,
+  name,
+  disabled,
+  placeholder = 'Огноо сонгох',
+  className,
+  'aria-label': ariaLabel,
+  'aria-labelledby': labelledBy,
+}: {
+  id?: string;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  name?: string;
+  disabled?: boolean;
+  placeholder?: string;
+  className?: string;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
+}) {
+  const valueId = useId();
+  const [own, setOwn] = useState(defaultValue);
+  const [open, setOpen] = useState(false);
+  const current = value ?? own;
+  const selected = current ? toDate(current) : undefined;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild disabled={disabled}>
+        <Button
+          id={id}
+          variant="outline"
+          aria-label={ariaLabel}
+          aria-labelledby={labelledBy}
+          // The label names the button; the chosen date is read after it.
+          aria-describedby={current ? valueId : undefined}
+          className={cn(triggerClass, 'px-3.5', !current && 'text-muted/70', className)}
+        >
+          <span id={valueId} className="truncate">
+            {current ? (
+              <>
+                <span className="tabular-nums">{dotDate(current)}</span>
+                <span className="ml-1.5 text-muted">{weekdayMn(current)}</span>
+              </>
+            ) : (
+              placeholder
+            )}
+          </span>
+          <IconCalendar className="size-4 text-muted" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-auto rounded-card border-hairline p-0 shadow-lg">
+        <Calendar
+          mode="single"
+          required
+          today={toDate(todayUb())}
+          locale={mn}
+          weekStartsOn={1}
+          formatters={{ formatCaption: (d) => `${d.getFullYear()} оны ${d.getMonth() + 1}-р сар` }}
+          selected={selected}
+          defaultMonth={selected}
+          onSelect={(d) => {
+            if (!d) return;
+            const v = toValue(d);
+            setOwn(v);
+            onChange?.(v);
+            setOpen(false);
+          }}
+          className="[--cell-size:--spacing(9)]"
+        />
+      </PopoverContent>
+      {name && <input type="hidden" name={name} value={current} />}
+    </Popover>
+  );
+}
+
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+
+/**
+ * A 24-hour "HH:mm" time: type it ("1830", "18:30"), or pick the hour and the minute from the
+ * lists that open on click or ArrowDown. Minutes go in `step`s; typed ones snap to it.
+ */
+export function TimePicker({
+  id,
+  value,
+  onChange,
+  disabled,
+  step = 5,
+  className,
+}: {
+  id?: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  step?: number;
+  className?: string;
+}) {
+  const listId = useId();
+  const anchor = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  // Closed by a click elsewhere: focus stays where that click put it.
+  const outside = useRef(false);
+  const [text, setText] = useState(value);
+  const [seen, setSeen] = useState(value);
+  const [open, setOpen] = useState(false);
+  const [toList, setToList] = useState(false);
+  if (seen !== value) {
+    setSeen(value);
+    setText(value);
+  }
+  const [hh = '', mm = ''] = value.split(':');
+  const minutes = Array.from({ length: 60 / step }, (_, i) => String(i * step).padStart(2, '0'));
+
+  const commit = () => {
+    const t = parseTime(text, step);
+    if (t && t !== value) onChange(t);
+    else setText(value);
+  };
+
+  const pickedOption = () => list.current?.querySelector<HTMLElement>('[aria-selected=true]');
+
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (open) {
+        commit();
+        setOpen(false);
+        return;
+      }
+      // Enter in a closed field saves the form, as it did with the native time input.
+      const form = e.currentTarget.form;
+      flushSync(commit);
+      form?.requestSubmit();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (open) pickedOption()?.focus();
+      else {
+        setToList(true);
+        setOpen(true);
+      }
+    }
+  };
+
+  // The picked hour and minute sit in the middle of their columns when the lists open.
+  const centre = () => {
+    for (const el of list.current?.querySelectorAll<HTMLElement>('[aria-selected=true]') ?? []) {
+      const col = el.parentElement;
+      if (col) col.scrollTop = el.offsetTop - (col.clientHeight - el.clientHeight) / 2;
+    }
+  };
+
+  // Up and down walk a column; the column scrolls with the focus.
+  const walk = (e: KeyboardEvent<HTMLDivElement>) => {
+    const btn = e.target as HTMLElement;
+    const next =
+      e.key === 'ArrowDown'
+        ? btn.nextElementSibling
+        : e.key === 'ArrowUp'
+          ? btn.previousElementSibling
+          : null;
+    if (next instanceof HTMLElement) {
+      e.preventDefault();
+      next.focus();
+    }
+  };
+
+  const column = (label: string, items: string[], picked: string, pick: (v: string) => void) => (
+    <div
+      role="listbox"
+      aria-label={label}
+      tabIndex={-1}
+      onKeyDown={walk}
+      className="relative flex max-h-60 w-14 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1 [scrollbar-width:none]"
+    >
+      {items.map((v) => (
+        <button
+          key={v}
+          type="button"
+          role="option"
+          aria-selected={v === picked}
+          onClick={() => pick(v)}
+          className="h-8 shrink-0 rounded-tile text-[14px] text-body tabular-nums outline-none hover:bg-fill hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/60 aria-selected:bg-primary aria-selected:font-medium aria-selected:text-primary-foreground"
+        >
+          {v}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverAnchor asChild>
+        <div ref={anchor} className={cn('relative', className)}>
+          <input
+            id={id}
+            value={text}
+            disabled={disabled}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="ЧЧ:ММ"
+            maxLength={5}
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-haspopup="listbox"
+            onChange={(e) => setText(e.target.value)}
+            onBlur={commit}
+            onKeyDown={onKey}
+            onClick={() => {
+              setToList(false);
+              setOpen(true);
+            }}
+            className={cn(
+              inputClass,
+              'w-full min-w-0 border bg-raised pr-10 tabular-nums outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
+            )}
+          />
+          <IconClock
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted"
+          />
+        </div>
+      </PopoverAnchor>
+      <PopoverContent
+        id={listId}
+        align="end"
+        className="flex w-auto gap-1 rounded-card border-hairline p-1 shadow-lg"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          centre();
+          if (toList) pickedOption()?.focus();
+        }}
+        // Esc or a pick brings focus back to the field; a click elsewhere leaves it there.
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          if (!outside.current) anchor.current?.querySelector('input')?.focus();
+          outside.current = false;
+        }}
+        // A click back in the field keeps the lists open; the field is where typing goes.
+        onInteractOutside={(e) => {
+          if (anchor.current?.contains(e.target as Node)) e.preventDefault();
+          else outside.current = true;
+        }}
+      >
+        <div ref={list} className="flex gap-1">
+          {column('Цаг', HOURS, hh, (h) => onChange(`${h}:${mm || '00'}`))}
+          <span aria-hidden className="w-px self-stretch bg-hairline" />
+          {column('Минут', minutes, mm, (m) => {
+            onChange(`${hh || '00'}:${m}`);
+            setOpen(false);
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

@@ -1,12 +1,18 @@
 'use client';
 
-import { Labeled, Select, TextArea, TextInput } from '@/components/ui/Inputs';
+import { DatePicker, Labeled, Select, TextArea, TextInput } from '@/components/ui/Inputs';
 import { GenreInput } from './GenreInput';
 import type { Form } from './movieForm';
 import { RatingPicker } from './RatingPicker';
 
 /** The header blurb's limit (the API's too): about three lines on a phone. */
 const SHORT_MAX = 160;
+
+const STATUSES: { value: Form['status']; label: string }[] = [
+  { value: 'now', label: 'Үзүүлж байгаа' },
+  { value: 'soon', label: 'Удахгүй' },
+  { value: 'archived', label: 'Архив' },
+];
 
 /** The text fields of the movie form. */
 export function MovieFields({
@@ -62,23 +68,15 @@ export function MovieFields({
       </Labeled>
       <RatingPicker value={f.ageRating} onChange={(r) => set('ageRating', r)} />
       <Labeled label="Гарах огноо" htmlFor="m-date">
-        <TextInput
-          id="m-date"
-          type="date"
-          value={f.releaseDate}
-          onChange={(e) => set('releaseDate', e.target.value)}
-        />
+        <DatePicker id="m-date" value={f.releaseDate} onChange={(v) => set('releaseDate', v)} />
       </Labeled>
       <Labeled label="Төлөв" htmlFor="m-status">
         <Select
           id="m-status"
           value={f.status}
-          onChange={(e) => set('status', e.target.value as Form['status'])}
-        >
-          <option value="now">Үзүүлж байгаа</option>
-          <option value="soon">Удахгүй</option>
-          <option value="archived">Архив</option>
-        </Select>
+          onValueChange={(v) => set('status', v)}
+          options={STATUSES}
+        />
       </Labeled>
       <Labeled
         label="Төрөл"

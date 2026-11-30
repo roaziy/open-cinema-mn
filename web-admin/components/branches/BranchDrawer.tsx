@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/Button';
+import { Confirm } from '@/components/ui/Confirm';
 import { Drawer } from '@/components/ui/Drawer';
 import { Labeled, TextInput } from '@/components/ui/Inputs';
 import { Notice } from '@/components/ui/Notice';
@@ -37,7 +38,6 @@ export function BranchDrawer({
   const [link, setLink] = useState('');
   const [linkBad, setLinkBad] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState(false);
   const [pending, start] = useTransition();
 
   // A pasted map link or "lat, lng" pair moves the pin. Read on paste, Enter or blur, never
@@ -89,7 +89,6 @@ export function BranchDrawer({
         router.replace('/admin/branches');
         router.refresh();
       } catch (err) {
-        setConfirm(false);
         setError(messageOf(err));
       }
     });
@@ -99,40 +98,32 @@ export function BranchDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      step={confirm ? 'confirm' : 'form'}
       title={branch ? 'Салбар засах' : 'Шинэ салбар'}
       footer={
         <>
-          {branch &&
-            (confirm ? (
-              <>
-                <Button variant="danger" onClick={remove} disabled={pending}>
-                  Тийм, устга
-                </Button>
-                <Button variant="ghost" data-step-focus onClick={() => setConfirm(false)}>
-                  Болих
-                </Button>
-              </>
-            ) : (
-              <Button variant="ghost" className="mr-auto" onClick={() => setConfirm(true)}>
+          {branch && (
+            <Confirm
+              title="Салбарыг устгах уу?"
+              description={`${branch.name} салбар бүр мөсөн устна. Буцаах боломжгүй.`}
+              action="Тийм, устга"
+              onConfirm={remove}
+            >
+              <Button variant="ghost" className="mr-auto" disabled={pending}>
                 Устгах
               </Button>
-            ))}
-          {!confirm && (
-            <>
-              <Button variant="ghost" onClick={onClose}>
-                Болих
-              </Button>
-              <Button
-                type="submit"
-                form="branch-form"
-                variant="primary"
-                disabled={pending || uploads > 0}
-              >
-                {uploads > 0 ? 'Зураг байршуулж байна…' : pending ? 'Хадгалж байна…' : 'Хадгалах'}
-              </Button>
-            </>
+            </Confirm>
           )}
+          <Button variant="ghost" onClick={onClose}>
+            Болих
+          </Button>
+          <Button
+            type="submit"
+            form="branch-form"
+            variant="primary"
+            disabled={pending || uploads > 0}
+          >
+            {uploads > 0 ? 'Зураг байршуулж байна…' : pending ? 'Хадгалж байна…' : 'Хадгалах'}
+          </Button>
         </>
       }
     >

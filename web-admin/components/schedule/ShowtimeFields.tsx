@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Labeled, Select, TextInput } from '@/components/ui/Inputs';
+import { DatePicker, Labeled, Select, TextInput, TimePicker } from '@/components/ui/Inputs';
 import { ubInstant } from '@/lib/format';
 import { type AdminMovie, type AdminShowtime, formatUbTime, ubDate } from '@/lib/shared';
 import type { DrawerTarget, HallOption } from './ShowtimeDrawer';
@@ -85,59 +85,50 @@ export function ShowtimeFields({
         >
           <Select
             id="t-movie"
-            data-autofocus
+            focusFirst
+            disabled={structureLocked}
             value={f.movieId}
-            onChange={(e) => f.setMovieId(e.target.value)}
-          >
-            {movies
+            onValueChange={f.setMovieId}
+            options={movies
               .filter((m) => m.status !== 'archived' || m.id === f.movieId)
-              .map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.title}
-                </option>
-              ))}
-          </Select>
+              .map((m) => ({ value: m.id, label: m.title }))}
+          />
         </Labeled>
         <Labeled label="Заал" htmlFor="t-hall">
-          <Select id="t-hall" value={f.hallId} onChange={(e) => f.setHallId(e.target.value)}>
-            {halls.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.branchName} · {h.name}
-              </option>
-            ))}
-          </Select>
+          <Select
+            id="t-hall"
+            disabled={structureLocked}
+            value={f.hallId}
+            onValueChange={f.setHallId}
+            options={halls.map((h) => ({ value: h.id, label: `${h.branchName} · ${h.name}` }))}
+          />
         </Labeled>
         <div className="grid grid-cols-2 gap-3">
           <Labeled label="Огноо" htmlFor="t-date">
-            <TextInput
+            <DatePicker
               id="t-date"
-              type="date"
+              disabled={structureLocked}
               value={f.date}
-              onChange={(e) => f.setDate(e.target.value)}
+              onChange={f.setDate}
             />
           </Labeled>
           <Labeled label="Эхлэх цаг" htmlFor="t-time">
-            <TextInput
+            <TimePicker
               id="t-time"
-              type="time"
-              step={300}
+              disabled={structureLocked}
               value={f.time}
-              onChange={(e) => f.setTime(e.target.value)}
+              onChange={f.setTime}
             />
           </Labeled>
         </div>
         <Labeled label="Формат" htmlFor="t-format">
           <Select
             id="t-format"
+            disabled={structureLocked}
             value={f.format}
-            onChange={(e) => f.setFormat(e.target.value as typeof f.format)}
-          >
-            {FORMATS.map((x) => (
-              <option key={x} value={x}>
-                {x}
-              </option>
-            ))}
-          </Select>
+            onValueChange={f.setFormat}
+            options={FORMATS.map((x) => ({ value: x, label: x }))}
+          />
         </Labeled>
       </fieldset>
       <fieldset disabled={pricesLocked} className="grid grid-cols-2 gap-3 disabled:opacity-60">

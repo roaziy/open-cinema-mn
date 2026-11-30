@@ -9,6 +9,7 @@ import {
   deltaPct,
   isDate,
   minutesIntoDay,
+  parseTime,
   pct,
   ubInstant,
   weekdayMn,
@@ -66,5 +67,20 @@ describe('deltaPct', () => {
     expect(deltaPct(150, 100)).toBe(50);
     expect(deltaPct(50, 100)).toBe(-50);
     expect(deltaPct(10, 0)).toBeNull();
+  });
+});
+
+describe('parseTime', () => {
+  it('reads typed 24-hour times and snaps minutes to 5', () => {
+    expect(parseTime('1830')).toBe('18:30');
+    expect(parseTime('18:30')).toBe('18:30');
+    expect(parseTime('18.32')).toBe('18:30');
+    expect(parseTime('930')).toBe('09:30');
+    expect(parseTime('9')).toBe('09:00');
+    expect(parseTime('23:58')).toBe('23:55');
+    expect(parseTime(' 0:03 ')).toBe('00:05');
+  });
+  it('rejects what is not a time', () => {
+    for (const t of ['', '24:00', '12:60', '6pm', '9:5', '12345']) expect(parseTime(t)).toBeNull();
   });
 });

@@ -30,7 +30,7 @@ export function GenreInput({
   }
 
   return (
-    <div className="focus-within:border-action/70 flex min-h-11 flex-wrap items-center gap-1.5 rounded-card border border-hairline bg-raised px-2 py-1.5">
+    <div className="flex min-h-11 flex-wrap items-center gap-1.5 rounded-card border border-hairline bg-raised px-2 py-1.5 transition-[color,box-shadow] hover:border-ink/15 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
       {genres.map((g) => (
         <span
           key={g}

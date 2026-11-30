@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/Button';
+import { Confirm } from '@/components/ui/Confirm';
 import { Notice } from '@/components/ui/Notice';
 import { CallError, call, messageOf } from '@/lib/client-api';
 import type { AdminMovie } from '@/lib/shared';
@@ -20,7 +21,6 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
   const [saved, setSaved] = useState(false);
   const [toneSuggested, setToneSuggested] = useState(false);
   const [uploads, setUploads] = useState(0);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteBlocked, setDeleteBlocked] = useState(false);
   const [pending, start] = useTransition();
 
@@ -68,7 +68,6 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
         await call('DELETE', `/admin/movies/${movie.id}`);
         router.replace('/admin/movies');
       } catch (err) {
-        setConfirmDelete(false);
         if (err instanceof CallError && err.code === 'in_use') setDeleteBlocked(true);
         else setErrors([messageOf(err)]);
       }
@@ -178,23 +177,16 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
             </span>
           )}
           {movie && (
-            <div className="ml-auto flex items-center gap-2">
-              {confirmDelete ? (
-                <>
-                  <span className="text-[13px] text-muted">Устгах уу?</span>
-                  <Button variant="danger" size="sm" onClick={remove} disabled={pending}>
-                    Тийм, устга
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
-                    Болих
-                  </Button>
-                </>
-              ) : (
-                <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(true)}>
-                  Устгах
-                </Button>
-              )}
-            </div>
+            <Confirm
+              title="Киног устгах уу?"
+              description={`“${movie.title}” бүр мөсөн устна. Буцаах боломжгүй.`}
+              action="Тийм, устга"
+              onConfirm={remove}
+            >
+              <Button variant="ghost" size="sm" className="ml-auto" disabled={pending}>
+                Устгах
+              </Button>
+            </Confirm>
           )}
         </div>
       </form>

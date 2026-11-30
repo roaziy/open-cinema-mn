@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { IconPlus } from '@/components/icons';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { Confirm } from '@/components/ui/Confirm';
 import { Drawer } from '@/components/ui/Drawer';
 import { Empty } from '@/components/ui/Empty';
 import { Labeled, Select, TextInput } from '@/components/ui/Inputs';
@@ -22,7 +23,6 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
   const [phone, setPhone] = useState('');
   const [branchId, setBranchId] = useState(branches[0]?.id ?? '');
   const [error, setError] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -59,10 +59,8 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
     start(async () => {
       try {
         await call('DELETE', `/admin/staff/${id}`);
-        setRemoving(null);
         router.refresh();
       } catch (err) {
-        setRemoving(null);
         setListError(messageOf(err));
       }
     });
@@ -120,30 +118,21 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
                     )}
                   </td>
                   <td className="px-4 py-2.5 text-right">
-                    {removing === s.id ? (
-                      <span className="inline-flex items-center gap-2">
-                        <Button
-                          variant="danger"
-                          size="sm"
-                          onClick={() => remove(s.id)}
-                          disabled={pending}
-                        >
-                          Эрх хасах
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setRemoving(null)}>
-                          Болих
-                        </Button>
-                      </span>
-                    ) : (
+                    <Confirm
+                      title="Эрх хасах уу?"
+                      description={`${s.name ?? 'Энэ ажилтан'} хаалганы апп руу нэвтрэх эрхээ алдана. Дараа нь дахин нэмж болно.`}
+                      action="Эрх хасах"
+                      onConfirm={() => remove(s.id)}
+                    >
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setRemoving(s.id)}
+                        disabled={pending}
                         aria-label={`${s.name ?? 'Ажилтан'}-ын эрхийг хасах`}
                       >
                         Хасах
                       </Button>
-                    )}
+                    </Confirm>
                   </td>
                 </tr>
               ))}
@@ -196,13 +185,12 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
             />
           </Labeled>
           <Labeled label="Салбар" htmlFor="s-branch">
-            <Select id="s-branch" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </Select>
+            <Select
+              id="s-branch"
+              value={branchId}
+              onValueChange={setBranchId}
+              options={branches.map((b) => ({ value: b.id, label: b.name }))}
+            />
           </Labeled>
           {error && <Notice>{error}</Notice>}
         </form>

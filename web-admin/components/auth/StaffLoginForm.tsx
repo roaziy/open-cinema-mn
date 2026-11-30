@@ -8,7 +8,7 @@ import {
   verifyOtp,
 } from '@/app/staff/login/actions';
 import { IconArrowLeft } from '@/components/icons';
-import { inputClass } from '../ui/Field';
+import { FieldLabel, TextInput } from '../ui/Field';
 import { Notice } from '../ui/Notice';
 import { SubmitButton } from '../ui/SubmitButton';
 import { OtpInput } from './OtpInput';
@@ -52,14 +52,12 @@ export function StaffLoginForm({ next, notice }: { next: string; notice?: string
       <form action={send} className="flex flex-col gap-4">
         {(sent.error || notice) && <Notice>{sent.error ?? notice}</Notice>}
         <div>
-          <label htmlFor="phone" className="mb-1.5 block text-[13px] font-medium text-body">
-            Утасны дугаар
-          </label>
+          <FieldLabel htmlFor="phone">Утасны дугаар</FieldLabel>
           <div className="flex gap-2">
             <span className="flex h-11 items-center rounded-card border border-hairline bg-fill px-3 text-[15px] text-body">
               +976
             </span>
-            <input
+            <TextInput
               id="phone"
               name="phone"
               type="tel"
@@ -68,7 +66,6 @@ export function StaffLoginForm({ next, notice }: { next: string; notice?: string
               placeholder="8800 0001"
               defaultValue={sent.phone?.replace('+976', '')}
               required
-              className={inputClass}
             />
           </div>
           <p className="mt-1.5 text-xs text-muted">Танд SMS-ээр 6 оронтой код очно.</p>

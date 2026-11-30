@@ -425,3 +425,33 @@ export const IconWallet = (p: IconProps) => (
     {...p}
   />
 );
+
+/** Unicons monochrome `angle-down`. */
+export const IconChevronDown = (p: IconProps) => (
+  <Svg
+    markup={
+      '<path opacity="1" d="M12 15.121a.997.997 0 0 1-.707-.293L7.05 10.586a1 1 0 0 1 1.414-1.414L12 12.707l3.536-3.535a1 1 0 0 1 1.414 1.414l-4.243 4.242a.997.997 0 0 1-.707.293Z"/>'
+    }
+    {...p}
+  />
+);
+
+/** Unicons monochrome `angle-up`. */
+export const IconChevronUp = (p: IconProps) => (
+  <Svg
+    markup={
+      '<path opacity="1" d="M16.243 15.121a.997.997 0 0 1-.707-.293L12 11.293l-3.536 3.535a1 1 0 0 1-1.414-1.414l4.243-4.242a1 1 0 0 1 1.414 0l4.243 4.242a1 1 0 0 1-.707 1.707Z"/>'
+    }
+    {...p}
+  />
+);
+
+/** Unicons monochrome `clock`. */
+export const IconClock = (p: IconProps) => (
+  <Svg
+    markup={
+      '<path opacity="1" d="M12 6a1 1 0 0 1 1 1v4.422l2.098 1.212a1 1 0 0 1-1 1.732l-2.598-1.5A1.005 1.005 0 0 1 11 12V7a1 1 0 0 1 1-1Z"/><path opacity=".5" d="M2 12A10 10 0 1 0 12 2 10 10 0 0 0 2 12Zm9-5a1 1 0 0 1 2 0v4.422l2.098 1.212a1 1 0 0 1-1 1.732l-2.598-1.5A1.005 1.005 0 0 1 11 12Z"/>'
+    }
+    {...p}
+  />
+);

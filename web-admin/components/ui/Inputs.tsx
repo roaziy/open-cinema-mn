@@ -1,10 +1,17 @@
-import type {
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
-} from 'react';
-import { inputClass } from './Field';
+import type { ComponentProps, ReactNode } from 'react';
+import {
+  Select as Root,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/shadcn/select';
+import { Textarea } from '@/components/shadcn/textarea';
+import { cn } from '@/lib/utils';
+import { FieldLabel, inputClass, TextInput, triggerClass } from './Field';
+
+export { DatePicker, TimePicker } from './Pickers';
+export { TextInput };
 
 export function Labeled({
   label,
@@ -21,30 +28,74 @@ export function Labeled({
 }) {
   return (
     <div className={className}>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-body">
-        {label}
-      </label>
+      <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
       {children}
       {hint && <p className="mt-1.5 text-xs text-muted">{hint}</p>}
     </div>
   );
 }
 
-export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`${inputClass} ${props.className ?? ''}`} />;
-}
-
-export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextArea({ className, ...props }: ComponentProps<'textarea'>) {
   return (
-    <textarea
+    <Textarea
+      className={cn(inputClass, 'h-auto min-h-24 resize-y py-2.5 leading-relaxed', className)}
       {...props}
-      className={`${inputClass} h-auto min-h-24 resize-y py-2.5 leading-relaxed ${props.className ?? ''}`}
     />
   );
 }
 
-export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
+/** A list picker in the field box. `focusFirst` makes a drawer open with focus on it. */
+export function Select<T extends string>({
+  id,
+  value,
+  onValueChange,
+  options,
+  placeholder,
+  disabled,
+  name,
+  focusFirst,
+  className,
+}: {
+  id?: string;
+  value: T;
+  onValueChange: (value: T) => void;
+  options: readonly { value: T; label: ReactNode }[];
+  placeholder?: string;
+  disabled?: boolean;
+  name?: string;
+  focusFirst?: boolean;
+  className?: string;
+}) {
   return (
-    <select {...props} className={`${inputClass} appearance-none pr-8 ${props.className ?? ''}`} />
+    <Root
+      value={value}
+      onValueChange={(v) => onValueChange(v as T)}
+      disabled={disabled}
+      name={name}
+    >
+      <SelectTrigger
+        id={id}
+        data-autofocus={focusFirst || undefined}
+        className={cn(triggerClass, 'data-[size=default]:h-11', className)}
+      >
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent
+        position="popper"
+        align="start"
+        sideOffset={6}
+        className="max-h-72 rounded-card border-hairline bg-raised shadow-lg"
+      >
+        {options.map((o) => (
+          <SelectItem
+            key={o.value}
+            value={o.value}
+            className="rounded-tile py-2 pl-2.5 text-[14px] text-body focus:text-ink data-[state=checked]:font-medium data-[state=checked]:text-ink"
+          >
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Root>
   );
 }
