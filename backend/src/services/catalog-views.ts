@@ -25,6 +25,9 @@ export const toSummary = (m: MovieRow): MovieSummary => ({
   // archived films are never returned by the public routes
   status: m.status === 'soon' ? 'soon' : 'now',
   releaseDate: m.releaseDate,
+  logoUrl: m.logoUrl,
+  shortSynopsis: m.shortSynopsis,
+  synopsis: m.synopsis,
 });
 
 export const toBranch = (b: BranchRow): Branch => ({

@@ -19,15 +19,16 @@ export function RatingBadge({ rating }: { rating: AgeRating }) {
 }
 
 const styles = StyleSheet.create({
+  // About the meta line's height, so it reads as one of the facts and stays under the logo.
   box: {
-    height: 26,
-    minWidth: 42,
-    paddingHorizontal: 9,
-    borderRadius: 7,
+    height: 19,
+    minWidth: 28,
+    paddingHorizontal: 5,
+    borderRadius: 5,
     borderCurve: 'continuous',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.32)',
-    backgroundColor: 'rgba(0,0,0,0.28)',
+    borderWidth: 1.25,
+    borderColor: 'rgba(255,255,255,0.3)',
+    backgroundColor: 'rgba(0,0,0,0.24)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -36,9 +37,9 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: Platform.select({ ios: 'ui-serif', default: 'serif' }),
     fontWeight: Platform.select({ ios: '900', default: '700' }),
-    fontSize: 16,
-    lineHeight: 19,
-    letterSpacing: 0.3,
+    fontSize: 11.5,
+    lineHeight: 14,
+    letterSpacing: 0.2,
     color: colors.ink,
     includeFontPadding: false,
   },

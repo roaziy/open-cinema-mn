@@ -24,15 +24,15 @@ export const MovieSummarySchema = z.object({
   genres: z.array(z.string()),
   status: z.enum(['now', 'soon']),
   releaseDate: z.string(),
+  /** The film's title logo (transparent PNG/WebP); null until the admin uploads one. */
+  logoUrl: z.string().nullable().default(null),
+  /** Up to 160 characters for the header; empty when the admin wrote none (show `synopsis`). */
+  shortSynopsis: z.string().default(''),
+  synopsis: z.string().default(''),
 });
 export type MovieSummary = z.infer<typeof MovieSummarySchema>;
 
 export const MovieDetailSchema = MovieSummarySchema.extend({
-  synopsis: z.string(),
-  /** Up to 160 characters for the header; empty when the admin wrote none (show `synopsis`). */
-  shortSynopsis: z.string().default(''),
-  /** The film's title logo (transparent PNG/WebP); null until the admin uploads one. */
-  logoUrl: z.string().nullable().default(null),
   trailerUrl: z.string().nullable(),
 });
 export type MovieDetail = z.infer<typeof MovieDetailSchema>;

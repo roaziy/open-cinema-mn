@@ -12,18 +12,18 @@ import {
 import { type SharedValue, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '@/i18n';
-import { formatDuration } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import type { MovieSummary } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
+import { Fade } from './fade';
 import { KeyArt } from './key-art';
+import { blurbOf, MovieMeta, MovieTitle } from './movie-headline';
 import { Pressable } from './pressable';
-import { RatingBadge } from './rating-badge';
 
-export const HERO_HEIGHT = 720;
-/** Room under the art for the button, the facts and the page dots. */
-const FOOT = 112;
+export const HERO_HEIGHT = 668;
+/** Room under the button for the page dots. */
+const DOTS_ROOM = 38;
 /** How far a pull-down may stretch a page's backdrop upward before it is clipped. */
 const STRETCH_ROOM = 1000;
 /** How long a film stays up before the pager moves on by itself. */
@@ -134,8 +134,9 @@ function Page({
   const insets = useSafeAreaInsets();
   const open = () => router.push(`/movie/${movie.id}`);
   const book = () => router.push(`/movie/${movie.id}/showtimes`);
-  // The poster at its own 2:3 shape, full width: its title art stays whole and does the talking.
-  const artH = Math.min(Math.round(width * 1.5), HERO_HEIGHT - FOOT);
+  // The poster at its own 2:3 shape, full width; the film's logo, facts and blurb sit on its foot.
+  const artH = Math.min(Math.round(width * 1.5), HERO_HEIGHT - DOTS_ROOM);
+  const blurb = blurbOf(movie);
   return (
     <View style={{ width, height: HERO_HEIGHT }}>
       {/* Clip each page's art to its own width (the stretch on pull-down also widens it, which
@@ -148,10 +149,15 @@ function Page({
             height={artH}
             topInset={insets.top}
             scrollY={scrollY}
-            fade={0.3}
+            fade={0.42}
+            solid={0.1}
             scrim={0.85}
             scrimDepth={170}
           />
+          {/* Darkens the foot of bright posters so a white logo and the blurb stay readable. */}
+          <View style={[styles.footShade, { height: Math.round(artH * 0.62) }]}>
+            <Fade color={colors.canvas} strength={0.8} />
+          </View>
         </View>
       </View>
       <Pressable
@@ -160,7 +166,21 @@ function Page({
         accessibilityRole="button"
         accessibilityLabel={movie.title}
       />
-      <View style={[styles.foot, { top: artH - 26 }]} pointerEvents="box-none">
+      <View style={styles.foot} pointerEvents="box-none">
+        <View style={styles.headline} pointerEvents="none">
+          <MovieTitle
+            movie={movie}
+            width={Math.min(width - space.xxxl * 2, 280)}
+            height={88}
+            titleStyle={styles.title}
+          />
+          <MovieMeta movie={movie} />
+          {blurb ? (
+            <Text style={styles.blurb} numberOfLines={3}>
+              {blurb}
+            </Text>
+          ) : null}
+        </View>
         <Pressable
           style={styles.cta}
           onPress={book}
@@ -169,10 +189,6 @@ function Page({
         >
           <Text style={styles.ctaText}>{t('home.book')}</Text>
         </Pressable>
-        <View style={styles.metaRow}>
-          <RatingBadge rating={movie.ageRating} />
-          <Text style={styles.meta}>{formatDuration(movie.durationMin, t)}</Text>
-        </View>
       </View>
     </View>
   );
@@ -188,10 +204,19 @@ const styles = StyleSheet.create({
   },
   artBox: { position: 'absolute', left: 0, right: 0, top: STRETCH_ROOM },
   artTap: { position: 'absolute', top: 0, left: 0, right: 0 },
-  // The button and the facts sit just under the art, centred, on the page itself.
-  foot: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: space.md },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  meta: { ...type.headline, color: colors.ink },
+  footShade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  // Logo, facts, blurb and the button, centred over the poster's foot; the dots sit under them.
+  foot: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: DOTS_ROOM,
+    alignItems: 'center',
+    gap: space.lg + 2,
+  },
+  headline: { alignItems: 'center', gap: 10, paddingHorizontal: space.xxl },
+  title: { ...type.largeTitle, fontSize: 30, lineHeight: 36 },
+  blurb: { ...type.body, lineHeight: 20, color: colors.body, textAlign: 'center' },
   cta: {
     backgroundColor: colors.action,
     borderRadius: radius.pill,

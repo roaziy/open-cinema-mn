@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Play } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
@@ -12,8 +11,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { KeyArt } from '@/components/key-art';
+import { MovieMeta, MovieTitle } from '@/components/movie-headline';
 import { Pressable } from '@/components/pressable';
-import { RatingBadge } from '@/components/rating-badge';
 import { ShowtimeDays } from '@/components/showtime-days';
 import { ShowtimeGroups } from '@/components/showtime-groups';
 import { Skeleton } from '@/components/skeleton';
@@ -22,9 +21,8 @@ import { useI18n } from '@/i18n';
 import { useBranchId } from '@/lib/branch';
 import { useFromPrice, useMovie, useShowDays, useShowtimes } from '@/lib/catalog';
 import { formatDuration, formatMonthDay, nextUbDays } from '@/lib/format';
-import { mediaUrl } from '@/lib/http';
 import { groupByBranch } from '@/lib/showtime-groups';
-import { dotDate, formatMnt } from '@/shared';
+import { formatMnt } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
@@ -52,7 +50,6 @@ export default function MovieScreen() {
   const date = picked ?? showDays[0] ?? (days[0] as string);
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState(0);
-  const [logoFailed, setLogoFailed] = useState(false);
   const artHeight = Math.min(Math.max(width * 1.2, 460), 640);
   // The native bar sits clear over the art; once the art has scrolled away it takes the title
   // (and, before iOS 26, the system blur material). Flips only when the threshold is crossed.
@@ -108,11 +105,10 @@ export default function MovieScreen() {
   const soon = m.status === 'soon';
   const noTickets = soon && fromPrice === null;
   const trailerUrl = m.trailerUrl;
-  const logo = m.logoUrl && !logoFailed ? m.logoUrl : null;
   // The header's blurb: the admin's short one, else the synopsis itself (then it opens in place
   // and the section below, which would repeat it, is left out).
   const short = m.shortSynopsis.trim();
-  const pull = logo ? LOGO_PULL_UP : PULL_UP;
+  const pull = m.logoUrl ? LOGO_PULL_UP : PULL_UP;
   const longSynopsis = lines > 3;
   const opens = t('movie.opens', { date: formatMonthDay(m.releaseDate, locale) });
   const fullSynopsis = (centered: boolean) => (
@@ -178,38 +174,8 @@ export default function MovieScreen() {
         </View>
 
         <View style={[styles.titleBlock, { marginTop: -pull }]}>
-          {logo ? (
-            <View
-              style={[styles.logoBox, { width: Math.min(width - space.xxxl * 2, 300) }]}
-              accessible
-              accessibilityRole="header"
-              accessibilityLabel={m.title}
-            >
-              <Image
-                source={mediaUrl(logo)}
-                style={StyleSheet.absoluteFill}
-                contentFit="contain"
-                contentPosition="bottom"
-                transition={200}
-                onError={() => setLogoFailed(true)}
-              />
-            </View>
-          ) : (
-            <Text style={styles.title} numberOfLines={3} accessibilityRole="header">
-              {m.title}
-            </Text>
-          )}
-          <View style={styles.metaRow}>
-            <RatingBadge rating={m.ageRating} />
-            <Text style={styles.dot} accessibilityElementsHidden>
-              •
-            </Text>
-            <Text style={styles.meta}>{formatDuration(m.durationMin, t)}</Text>
-            <Text style={styles.dot} accessibilityElementsHidden>
-              •
-            </Text>
-            <Text style={styles.meta}>{dotDate(m.releaseDate)}</Text>
-          </View>
+          <MovieTitle movie={m} width={Math.min(width - space.xxxl * 2, 300)} height={112} />
+          <MovieMeta movie={m} />
           {short ? (
             <Text style={[styles.synopsis, styles.centered]} numberOfLines={3}>
               {short}
@@ -317,12 +283,6 @@ const styles = StyleSheet.create({
     gap: space.md,
     alignItems: 'center',
   },
-  title: { ...type.largeTitle, color: colors.ink, textAlign: 'center' },
-  // The title logo: whole, centred, sitting on the meta row whatever its shape.
-  logoBox: { height: 112 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  meta: { ...type.bodyMedium, fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'] },
-  dot: { ...type.caption, color: colors.muted },
   opens: { ...type.bodyMedium, color: colors.body, textAlign: 'center' },
   cta: {
     height: 54,
