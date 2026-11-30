@@ -22,7 +22,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/shadcn/dropdown-menu';
 import { useSidebar } from '@/components/shadcn/sidebar';
+import { call } from '@/lib/client-api';
 import { matches } from '@/lib/search';
+import type { AdminHall, AdminMovie } from '@/lib/shared';
 import type { ShellData } from '@/lib/shell-data';
 import { ADMIN_NAV } from './nav';
 
@@ -105,16 +107,18 @@ function ThemeMenu() {
   );
 }
 
-type Hit = { href: string; label: string; group: string; also?: string };
+/** `keys` are what the query is matched against. */
+type Hit = { href: string; label: string; group: string; keys: string[] };
 
 /** The narrow-screen search icon sits in the right group; it opens the same dialog. */
 const OPEN_SEARCH = 'oc:open-search';
 
-/** Jump to any admin page or branch by name; ⌘K / Ctrl+K opens it. */
+/** Jump to any admin page, branch, movie or hall by name; ⌘K / Ctrl+K opens it. */
 function SearchDialog({ data }: { data: ShellData }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [more, setMore] = useState<Hit[]>([]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -132,21 +136,63 @@ function SearchDialog({ data }: { data: ShellData }) {
     };
   }, []);
 
-  const all = useMemo<Hit[]>(
+  // Movies and halls are fetched each time the dialog opens, so new ones show up without a reload.
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    const branch = new Map(data.branches.map((b) => [b.id, b.name]));
+    Promise.all([
+      call<AdminMovie[]>('GET', '/admin/movies'),
+      call<AdminHall[]>('GET', '/admin/halls'),
+    ]).then(
+      ([movies, halls]) =>
+        live &&
+        setMore([
+          ...movies.map((m) => ({
+            href: `/admin/movies/${m.id}`,
+            label: m.title,
+            group: m.status === 'archived' ? 'Кино · архив' : 'Кино',
+            keys: [m.title],
+          })),
+          ...halls.map((h) => ({
+            href: `/admin/halls/${h.id}`,
+            label: h.name,
+            group: `Заал · ${branch.get(h.branchId) ?? ''}`,
+            keys: [h.name],
+          })),
+        ]),
+      // ponytail: pages and branches still search if this fails; nothing to tell.
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [open, data.branches]);
+
+  const pages = useMemo<Hit[]>(
     () => [
       ...ADMIN_NAV.flatMap((g) =>
-        g.items.map((i) => ({ href: i.href, label: i.label, group: g.label, also: i.also })),
+        g.items.map((i) => ({
+          href: i.href,
+          label: i.label,
+          group: g.label,
+          keys: [i.label, g.label, i.also],
+        })),
       ),
       ...data.branches.map((b) => ({
         href: `/admin/branches/${b.id}`,
         label: b.name,
         group: 'Салбар',
+        keys: [b.name],
       })),
     ],
     [data.branches],
   );
   // Latin or Cyrillic, Mongolian or English: "tailan", "Тайлан" and "reports" all find the page.
-  const hits = all.filter((h) => matches(query, h.label, h.group, h.also));
+  // Movies and halls join in once something is typed; the empty list stays the page map.
+  const hits = (query.trim() ? [...pages, ...more] : pages).filter((h) =>
+    matches(query, ...h.keys),
+  );
 
   const go = (href: string) => {
     setOpen(false);
