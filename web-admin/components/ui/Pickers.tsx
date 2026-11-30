@@ -12,6 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/shadcn/popover';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { parseTime, todayUb, weekdayMn } from '@/lib/format';
 import { dotDate } from '@/lib/shared';
 import { cn } from '@/lib/utils';
@@ -24,16 +25,19 @@ const toDate = (v: string) => {
 const toValue = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-/**
- * A YYYY-MM-DD date in the field box, picked on a Monday-first Mongolian calendar. Controlled
- * with `value`, or uncontrolled with `defaultValue` + `name` inside a plain GET form.
- */
+/** Monday-first Mongolian month grid, shared by both pickers. */
+const MN_CALENDAR = {
+  locale: mn,
+  weekStartsOn: 1,
+  formatters: { formatCaption: (d: Date) => `${d.getFullYear()} оны ${d.getMonth() + 1}-р сар` },
+  className: '[--cell-size:--spacing(9)]',
+} as const;
+
+/** A YYYY-MM-DD date in the field box, picked on the Mongolian calendar. */
 export function DatePicker({
   id,
   value,
-  defaultValue = '',
   onChange,
-  name,
   disabled,
   placeholder = 'Огноо сонгох',
   className,
@@ -41,10 +45,8 @@ export function DatePicker({
   'aria-labelledby': labelledBy,
 }: {
   id?: string;
-  value?: string;
-  defaultValue?: string;
-  onChange?: (value: string) => void;
-  name?: string;
+  value: string;
+  onChange: (value: string) => void;
   disabled?: boolean;
   placeholder?: string;
   className?: string;
@@ -52,14 +54,12 @@ export function DatePicker({
   'aria-labelledby'?: string;
 }) {
   const valueId = useId();
-  const [own, setOwn] = useState(defaultValue);
   const [open, setOpen] = useState(false);
-  const current = value ?? own;
+  const current = value;
   const selected = current ? toDate(current) : undefined;
   const today = todayUb();
   const pick = (v: string) => {
-    setOwn(v);
-    onChange?.(v);
+    onChange(v);
     setOpen(false);
   };
 
@@ -92,14 +92,11 @@ export function DatePicker({
         <Calendar
           mode="single"
           required
+          {...MN_CALENDAR}
           today={toDate(today)}
-          locale={mn}
-          weekStartsOn={1}
-          formatters={{ formatCaption: (d) => `${d.getFullYear()} оны ${d.getMonth() + 1}-р сар` }}
           selected={selected}
           defaultMonth={selected}
           onSelect={(d) => d && pick(toValue(d))}
-          className="[--cell-size:--spacing(9)]"
         />
         <div className="border-t border-hairline p-2">
           <Button
@@ -112,7 +109,106 @@ export function DatePicker({
           </Button>
         </div>
       </PopoverContent>
-      {name && <input type="hidden" name={name} value={current} />}
+    </Popover>
+  );
+}
+
+export type RangePreset = { label: string; from: string; to: string };
+
+/**
+ * A from–to range of YYYY-MM-DD days in one box: the first click on the calendar starts the
+ * range, the second ends it and applies. Presets apply in one click.
+ */
+export function DateRangePicker({
+  from,
+  to,
+  onChange,
+  presets = [],
+  max,
+  className,
+  'aria-label': ariaLabel,
+}: {
+  from: string;
+  to: string;
+  onChange: (from: string, to: string) => void;
+  presets?: RangePreset[];
+  /** Last day that can be picked. */
+  max?: string;
+  className?: string;
+  'aria-label'?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  // The first end of a new range, until the second click.
+  const [start, setStart] = useState<Date | null>(null);
+  const twoMonths = !useIsMobile();
+  const end = toDate(to);
+  const apply = (f: string, t: string) => {
+    setOpen(false);
+    onChange(f, t);
+  };
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        setStart(null);
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          aria-label={ariaLabel}
+          className={cn(triggerClass, 'px-3.5', className)}
+        >
+          <span className="truncate tabular-nums">
+            {dotDate(from)} – {dotDate(to)}
+          </span>
+          <IconCalendar className="size-4 text-muted" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="flex w-auto flex-col rounded-card border-hairline p-0 shadow-lg sm:flex-row"
+      >
+        {presets.length > 0 && (
+          <div className="flex gap-1 border-b border-hairline p-2 sm:w-40 sm:flex-col sm:border-r sm:border-b-0">
+            {presets.map((p) => (
+              <Button
+                key={p.label}
+                variant="ghost"
+                onClick={() => apply(p.from, p.to)}
+                className={cn(
+                  'h-8 justify-start px-2.5 text-sm font-normal text-body hover:bg-fill hover:text-ink',
+                  p.from === from && p.to === to && 'bg-fill font-medium text-ink',
+                )}
+              >
+                {p.label}
+              </Button>
+            ))}
+          </div>
+        )}
+        <div>
+          <Calendar
+            {...MN_CALENDAR}
+            mode="range"
+            today={toDate(todayUb())}
+            numberOfMonths={twoMonths ? 2 : 1}
+            // The range's last month sits on the right.
+            defaultMonth={new Date(end.getFullYear(), end.getMonth() - (twoMonths ? 1 : 0), 1)}
+            disabled={max ? { after: toDate(max) } : undefined}
+            selected={start ? { from: start, to: undefined } : { from: toDate(from), to: end }}
+            onSelect={(_, day) => {
+              if (!start) return setStart(day);
+              const [a, b] = day < start ? [day, start] : [start, day];
+              apply(toValue(a), toValue(b));
+            }}
+          />
+          <p aria-live="polite" className="border-t border-hairline px-3 py-2 text-xs text-muted">
+            {start ? 'Дуусах өдрөө сонгоно уу' : 'Эхлэх өдрөө сонгоно уу'}
+          </p>
+        </div>
+      </PopoverContent>
     </Popover>
   );
 }
