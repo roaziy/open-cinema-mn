@@ -18,6 +18,7 @@ import { createCatalogRouter } from './routes/catalog';
 import { createHoldsRouter } from './routes/holds';
 import { createStaffRouter } from './routes/staff';
 import { createTicketsRouter } from './routes/tickets';
+import { createTrailerRouter } from './routes/trailer';
 import { createStorage, type StorageProvider, UPLOAD_DIR } from './storage';
 
 export type AppDeps = {
@@ -82,6 +83,7 @@ export function createApp(over: Partial<AppDeps> = {}): Express {
   v1.use(limiters.api);
   v1.use(createAuthRouter(deps, limiters));
   v1.use(createCatalogRouter(deps, limiters));
+  v1.use(createTrailerRouter());
   v1.use(createHoldsRouter(deps));
   v1.use(createBookingsRouter(deps, limiters));
   v1.use(createTicketsRouter(deps, limiters));

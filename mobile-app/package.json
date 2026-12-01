@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo/dom-webview": "58.0.2",
     "@react-three/fiber": "9.8.2",
     "@tanstack/react-query": "^5.107.1",
     "expo": "~58.0.23",

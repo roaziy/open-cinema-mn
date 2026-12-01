@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   type SharedValue,
@@ -23,6 +24,7 @@ export function KeyArt({
   solid = 0,
   scrim = 0.55,
   scrimDepth = 96,
+  children,
 }: {
   uri: string;
   pageColor: string;
@@ -36,6 +38,8 @@ export function KeyArt({
   /** Opacity of the dark scrim behind the status bar and header, and how far below the inset it reaches. */
   scrim?: number;
   scrimDepth?: number;
+  /** Drawn over the still and under the scrims and fade (the banner's trailer). */
+  children?: ReactNode;
 }) {
   const h = useSharedValue(height);
   const stretch = useAnimatedStyle(() => {
@@ -56,6 +60,7 @@ export function KeyArt({
         contentFit="cover"
         transition={200}
       />
+      {children}
       <View style={[styles.top, { height: topInset + scrimDepth }]}>
         <Fade color="#000000" to="top" strength={scrim} />
       </View>

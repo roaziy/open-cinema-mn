@@ -17,6 +17,7 @@ import { ShowtimeDays } from '@/components/showtime-days';
 import { ShowtimeGroups } from '@/components/showtime-groups';
 import { Skeleton } from '@/components/skeleton';
 import { ErrorState } from '@/components/state-views';
+import { TrailerBanner } from '@/components/trailer-banner';
 import { useI18n } from '@/i18n';
 import { useBranchId } from '@/lib/branch';
 import { useFromPrice, useMovie, useShowDays, useShowtimes } from '@/lib/catalog';
@@ -161,7 +162,9 @@ export default function MovieScreen() {
             height={artHeight}
             topInset={insets.top}
             scrollY={scrollY}
-          />
+          >
+            <TrailerBanner url={trailerUrl} width={width} height={artHeight} />
+          </KeyArt>
           {trailerUrl ? (
             <Pressable
               style={[styles.trailer, { bottom: pull + space.md }]}
