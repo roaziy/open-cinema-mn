@@ -50,7 +50,8 @@ export default function MovieScreen() {
   const date = picked ?? showDays[0] ?? (days[0] as string);
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState(0);
-  const artHeight = Math.min(Math.max(width * 1.2, 460), 640);
+  // As tall as the home hero's poster (2:3), so the art carries the top of the page.
+  const artHeight = Math.min(Math.round(width * 1.5), 720);
   // The native bar sits clear over the art; once the art has scrolled away it takes the title
   // (and, before iOS 26, the system blur material). Flips only when the threshold is crossed.
   const [scrolled, setScrolled] = useState(false);
