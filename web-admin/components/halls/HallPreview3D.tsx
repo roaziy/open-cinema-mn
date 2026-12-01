@@ -335,6 +335,7 @@ function Scene({
         hall={hall}
         half={half}
         depth={depth}
+        wallH={wallH}
         steps={steps}
       />
     </>
@@ -350,6 +351,7 @@ function Rig({
   hall,
   half,
   depth,
+  wallH,
   steps,
 }: {
   roomRef: RefObject<RoomControl | null>;
@@ -359,6 +361,7 @@ function Rig({
   hall: { screen_width_m: number; screen_height_m: number; screen_x_m: number };
   half: number;
   depth: number;
+  wallH: number;
   steps: { from: number; to: number; height: number }[];
 }) {
   const gl = useThree((s) => s.gl);
@@ -529,14 +532,17 @@ function Rig({
   // it), so nothing stands between the eye and the seats; the far walls stay. Nothing outside the
   // room is drawn either. The room's planes: side walls x = +-half, back wall z = depth, screen
   // wall z = 0 (room-kit-layout.ts). From a seat the room is whole, as in the app.
-  // Only the room kit is cut (its materials are the vertex-coloured ones): a cut leaves an open
-  // edge, so the stepped floor, the screen and the seats stay whole and the floor reads solid.
+  // Cut: the room kit (vertex-coloured) and the screen's layers (unlit; its glow plane is wider
+  // than the room). Never cut, since a cut leaves an open edge: the stepped floor (lit, plain) and
+  // the seats (`keep` or lit, plain), so the floor reads solid. A ceiling plane keeps the glow
+  // from showing over the walls.
   const planes = useMemo(
     () => [
       new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0),
       new THREE.Plane(new THREE.Vector3(1, 0, 0), 0),
       new THREE.Plane(new THREE.Vector3(0, 0, -1), 0),
       new THREE.Plane(new THREE.Vector3(0, 0, 1), 0),
+      new THREE.Plane(new THREE.Vector3(0, -1, 0), 0),
     ],
     [],
   );
@@ -545,7 +551,8 @@ function Rig({
     gl.localClippingEnabled = true;
     scene.traverse((o) => {
       const m = (o as THREE.Mesh).material;
-      if (!m || Array.isArray(m) || !m.vertexColors || m.userData.keep) return;
+      if (!m || Array.isArray(m) || m.userData.keep) return;
+      if (!m.vertexColors && m.type !== 'MeshBasicMaterial') return;
       if (m.clippingPlanes !== cut) {
         m.clippingPlanes = cut;
         m.needsUpdate = true;
@@ -553,7 +560,8 @@ function Rig({
     });
     if (!cut) return;
     const { x, z } = cam.position;
-    const [right, left, back, front] = planes as [
+    const [right, left, back, front, top] = planes as [
+      THREE.Plane,
       THREE.Plane,
       THREE.Plane,
       THREE.Plane,
@@ -564,6 +572,7 @@ function Rig({
     left.constant = x < -half ? half - CUT_M : half + EDGE_M;
     back.constant = z > depth ? depth - CUT_M : depth + EDGE_M;
     front.constant = z < 0 ? -CUT_M : EDGE_M;
+    top.constant = wallH + EDGE_M;
   });
 
   return null;
