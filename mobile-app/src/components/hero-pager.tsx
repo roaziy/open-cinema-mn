@@ -17,14 +17,14 @@ import type { MovieSummary } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 import { Fade } from './fade';
-import { KeyArt } from './key-art';
+import { KeyArt, keyArtHeight } from './key-art';
 import { blurbOf, MovieMeta, MovieTitle } from './movie-headline';
 import { Pressable } from './pressable';
 
-/** Tall enough that the art fills most of the screen; the next row's heading still peeks under it. */
-export const HERO_HEIGHT = 736;
 /** Room under the button for the page dots. */
 const DOTS_ROOM = 38;
+/** The hero's height: the movie page's key art, then the dots. */
+export const heroHeight = (width: number): number => keyArtHeight(width) + DOTS_ROOM;
 /** How far a pull-down may stretch a page's backdrop upward before it is clipped. */
 const STRETCH_ROOM = 1000;
 /** How long a film stays up before the pager moves on by itself. */
@@ -90,7 +90,7 @@ function Pager({
   );
 
   return (
-    <View style={{ height: HERO_HEIGHT }}>
+    <View style={{ height: heroHeight(width) }}>
       <FlatList
         ref={list}
         data={pages}
@@ -137,10 +137,10 @@ function Page({
   const book = () => router.push(`/movie/${movie.id}/showtimes`);
   // The movie page's header, page by page: the film's clean key art (no printed title) filling the
   // hero, its logo, facts and blurb on the art's foot, then the button.
-  const artH = HERO_HEIGHT - DOTS_ROOM;
+  const artH = keyArtHeight(width);
   const blurb = blurbOf(movie);
   return (
-    <View style={{ width, height: HERO_HEIGHT }}>
+    <View style={{ width, height: heroHeight(width) }}>
       {/* Clip each page's art to its own width (the stretch on pull-down also widens it, which
           would spill over the next page) while leaving room above for that stretch. */}
       <View style={[styles.artClip, { height: STRETCH_ROOM + artH }]} pointerEvents="none">
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   },
   headline: { alignItems: 'center', gap: 10, paddingHorizontal: space.xxl },
   title: { ...type.largeTitle, fontSize: 30, lineHeight: 36 },
-  blurb: { ...type.body, lineHeight: 20, color: colors.body, textAlign: 'center' },
+  blurb: { ...type.caption, color: colors.body, textAlign: 'center' },
   // Full width like the movie page's button.
   cta: {
     alignSelf: 'stretch',

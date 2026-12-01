@@ -5,7 +5,6 @@ export const en: Record<TKey, string> = {
   'tabs.tickets': 'Tickets',
   'tabs.profile': 'Profile',
 
-  'movies.title': 'Movies',
   'movies.empty': 'Films now showing will appear here.',
   'tickets.title': 'Tickets',
   'tickets.empty': 'Your booked tickets will be kept here.',

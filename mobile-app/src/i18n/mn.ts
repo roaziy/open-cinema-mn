@@ -4,7 +4,6 @@ export const mn = {
   'tabs.tickets': 'Тасалбар',
   'tabs.profile': 'Профайл',
 
-  'movies.title': 'Кино',
   'movies.empty': 'Нээлттэй кинонууд энд харагдана.',
   'tickets.title': 'Тасалбар',
   'tickets.empty': 'Захиалсан тасалбар чинь энд хадгалагдана.',

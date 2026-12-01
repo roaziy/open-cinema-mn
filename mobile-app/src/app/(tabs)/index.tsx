@@ -1,8 +1,7 @@
-import { RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BranchChip } from '@/components/branch-chip';
-import { HERO_HEIGHT, HeroPager } from '@/components/hero-pager';
+import { HeroPager, heroHeight } from '@/components/hero-pager';
 import { PosterRow, PosterRowSkeleton } from '@/components/poster-row';
 import { Skeleton } from '@/components/skeleton';
 import { EmptyState, ErrorState } from '@/components/state-views';
@@ -89,20 +88,14 @@ export default function MoviesScreen() {
           </View>
         )}
       </Animated.ScrollView>
-
-      <View style={[styles.header, { top: insets.top + space.sm }]} pointerEvents="box-none">
-        <Text style={styles.headerTitle} accessibilityRole="header">
-          {t('movies.title')}
-        </Text>
-        <BranchChip />
-      </View>
     </View>
   );
 }
 
 function HeroSkeleton({ top }: { top: number }) {
+  const { width } = useWindowDimensions();
   return (
-    <View style={[styles.heroSkeleton, { paddingTop: top + 64 }]}>
+    <View style={[styles.heroSkeleton, { height: heroHeight(width), paddingTop: top + 64 }]}>
       <Skeleton width={176} height={264} radius={18} />
       <Skeleton width={200} height={26} />
       <Skeleton width={140} height={16} />
@@ -112,16 +105,7 @@ function HeroSkeleton({ top }: { top: number }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
-  header: {
-    position: 'absolute',
-    left: space.lg,
-    right: space.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  headerTitle: { ...type.title, color: colors.ink },
-  heroSkeleton: { height: HERO_HEIGHT, alignItems: 'center', gap: space.md },
+  heroSkeleton: { alignItems: 'center', gap: space.md },
   soonTitle: { ...type.title, color: colors.ink, paddingHorizontal: space.lg },
   soonSkeleton: { gap: space.md, marginTop: space.xxl },
 });

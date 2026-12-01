@@ -9,6 +9,9 @@ import Animated, {
 import { mediaUrl } from '@/lib/http';
 import { Fade } from './fade';
 
+/** The key art's height on a screen this wide: 2:3 like a poster, capped for tablets. */
+export const keyArtHeight = (width: number): number => Math.min(Math.round(width * 1.5), 720);
+
 /**
  * The film's own key art, sharp and edge to edge, fading into `pageColor` at the bottom.
  * Fills its parent: give the parent a height. `scrollY` stretches it on pull-down (same
