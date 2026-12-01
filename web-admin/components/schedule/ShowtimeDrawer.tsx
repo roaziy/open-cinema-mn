@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
 import { Notice } from '@/components/ui/Notice';
@@ -65,6 +66,7 @@ export function ShowtimeDrawer({
       try {
         if (editing) await call('PATCH', `/admin/showtimes/${editing.id}`, parsed.data);
         else await call('POST', '/admin/showtimes', parsed.data);
+        toast.success(editing ? 'Үзвэрийг хадгаллаа' : 'Үзвэр нэмлээ');
         onClose();
         router.refresh();
       } catch (err) {

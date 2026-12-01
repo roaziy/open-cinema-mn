@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { type ChangeEvent, useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { Labeled, Select, TextInput } from '@/components/ui/Inputs';
 import { Notice } from '@/components/ui/Notice';
@@ -96,8 +97,10 @@ export function HallEditor({
         });
         d.clearPending();
         setSaved(true);
-        if (!hall) router.replace(`/admin/halls/${detail.id}`);
-        else router.refresh();
+        if (!hall) {
+          toast.success('Заал үүслээ');
+          router.replace(`/admin/halls/${detail.id}`);
+        } else router.refresh();
       } catch (err) {
         setErrors([messageOf(err)]);
         router.refresh();

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { Confirm } from '@/components/ui/Confirm';
 import { Drawer } from '@/components/ui/Drawer';
@@ -72,6 +73,7 @@ export function BranchDrawer({
       try {
         if (branch) await call('PATCH', `/admin/branches/${branch.id}`, parsed.data);
         else await call('POST', '/admin/branches', parsed.data);
+        toast.success(branch ? 'Салбарыг хадгаллаа' : 'Салбар нэмлээ');
         onClose();
         router.refresh();
       } catch (err) {
@@ -85,6 +87,7 @@ export function BranchDrawer({
     start(async () => {
       try {
         await call('DELETE', `/admin/branches/${branch.id}`);
+        toast.success(`${branch.name} салбар устлаа`);
         onClose();
         router.replace('/admin/branches');
         router.refresh();

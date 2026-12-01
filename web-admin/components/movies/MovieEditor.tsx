@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { Confirm } from '@/components/ui/Confirm';
 import { Notice } from '@/components/ui/Notice';
@@ -53,6 +54,7 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
           router.refresh();
         } else {
           const created = await call<AdminMovie>('POST', '/admin/movies', r.body);
+          toast.success('Кино нэмлээ');
           router.replace(`/admin/movies/${created.id}`);
         }
       } catch (err) {
@@ -66,6 +68,7 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
     start(async () => {
       try {
         await call('DELETE', `/admin/movies/${movie.id}`);
+        toast.success(`“${movie.title}” устлаа`);
         router.replace('/admin/movies');
       } catch (err) {
         if (err instanceof CallError && err.code === 'in_use') setDeleteBlocked(true);
@@ -79,6 +82,7 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
     start(async () => {
       try {
         await call('PATCH', `/admin/movies/${movie.id}`, { status: 'archived' });
+        toast.success(`“${movie.title}” архивт орлоо`);
         router.replace('/admin/movies');
       } catch (err) {
         setErrors([messageOf(err)]);

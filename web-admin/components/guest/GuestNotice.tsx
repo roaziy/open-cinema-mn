@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Logo } from '@/components/ui/Logo';
 import { APP_NAME } from '@/lib/env';
 
-/** A full-page message on the guest ticket route: a bad link, a down server. */
+/** A full-page message outside the admin shell: a bad ticket link, a missing page, a crash. */
 export function GuestNotice({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col justify-center gap-6 px-5 py-10">

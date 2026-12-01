@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Onest } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { Toaster } from '@/components/ui/Toaster';
 import { APP_NAME } from '@/lib/env';
 import { gilroyCss } from '@/lib/fonts';
 import './globals.css';
@@ -42,7 +43,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         )}
       </head>
       <body className="min-h-dvh antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {children}
+          <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );

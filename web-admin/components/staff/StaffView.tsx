@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { IconPlus } from '@/components/icons';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -44,6 +45,7 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
           phone,
           branchId,
         });
+        toast.success(`${name.trim()} нэмэгдлээ`);
         setName('');
         setPhone('');
         close();
@@ -59,6 +61,7 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
     start(async () => {
       try {
         await call('DELETE', `/admin/staff/${id}`);
+        toast.success('Ажилтныг хаслаа');
         router.refresh();
       } catch (err) {
         setListError(messageOf(err));
