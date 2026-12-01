@@ -15,11 +15,38 @@ import { youtubeId } from '@/lib/youtube';
 const CROSS_MS = 700;
 
 /**
+ * The widest picture the banner must fill. YouTube letterboxes a 2.39:1 "scope" trailer inside
+ * its 16:9 player, so the player is sized for the picture, not the frame: the bars fall outside.
+ */
+const WIDEST = 2.4;
+
+/**
+ * Runs in every frame of the page; acts only inside YouTube's player. Hides all of the player's
+ * own drawing (controls, the start-up pause button and dimming, captions, title, logo, spinner)
+ * so only the picture shows, keeps it silent, and tells the app "show" once the picture's clock
+ * has moved (frames are on screen, not a black or half-loaded player) and "hide" just before
+ * the end. It posts only from events: the app's postMessage bridge is installed after it runs.
+ * If WebKit ever stops letting it in, nothing says "show" and the still simply stays.
+ */
+const IN_PLAYER = `(function(){
+if(!/(^|\\.)youtube(-nocookie)?\\.com$/.test(location.hostname))return;
+var s=document.createElement('style');
+s.textContent='body *{visibility:hidden!important}video{visibility:visible!important}';
+document.documentElement.appendChild(s);
+var post=function(m){window.ReactNativeWebView.postMessage(m)},shown=false,done=false;
+var end=function(){if(!done){done=true;post('hide')}};
+document.addEventListener('timeupdate',function(e){var v=e.target;if(v.tagName!=='VIDEO')return;
+if(!v.muted)v.muted=true;
+if(!shown&&!v.paused&&v.currentTime>0){shown=true;post('show')}
+if(v.duration>0&&v.duration-v.currentTime<1.5)end()},true);
+document.addEventListener('ended',end,true);
+})();true;`;
+
+/**
  * The film's trailer playing silently in the movie banner, over its key art. It loads the API's
  * player page (`/v1/trailer/:id`, which YouTube accepts as an embedder), stays invisible until
- * that page says the video has really been playing, crosses over, and at the end crosses back to
- * the still and stays there. Nothing at all for Reduce Motion, a non-YouTube link, a player
- * error, or while the screen is not in front.
+ * the picture is really moving, crosses over, and at the end crosses back to the still and stays
+ * there. Nothing at all for Reduce Motion, a non-YouTube link, or while the screen is not in front.
  */
 export function TrailerBanner({
   url,
@@ -38,13 +65,14 @@ export function TrailerBanner({
   const id = url ? youtubeId(url) : null;
   if (!id || still || !focused || over) return null;
 
-  // The 16:9 player scaled to cover the banner and centred: its sides crop like the still's.
-  const w = Math.max(width, Math.round((height * 16) / 9));
-  const h = Math.max(height, Math.round((width * 9) / 16));
+  // The player scaled so even a scope picture covers the banner, centred: it crops like the still.
+  const w = Math.max(width, Math.round(height * WIDEST));
+  const h = Math.round((w * 9) / 16);
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.clip, fade]} pointerEvents="none">
       <WebView
         source={{ uri: `${API_BASE}/trailer/${id}` }}
+        injectedJavaScriptBeforeContentLoaded={IN_PLAYER}
         containerStyle={{
           position: 'absolute',
           width: w,
@@ -65,7 +93,7 @@ export function TrailerBanner({
           else if (said === 'hide') {
             shown.set(withTiming(0, { duration: CROSS_MS }));
             setTimeout(() => setOver(true), CROSS_MS + 100);
-          } else if (said === 'error') setOver(true);
+          }
         }}
       />
     </Animated.View>
