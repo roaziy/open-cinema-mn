@@ -152,6 +152,9 @@ export function useHallDraft(hall: AdminHallDetail | null) {
     paintRow(rowLabel: string) {
       setKinds(seats.filter((s) => s.rowLabel === rowLabel).map((s) => s.key));
     },
+    paintMany(keys: string[]) {
+      setKinds(keys.filter((k) => byKey.has(k)));
+    },
   };
 }
 

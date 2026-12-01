@@ -246,13 +246,15 @@ export function HallEditor({
               selected={d.selected}
               onPaint={edited(d.paint)}
               onPaintRow={edited(d.paintRow)}
+              onPaintMany={edited(d.paintMany)}
+              boxSelect={d.tool !== 'view'}
               ariaLabel="Заалны суудлын зураг"
             />
           </div>
           <p className="mt-2 text-xs text-muted">
             {d.tool === 'view'
               ? 'Суудал дээр дарж хажуугийн зүсэлт, харагдацыг үзнэ.'
-              : `“${KIND_LABEL[d.tool]}” сонгосон: суудал дээр дарж эсвэл чирж будна, эгнээний үсэг дээр дарвал эгнээг бүхэлд нь будна.`}
+              : `“${KIND_LABEL[d.tool]}” сонгосон: суудал дээр дарж эсвэл чирж будна, хоосон газраас чирж хүрээлбэл бүгдийг нэг дор, эгнээний үсэг дээр дарвал эгнээг бүхэлд нь будна.`}
           </p>
         </section>
 

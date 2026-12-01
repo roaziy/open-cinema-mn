@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { bounds } from '@/lib/hall-layout';
 import type { SeatKind } from '@/lib/shared';
 import { KIND_FILL } from './kinds';
@@ -26,7 +26,8 @@ const GAP_M = 1.2;
 /**
  * Top-down plan: screen at the top, row 1 nearest it. Painting works with mouse, touch and
  * pen: pointer moves are hit-tested against the seats under the finger, because touches never
- * fire enter events on other elements.
+ * fire enter events on other elements. With a paint tool, a drag that starts between seats draws
+ * a box instead, and every seat inside it is painted on release.
  */
 export function SeatPlan({
   seats,
@@ -36,6 +37,8 @@ export function SeatPlan({
   selected,
   onPaint,
   onPaintRow,
+  onPaintMany,
+  boxSelect,
   ariaLabel,
 }: {
   seats: PlanSeat[];
@@ -45,9 +48,14 @@ export function SeatPlan({
   selected: string | null;
   onPaint: (key: string) => void;
   onPaintRow: (rowLabel: string) => void;
+  onPaintMany: (keys: string[]) => void;
+  /** A paint tool is chosen: a drag from empty space draws a selection box. */
+  boxSelect: boolean;
   ariaLabel: string;
 }) {
   const down = useRef(false);
+  const svg = useRef<SVGSVGElement>(null);
+  const [box, setBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const last = useRef<string | null>(null);
   const b = bounds(seats);
   const gutter = pitchM * 2.2;
@@ -78,6 +86,28 @@ export function SeatPlan({
     const el = document.elementFromPoint(e.clientX, e.clientY);
     return el?.getAttribute('data-seat') ?? null;
   };
+  /** The pointer in plan units (the SVG is scaled to its box). */
+  const at = (e: React.PointerEvent) => {
+    const r = (svg.current as SVGSVGElement).getBoundingClientRect();
+    return { x: ((e.clientX - r.left) * W) / r.width, y: ((e.clientY - r.top) * H) / r.height };
+  };
+  const rect = box && {
+    x: Math.min(box.x0, box.x1),
+    y: Math.min(box.y0, box.y1),
+    w: Math.abs(box.x1 - box.x0),
+    h: Math.abs(box.y1 - box.y0),
+  };
+  const boxed = new Set(
+    rect
+      ? seats
+          .filter((s) => {
+            const x = px(s.x_m);
+            const y = sy(s.y_m);
+            return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+          })
+          .map((s) => s.key)
+      : [],
+  );
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG canvas cannot be a <fieldset>
@@ -85,16 +115,30 @@ export function SeatPlan({
       viewBox={`0 0 ${W} ${H}`}
       role="group"
       aria-label={ariaLabel}
-      className="mx-auto block h-auto w-full touch-none select-none"
+      ref={svg}
+      className={`mx-auto block h-auto w-full touch-none select-none ${boxSelect ? 'cursor-crosshair' : ''}`}
       style={{ maxWidth: W * MAX_ZOOM }}
       onPointerDown={(e) => {
         const k = hit(e);
-        if (!k) return;
+        if (!k) {
+          // A row letter is a button of its own (paints the whole row): no box from there.
+          if (!boxSelect || (e.target as Element).closest('[data-row]')) return;
+          // Captured, so the box keeps following (and ends) even outside the plan.
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const p = at(e);
+          setBox({ x0: p.x, y0: p.y, x1: p.x, y1: p.y });
+          return;
+        }
         down.current = true;
         last.current = k;
         onPaint(k);
       }}
       onPointerMove={(e) => {
+        if (box) {
+          const p = at(e);
+          setBox({ ...box, x1: p.x, y1: p.y });
+          return;
+        }
         if (!down.current) return;
         const k = hit(e);
         if (k && k !== last.current) {
@@ -103,9 +147,14 @@ export function SeatPlan({
         }
       }}
       onPointerUp={() => {
+        if (box) {
+          if (boxed.size > 0) onPaintMany([...boxed]);
+          setBox(null);
+        }
         down.current = false;
         last.current = null;
       }}
+      onPointerCancel={() => setBox(null)}
       onPointerLeave={() => {
         down.current = false;
         last.current = null;
@@ -144,6 +193,7 @@ export function SeatPlan({
         // biome-ignore lint/a11y/useSemanticElements: an SVG label cannot be a <button>
         <g
           key={r.rowLabel}
+          data-row={r.rowLabel}
           role="button"
           tabIndex={0}
           aria-label={`${r.rowLabel} эгнээг будах`}
@@ -168,7 +218,7 @@ export function SeatPlan({
         </g>
       ))}
       {seats.map((s) => {
-        const isSel = selected === s.key;
+        const isSel = selected === s.key || boxed.has(s.key);
         return (
           <g key={s.key}>
             <rect
@@ -209,6 +259,19 @@ export function SeatPlan({
           </g>
         );
       })}
+      {rect && (
+        <rect
+          x={rect.x}
+          y={rect.y}
+          width={rect.w}
+          height={rect.h}
+          rx={3}
+          strokeWidth={1.5}
+          strokeDasharray="5 4"
+          className="fill-action/10 stroke-action"
+          pointerEvents="none"
+        />
+      )}
     </svg>
   );
 }
