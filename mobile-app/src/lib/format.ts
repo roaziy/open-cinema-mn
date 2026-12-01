@@ -26,6 +26,16 @@ export function formatMonthDay(date: string, locale: Locale): string {
   return `${month} ${d}`;
 }
 
+/** Month of a YYYY-MM-DD date: "12-р сар" (mn), "Dec" (en). */
+export function formatMonth(date: string, locale: Locale): string {
+  const m = Number(date.slice(5, 7));
+  if (locale === 'mn') return `${m}-р сар`;
+  return new Date(Date.UTC(2000, m - 1, 1)).toLocaleDateString('en-US', {
+    month: 'short',
+    timeZone: 'UTC',
+  });
+}
+
 /** The next `count` Ulaanbaatar calendar days, today first. */
 export function nextUbDays(count = 7, now: Date = new Date()): string[] {
   return Array.from({ length: count }, (_, i) => ubDate(new Date(now.getTime() + i * 86_400_000)));

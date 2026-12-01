@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable as RNPressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useI18n } from '@/i18n';
@@ -13,17 +13,20 @@ import {
 import { colors, radius, space } from '@/theme/tokens';
 import { fonts, type } from '@/theme/type';
 import { BranchPhoto } from './branch-photo';
+import { Fade } from './fade';
 import { FormatMark } from './format-mark';
 import { Pressable } from './pressable';
 import { Skeleton } from './skeleton';
 import { EmptyState, ErrorState } from './state-views';
 
 const FEW_LEFT = 10;
+/** Height of the building photo that heads each branch's card. */
+const PHOTO = 136;
 
 type Props = {
   /** Branches that have shows, already ordered (see `groupByBranch`). */
   groups: BranchShowtimes[];
-  /** The film's running time: each showing shows when it ends. */
+  /** The film's running time: each showing says when it ends (read out with the time). */
   durationMin?: number;
   loading: boolean;
   error: unknown;
@@ -32,9 +35,9 @@ type Props = {
 };
 
 /**
- * Showings of one day. A branch filter when more than one branch has them, then per branch its
- * name over one card of rows: start and end on the left, format marks and seats in the middle,
- * price on the right. Also owns the loading, error and empty states.
+ * Showings of one day. A cinema filter when more than one branch has them, then one card per
+ * branch: its building photo with name and address, and its times in a two-column grid (format,
+ * start, seats). Also owns the loading, error and empty states.
  */
 export function ShowtimeGroups({ groups, durationMin, loading, error, onRetry, onPick }: Props) {
   const { t } = useI18n();
@@ -42,8 +45,7 @@ export function ShowtimeGroups({ groups, durationMin, loading, error, onRetry, o
   if (loading) {
     return (
       <View style={styles.list}>
-        <Skeleton width={180} height={20} />
-        <Skeleton height={204} radius={radius.panel} />
+        <Skeleton height={PHOTO + 160} radius={radius.panel} />
       </View>
     );
   }
@@ -57,49 +59,72 @@ export function ShowtimeGroups({ groups, durationMin, loading, error, onRetry, o
   return (
     <View style={styles.list}>
       {groups.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterBleed}
-          contentContainerStyle={styles.filter}
-        >
-          <Chip label={t('branch.all')} on={!picked} onPress={() => setOnly(null)} />
-          {groups.map(({ branch }) => (
-            <Chip
-              key={branch.id}
-              label={branch.name}
-              on={picked === branch.id}
-              onPress={() => setOnly(branch.id)}
-            />
-          ))}
-        </ScrollView>
+        <View style={styles.filterBlock}>
+          <Text style={styles.label}>{t('showtimes.cinemas')}</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterBleed}
+            contentContainerStyle={styles.filter}
+          >
+            <Chip label={t('showtimes.all')} on={!picked} onPress={() => setOnly(null)} />
+            {groups.map(({ branch }) => (
+              <Chip
+                key={branch.id}
+                label={branch.name}
+                on={picked === branch.id}
+                onPress={() => setOnly(branch.id)}
+              />
+            ))}
+          </ScrollView>
+          <View style={styles.divider} />
+        </View>
       ) : null}
       {shown.map(({ branch, showtimes }) => (
-        <View key={branch.id} style={styles.group}>
-          <View style={styles.head}>
-            <BranchPhoto branch={branch} style={styles.thumb} iconSize={18} />
-            <View style={styles.headText}>
-              <Text style={styles.branchName}>{branch.name}</Text>
-              <Text style={styles.branchAddr} numberOfLines={1}>
+        <View key={branch.id} style={styles.card}>
+          <View style={styles.photo}>
+            <BranchPhoto
+              branch={branch}
+              style={StyleSheet.absoluteFill}
+              iconSize={28}
+              iconInset={56}
+            />
+            {/* The photo's foot melts into the card so the name reads on any building. */}
+            <View style={styles.photoFade}>
+              <Fade color={colors.surface} />
+            </View>
+            <View style={styles.head}>
+              <Text style={styles.branchName} numberOfLines={1}>
+                {branch.name}
+              </Text>
+              <Text style={styles.branchAddr} numberOfLines={2}>
                 {branch.address}
               </Text>
             </View>
           </View>
-          <View style={styles.card}>
-            {showtimes.map((s, i) => (
-              <Row
-                key={s.id}
-                slot={s}
-                first={i === 0}
-                durationMin={durationMin}
-                onPress={() => onPick(s)}
-              />
+          <View style={styles.grid}>
+            {pairs(showtimes).map((row) => (
+              <View key={row[0].id} style={styles.gridRow}>
+                {row.map((s) => (
+                  <Slot key={s.id} slot={s} durationMin={durationMin} onPress={() => onPick(s)} />
+                ))}
+                {row.length === 1 ? <View style={styles.slotSpace} /> : null}
+              </View>
             ))}
           </View>
         </View>
       ))}
     </View>
   );
+}
+
+/** The times two by two, in order. */
+function pairs<T>(items: T[]): [T, ...T[]][] {
+  const out: [T, ...T[]][] = [];
+  for (let i = 0; i < items.length; i += 2) {
+    out.push(items.slice(i, i + 2) as [T, ...T[]]);
+  }
+  return out;
 }
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
@@ -110,6 +135,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
     >
+      {on ? <Check size={15} color={colors.onAction} strokeWidth={2.25} /> : null}
       <Text style={[styles.chipText, on && styles.chipTextOn]} numberOfLines={1}>
         {label}
       </Text>
@@ -117,14 +143,13 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   );
 }
 
-function Row({
+/** One showing: its format marks and start time, then how many seats are left. */
+function Slot({
   slot,
-  first,
   durationMin,
   onPress,
 }: {
   slot: ShowtimeSlot;
-  first: boolean;
   durationMin?: number;
   onPress: () => void;
 }) {
@@ -135,7 +160,7 @@ function Row({
   const end = durationMin
     ? formatUbTime(new Date(Date.parse(slot.startsAt) + durationMin * 60_000))
     : null;
-  const { marks, hall } = formatMarks(slot.format, slot.hallName);
+  const { marks } = formatMarks(slot.format, slot.hallName);
   const seats = soldOut
     ? t('showtimes.soldOut')
     : few
@@ -144,7 +169,11 @@ function Row({
   const price = formatMnt(slot.priceStandard);
   return (
     <RNPressable
-      style={({ pressed }) => [styles.row, pressed && !soldOut && styles.rowPressed]}
+      style={({ pressed }) => [
+        styles.slot,
+        pressed && !soldOut && styles.slotPressed,
+        soldOut && styles.dim,
+      ]}
       onPress={() => {
         haptic.select();
         onPress();
@@ -156,103 +185,89 @@ function Row({
         .filter(Boolean)
         .join(', ')}
     >
-      {/* Rows are split by a hairline that starts where their text does, as in iOS lists. */}
-      {first ? null : <View style={styles.rule} />}
-      <View style={[styles.when, soldOut && styles.dim]}>
+      <View style={styles.slotTop}>
+        {marks.length > 0 ? (
+          <>
+            <View style={styles.marks}>
+              {marks.map((m) => (
+                <FormatMark key={m} mark={m} />
+              ))}
+            </View>
+            <View style={styles.markRule} />
+          </>
+        ) : null}
         <Text style={styles.start}>{start}</Text>
-        {end ? <Text style={styles.end}>{end}</Text> : null}
       </View>
-      <View style={[styles.what, soldOut && styles.dim]}>
-        <View style={styles.marks}>
-          {marks.map((m) => (
-            <FormatMark key={m} mark={m} />
-          ))}
-          {hall ? (
-            <Text style={styles.hall} numberOfLines={1}>
-              {hall}
-            </Text>
-          ) : null}
-        </View>
-        <Text style={[styles.seats, few && styles.few]} numberOfLines={1}>
-          {seats}
-        </Text>
-      </View>
-      {soldOut ? null : (
-        <View style={styles.price}>
-          <Text style={styles.priceText}>{price}</Text>
-          <ChevronRight size={16} color={colors.muted} strokeWidth={2} />
-        </View>
-      )}
+      <Text style={[styles.seats, few && styles.few]} numberOfLines={1}>
+        {seats}
+      </Text>
     </RNPressable>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { gap: space.xxl },
+  list: { gap: space.lg },
+  label: { ...type.footnote, fontSize: 13, color: colors.muted },
+  filterBlock: { gap: space.sm },
   // The filter runs to the screen edges and scrolls under them; its chips start on the content line.
   filterBleed: { marginHorizontal: -space.lg, flexGrow: 0 },
   filter: { paddingHorizontal: space.lg, gap: space.sm },
   chip: {
-    height: 36,
+    height: 38,
     paddingHorizontal: space.lg,
     borderRadius: radius.pill,
-    backgroundColor: colors.fill,
-    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   chipOn: { backgroundColor: colors.action },
   chipText: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: colors.body },
   chipTextOn: { color: colors.onAction },
-  group: { gap: space.md },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  headText: { flex: 1, gap: 2 },
-  thumb: { width: 44, height: 44, borderRadius: radius.inner },
-  branchName: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink },
-  branchAddr: { ...type.caption, color: colors.muted },
-  // Shop.mn card: one borderless surface, continuous corners, rows split by inset hairlines.
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.hairline,
+    marginTop: space.sm,
+  },
+  // Shop.mn card: one borderless surface, continuous corners; the photo is its head.
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.panel,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
-  row: {
-    flexDirection: 'row',
+  photo: { height: PHOTO, justifyContent: 'flex-end' },
+  photoFade: { ...StyleSheet.absoluteFill, top: PHOTO * 0.3 },
+  head: { paddingHorizontal: space.lg, paddingBottom: space.sm, gap: 2 },
+  branchName: { fontFamily: fonts.medium, fontSize: 18, lineHeight: 23, color: colors.ink },
+  branchAddr: { ...type.caption, color: colors.body },
+  grid: { padding: space.md, paddingTop: space.sm, gap: space.sm },
+  gridRow: { flexDirection: 'row', gap: space.sm },
+  slotSpace: { flex: 1 },
+  slot: {
+    flex: 1,
+    minHeight: 64,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+    backgroundColor: colors.fill,
     alignItems: 'center',
-    gap: space.md,
-    minHeight: 68,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
+    justifyContent: 'center',
+    gap: 2,
   },
-  rowPressed: { backgroundColor: colors.fill },
-  rule: {
-    position: 'absolute',
-    top: 0,
-    left: space.lg,
-    right: 0,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.hairline,
-  },
+  slotPressed: { backgroundColor: colors.hairline },
   dim: { opacity: 0.4 },
-  when: { width: 52 },
+  slotTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  marks: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  markRule: { width: StyleSheet.hairlineWidth, height: 16, backgroundColor: colors.muted },
   start: {
     fontFamily: fonts.medium,
-    fontSize: 17,
-    lineHeight: 22,
+    fontSize: 18,
+    lineHeight: 23,
     color: colors.ink,
     fontVariant: ['tabular-nums'],
   },
-  end: { ...type.caption, color: colors.muted, fontVariant: ['tabular-nums'] },
-  what: { flex: 1, gap: 6 },
-  marks: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  hall: { ...type.caption, color: colors.body, flexShrink: 1 },
-  seats: { ...type.caption, color: colors.muted },
+  seats: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.muted },
   few: { color: colors.warning },
-  price: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  priceText: {
-    fontFamily: fonts.medium,
-    fontSize: 15,
-    lineHeight: 20,
-    color: colors.ink,
-    fontVariant: ['tabular-nums'],
-  },
 });

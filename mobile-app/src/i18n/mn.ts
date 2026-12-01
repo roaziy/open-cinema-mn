@@ -46,6 +46,9 @@ export const mn = {
   'duration.m': '{m}м',
 
   'showtimes.title': 'Цаг сонгох',
+  'showtimes.date': 'Огноо',
+  'showtimes.cinemas': 'Театрууд',
+  'showtimes.all': 'Бүгд',
   'showtimes.today': 'Өнөөдөр',
   'showtimes.tomorrow': 'Маргааш',
   'showtimes.empty': 'Энэ өдөр үзвэр алга',

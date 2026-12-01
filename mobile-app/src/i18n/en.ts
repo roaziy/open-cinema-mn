@@ -47,6 +47,9 @@ export const en: Record<TKey, string> = {
   'duration.m': '{m}m',
 
   'showtimes.title': 'Pick a time',
+  'showtimes.date': 'Date',
+  'showtimes.cinemas': 'Cinemas',
+  'showtimes.all': 'All',
   'showtimes.today': 'Today',
   'showtimes.tomorrow': 'Tomorrow',
   'showtimes.empty': 'No shows this day',
