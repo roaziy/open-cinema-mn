@@ -1,15 +1,20 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Play } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
-import { Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
+  Extrapolation,
+  interpolate,
+  type SharedValue,
   useAnimatedReaction,
   useAnimatedRef,
+  useAnimatedStyle,
   useReducedMotion,
   useScrollOffset,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+import { Fade } from '@/components/fade';
 import { KeyArt } from '@/components/key-art';
 import { MovieMeta, MovieTitle } from '@/components/movie-headline';
 import { Pressable } from '@/components/pressable';
@@ -24,16 +29,18 @@ import { useFromPrice, useMovie, useShowDays, useShowtimes } from '@/lib/catalog
 import { formatDuration, formatMonthDay, nextUbDays } from '@/lib/format';
 import { groupByBranch } from '@/lib/showtime-groups';
 import { colors, radius, space } from '@/theme/tokens';
-import { type } from '@/theme/type';
+import { fonts, type } from '@/theme/type';
 
 export { ScreenError as ErrorBoundary } from '@/components/state-views';
 
 const PULL_UP = 64;
 /** A title logo sits on the art's fade, like a poster's; the facts start where the art ends. */
 const LOGO_PULL_UP = 120;
-/** iOS 26+: the system draws its own blur under a transparent bar. */
-const LIQUID_GLASS = Platform.OS === 'ios' && Number.parseInt(String(Platform.Version), 10) >= 26;
 const PILL = 40;
+/** Scroll distance over which the bar's ground and title come in. */
+const TITLE_FADE = 40;
+/** Alpha steps of the native title over that distance. */
+const TITLE_STEPS = 10;
 
 export default function MovieScreen() {
   const { t, locale } = useI18n();
@@ -54,16 +61,6 @@ export default function MovieScreen() {
   const [lines, setLines] = useState(0);
   // As tall as the home hero's poster (2:3), so the art carries the top of the page.
   const artHeight = Math.min(Math.round(width * 1.5), 720);
-  // The native bar sits clear over the art; once the art has scrolled away it takes the title
-  // (and, before iOS 26, the system blur material). Flips only when the threshold is crossed.
-  const [scrolled, setScrolled] = useState(false);
-  useAnimatedReaction(
-    () => scrollY.get() > artHeight - insets.top - 120,
-    (now, before) => {
-      if (now !== before) scheduleOnRN(setScrolled, now);
-    },
-    [artHeight, insets.top],
-  );
   const preferred = useBranchId();
   const shows = useShowtimes(id, date);
   // Previous day's cards linger as placeholder data: never show or open them under a new chip.
@@ -73,14 +70,7 @@ export default function MovieScreen() {
   const fromPrice = useFromPrice(id, days, movie.isSuccess);
 
   const header = (
-    <Stack.Screen
-      options={{
-        title: scrolled && movie.data ? movie.data.title : '',
-        // iOS 26 blurs what scrolls under the bar by itself (scroll edge effect, set in the
-        // layout); a blur material on top would double up, so it is only for older iOS.
-        headerBlurEffect: !LIQUID_GLASS && scrolled ? 'systemChromeMaterialDark' : 'none',
-      }}
-    />
+    <Bar scrollY={scrollY} at={artHeight - insets.top - 120} title={movie.data?.title ?? ''} />
   );
 
   if (movie.isPending || movie.isError) {
@@ -250,6 +240,47 @@ export default function MovieScreen() {
   );
 }
 
+/**
+ * The native bar over the key art: clear at first; as the art scrolls away its ground and the
+ * system title come in with the scroll, over TITLE_FADE points around `at`, as iOS moves a bar
+ * from its clear to its standard look. The title stays the native one (font, push animation); its
+ * colour steps through TITLE_STEPS alphas, one header update each, and only this renders again.
+ */
+function Bar({ scrollY, at, title }: { scrollY: SharedValue<number>; at: number; title: string }) {
+  const [step, setStep] = useState(0);
+  const range = [at - TITLE_FADE / 2, at + TITLE_FADE / 2];
+  useAnimatedReaction(
+    () => Math.round(interpolate(scrollY.get(), range, [0, TITLE_STEPS], Extrapolation.CLAMP)),
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setStep, now);
+    },
+    [at],
+  );
+  const fade = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.get(), range, [0, 1], Extrapolation.CLAMP),
+  }));
+  const alpha = Math.round((step / TITLE_STEPS) * 255)
+    .toString(16)
+    .padStart(2, '0');
+  return (
+    <Stack.Screen
+      options={{
+        title,
+        headerTitleStyle: { fontFamily: fonts.medium, color: `${colors.ink}${alpha}` },
+        // The page's own black, softened at the lower edge, so the title never sits on text.
+        headerBackground: () => (
+          <Animated.View style={[StyleSheet.absoluteFill, fade]} pointerEvents="none">
+            <View style={styles.barGround} />
+            <View style={styles.barEdge}>
+              <Fade color={colors.canvas} to="top" />
+            </View>
+          </Animated.View>
+        ),
+      }}
+    />
+  );
+}
+
 function Tile({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.tile}>
@@ -296,6 +327,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ctaText: { ...type.headline, color: colors.onAction },
+  barGround: { flex: 1, backgroundColor: colors.canvas },
+  barEdge: { height: 14 },
   openChip: {
     alignSelf: 'center',
     height: 40,
