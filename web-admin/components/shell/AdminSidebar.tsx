@@ -151,9 +151,10 @@ function BranchSwitcher({ data, onPick }: { data: ShellData; onPick: () => void 
         <SidebarMenuButton
           size="lg"
           tooltip={current?.name ?? 'Бүх салбар'}
-          className="h-13 gap-2.5 rounded-xl border border-hairline bg-fill/60 px-2 hover:bg-fill data-[state=open]:bg-fill group-data-[collapsible=icon]:border-0"
+          className="h-13 gap-2.5 rounded-xl border border-hairline bg-fill/60 px-3 hover:bg-fill data-[state=open]:bg-fill group-data-[collapsible=icon]:border-0"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-ink ring-1 ring-ink/10 group-data-[collapsible=icon]:size-8">
+          {/* Only the collapsed rail needs the icon; open, the name says it. */}
+          <span className="hidden size-8 shrink-0 items-center justify-center rounded-lg bg-raised text-ink ring-1 ring-ink/10 group-data-[collapsible=icon]:flex">
             <IconBuilding size={18} />
           </span>
           <span className="grid min-w-0 flex-1 leading-tight">
