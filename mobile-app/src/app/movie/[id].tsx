@@ -1,5 +1,4 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Play } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { Linking, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -9,13 +8,11 @@ import Animated, {
   type SharedValue,
   useAnimatedReaction,
   useAnimatedRef,
-  useAnimatedStyle,
   useReducedMotion,
   useScrollOffset,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Fade } from '@/components/fade';
 import { KeyArt } from '@/components/key-art';
 import { MovieMeta, MovieTitle } from '@/components/movie-headline';
 import { Pressable } from '@/components/pressable';
@@ -38,12 +35,10 @@ const PULL_UP = 64;
 /** A title logo sits on the art's fade, like a poster's; the facts start where the art ends. */
 const LOGO_PULL_UP = 120;
 const PILL = 40;
-/** Scroll distance over which the bar's ground comes in, then again its title. */
+/** Scroll distance over which the bar's title fades in. */
 const TITLE_FADE = 40;
 /** Alpha steps of the native title over that distance. */
 const TITLE_STEPS = 10;
-/** The soft lower edge of the bar's ground, below the bar itself. */
-const BAR_EDGE = 16;
 
 export default function MovieScreen() {
   const { t, locale } = useI18n();
@@ -244,51 +239,39 @@ export default function MovieScreen() {
 }
 
 /**
- * The native bar over the key art: clear at first; as the art scrolls away its ground comes in
- * with the scroll (TITLE_FADE points ending at `at`), then the title (the next TITLE_FADE), as iOS
- * moves a bar from its clear to its standard look. The title stays the native one (font, push
- * animation); its colour steps through TITLE_STEPS alphas, one header update each, and only this
- * renders again. It is set only once the ground is solid: iOS 26 draws its own hard edge band
- * under any bar with a title, which must never land on the bare art.
+ * The native bar over the key art: clear at rest; as the art scrolls away the system title comes
+ * in with the scroll, over TITLE_FADE points around `at`, its colour stepping through TITLE_STEPS
+ * alphas (one header update each; only this renders again). With a title, iOS 26 lays its own
+ * glass band under the bar, so the title is set only once the fade starts: never over the art
+ * at rest.
  */
 function Bar({ scrollY, at, title }: { scrollY: SharedValue<number>; at: number; title: string }) {
-  const barHeight = useHeaderHeight();
   const [step, setStep] = useState(0);
-  const ground = [at - TITLE_FADE, at];
-  const words = [at, at + TITLE_FADE];
   useAnimatedReaction(
-    () => Math.round(interpolate(scrollY.get(), words, [0, TITLE_STEPS], Extrapolation.CLAMP)),
+    () =>
+      Math.round(
+        interpolate(
+          scrollY.get(),
+          [at - TITLE_FADE / 2, at + TITLE_FADE / 2],
+          [0, TITLE_STEPS],
+          Extrapolation.CLAMP,
+        ),
+      ),
     (now, before) => {
       if (now !== before) scheduleOnRN(setStep, now);
     },
     [at],
   );
-  const fade = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollY.get(), ground, [0, 1], Extrapolation.CLAMP),
-  }));
   const alpha = Math.round((step / TITLE_STEPS) * 255)
     .toString(16)
     .padStart(2, '0');
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: step > 0 ? title : '',
-          headerTitleStyle: { fontFamily: fonts.medium, color: `${colors.ink}${alpha}` },
-        }}
-      />
-      {/* The page's own black under the bar, softened at its lower edge, so the title never
-          sits on text. */}
-      <Animated.View
-        style={[styles.bar, { height: barHeight + BAR_EDGE }, fade]}
-        pointerEvents="none"
-      >
-        <View style={styles.barGround} />
-        <View style={styles.barEdge}>
-          <Fade color={colors.canvas} to="top" />
-        </View>
-      </Animated.View>
-    </>
+    <Stack.Screen
+      options={{
+        title: step > 0 ? title : '',
+        headerTitleStyle: { fontFamily: fonts.medium, color: `${colors.ink}${alpha}` },
+      }}
+    />
   );
 }
 
@@ -338,9 +321,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ctaText: { ...type.headline, color: colors.onAction },
-  barGround: { flex: 1, backgroundColor: colors.canvas },
-  bar: { position: 'absolute', top: 0, left: 0, right: 0 },
-  barEdge: { height: BAR_EDGE },
   openChip: {
     alignSelf: 'center',
     height: 40,
