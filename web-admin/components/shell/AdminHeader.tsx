@@ -370,11 +370,11 @@ function SearchDialog({ data }: { data: ShellData }) {
       <Dialog.Trigger asChild>
         <button
           type="button"
-          className="focus-ring hidden h-9 w-72 items-center gap-2 rounded-lg border border-hairline bg-raised px-3 text-sm text-muted transition-colors hover:text-ink md:flex lg:w-96"
+          className="focus-ring hidden h-9 w-56 items-center gap-2 rounded-lg border border-hairline bg-raised px-2.5 text-[13px] text-muted transition-colors hover:text-ink md:flex lg:w-72"
         >
-          <IconSearch className="size-4" />
+          <IconSearch className="size-3.5" />
           <span className="flex-1 text-left">Хайх…</span>
-          <kbd className="rounded border px-1.5 text-xs">⌘K</kbd>
+          <kbd className="rounded border px-1 text-[11px]">⌘K</kbd>
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
