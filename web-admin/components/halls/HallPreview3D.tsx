@@ -370,7 +370,16 @@ function Rig({
   const homeDist = (extent * 0.95) / (2 * Math.tan((OVERVIEW_FOV * Math.PI) / 360));
   const distMin = 2.5;
   const distMax = homeDist * 2.5;
-  const orbit = useRef({ yaw: 0.35, pitch: 1.1, dist: homeDist, touched: false });
+  // The orbit turns round (tx, ty, tz): the hall's middle until the admin pans it.
+  const orbit = useRef({
+    yaw: 0.35,
+    pitch: 1.1,
+    dist: homeDist,
+    tx: 0,
+    ty: 1,
+    tz: depth * 0.5,
+    touched: false,
+  });
   const look = useRef({ yaw: 0, pitch: 0 });
   const live = useRef({ mode, freeWheel, distMin, distMax });
   live.current = { mode, freeWheel, distMin, distMax };
@@ -379,9 +388,13 @@ function Rig({
     if (mode === 'overview') {
       const o = orbit.current;
       o.dist = clamp(o.dist, live.current.distMin, live.current.distMax);
-      const cx = 0;
-      const cy = 1;
-      const cz = depth * 0.5;
+      // Panning stays over the hall, so the view cannot drift off into nothing.
+      o.tx = clamp(o.tx, -half, half);
+      o.ty = clamp(o.ty, 0, 10);
+      o.tz = clamp(o.tz, -1, depth + 1);
+      const cx = o.tx;
+      const cy = o.ty;
+      const cz = o.tz;
       const cp = Math.cos(o.pitch);
       camera.fov = OVERVIEW_FOV;
       camera.near = 0.2;
@@ -417,10 +430,13 @@ function Rig({
   // HallRoom registers its controls in its own layout effect: apply after it, and again when
   // anything the pose depends on changes. Untouched, the overview follows the hall's size.
   useLayoutEffect(() => {
-    if (!orbit.current.touched) orbit.current.dist = homeDist;
+    if (!orbit.current.touched) {
+      orbit.current.dist = homeDist;
+      orbit.current.tz = depth * 0.5;
+    }
     look.current = { yaw: 0, pitch: 0 };
     apply();
-  }, [apply, homeDist]);
+  }, [apply, homeDist, depth]);
 
   useEffect(() => {
     const el = gl.domElement;
@@ -432,12 +448,18 @@ function Rig({
       const [a, b] = [...pointers.values()];
       return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
     };
+    // Shift, Ctrl or Cmd held, or the right button: the drag slides the view instead of turning it.
+    const panning = (e: PointerEvent) =>
+      e.shiftKey || e.ctrlKey || e.metaKey || e.button === 2 || (e.buttons & 2) !== 0;
+    const right = new THREE.Vector3();
+    const upward = new THREE.Vector3();
     const down = (e: PointerEvent) => {
       el.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       pinch = spread();
-      el.style.cursor = 'grabbing';
+      el.style.cursor = live.current.mode === 'overview' && panning(e) ? 'move' : 'grabbing';
     };
+    const menu = (e: MouseEvent) => e.preventDefault();
     const move = (e: PointerEvent) => {
       const p = pointers.get(e.pointerId);
       if (!p) return;
@@ -452,6 +474,15 @@ function Rig({
           const s = spread();
           if (pinch > 0 && s > 0) o.dist *= pinch / s;
           pinch = s;
+        } else if (panning(e)) {
+          // Metres per pixel at the orbit's centre, along the screen's own right and up.
+          const k = (2 * o.dist * Math.tan((OVERVIEW_FOV * Math.PI) / 360)) / el.clientHeight;
+          camera.updateMatrixWorld();
+          right.setFromMatrixColumn(camera.matrixWorld, 0);
+          upward.setFromMatrixColumn(camera.matrixWorld, 1);
+          o.tx += (-right.x * dx + upward.x * dy) * k;
+          o.ty += (-right.y * dx + upward.y * dy) * k;
+          o.tz += (-right.z * dx + upward.z * dy) * k;
         } else {
           o.yaw -= dx * 0.006;
           o.pitch = clamp(o.pitch + dy * 0.006, PITCH_MIN, PITCH_MAX);
@@ -483,14 +514,16 @@ function Rig({
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', wheel, { passive: false });
+    el.addEventListener('contextmenu', menu);
     return () => {
+      el.removeEventListener('contextmenu', menu);
       el.removeEventListener('pointerdown', down);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
       el.removeEventListener('wheel', wheel);
     };
-  }, [gl, apply]);
+  }, [gl, apply, camera]);
 
   // A cutaway from outside: every wall the camera is outside of is cut away (with what hangs on
   // it), so nothing stands between the eye and the seats; the far walls stay. Nothing outside the
