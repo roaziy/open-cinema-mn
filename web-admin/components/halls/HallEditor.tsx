@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { type ChangeEvent, useState, useTransition } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { Labeled, Select, TextInput } from '@/components/ui/Inputs';
@@ -49,6 +49,24 @@ export function HallEditor({
   const [errors, setErrors] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
   const [busy, start] = useTransition();
+  // The settings column sticks while the plan and views scroll. Taller than the window, it
+  // scrolls with the page until its bottom shows, then sticks by its bottom (a negative top), so
+  // nothing in it is ever cut off or needs a scroll box of its own.
+  const column = useRef<HTMLDivElement>(null);
+  const [stickTop, setStickTop] = useState(16);
+  useEffect(() => {
+    const el = column.current;
+    if (!el) return;
+    const place = () => setStickTop(Math.min(16, window.innerHeight - el.offsetHeight - 16));
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(el);
+    window.addEventListener('resize', place);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  }, []);
   // Any edit after a save makes "Хадгаллаа" stale.
   const edited =
     <A extends unknown[]>(fn: (...a: A) => void) =>
@@ -118,8 +136,7 @@ export function HallEditor({
 
   return (
     <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
-      {/* The settings stay in reach while the plan and views scroll; a tall column scrolls itself. */}
-      <div className="space-y-4 [scrollbar-width:thin] xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:overscroll-contain">
+      <div ref={column} style={{ top: stickTop }} className="space-y-4 xl:sticky xl:self-start">
         {!hall && (
           <TemplatePicker
             onPick={edited((t: HallTemplate) => {
