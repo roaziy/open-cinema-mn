@@ -5,15 +5,23 @@ import { AgeRatingSchema, AgeRatingWire } from '../rating';
 export const SeatKindSchema = z.enum(['standard', 'premium', 'wheelchair', 'blocked']);
 export type SeatKind = z.infer<typeof SeatKindSchema>;
 
-export const HallGenParams = z.object({
-  rows: z.number().int().min(1).max(52),
-  seatsPerRow: z.number().int().min(1).max(60),
-  seatPitchM: z.number().positive().max(2),
-  rowSpacingM: z.number().positive().max(3),
-  aisleAfter: z.array(z.number().int().min(1)),
-  firstRowDistanceM: z.number().min(0).max(40),
-  risePerRowM: z.number().min(0).max(1),
-});
+export const HallGenParams = z
+  .object({
+    rows: z.number().int().min(1).max(52),
+    seatsPerRow: z.number().int().min(1).max(60),
+    seatPitchM: z.number().positive().max(2),
+    rowSpacingM: z.number().positive().max(3),
+    aisleAfter: z.array(z.number().int().min(1)),
+    firstRowDistanceM: z.number().min(0).max(40),
+    risePerRowM: z.number().min(0).max(1),
+    /** Metres row A's end seats sit closer to the screen than its middle; 0 is a straight row. */
+    curveM: z.number().min(0).max(3).default(0),
+  })
+  // Past half a row step the end seats would leave their own floor step in the 3D room.
+  .refine((g) => g.curveM <= g.rowSpacingM / 2 + 1e-9, {
+    path: ['curveM'],
+    message: 'curveM must not exceed half the row spacing',
+  });
 export type HallGenParams = z.infer<typeof HallGenParams>;
 
 // ---------------------------------------------------------------------------------------------

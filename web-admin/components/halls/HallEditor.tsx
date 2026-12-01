@@ -209,8 +209,8 @@ export function HallEditor({
           <h2 className="text-[15px] font-semibold text-ink">Суудлын зохион байгуулалт</h2>
           {locked && (
             <p className="rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-              Энэ заалны суудлаар тасалбар олгогдсон тул бүтцийг өөрчлөх боломжгүй. Суудлын төрлийг
-              л будаж болно.
+              Энэ заалны суудлаар тасалбар олгогдсон тул эгнээ, суудлын тоог өөрчлөх боломжгүй.
+              Байрлал, муруйлт, будалтыг өөрчилж болно.
             </p>
           )}
           <GeneratorFields raw={d.raw} setRaw={edited(d.setRaw)} locked={locked} />
@@ -232,8 +232,9 @@ export function HallEditor({
           </div>
           {d.regenerate && (
             <p className="mb-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-              Шинэ зохион байгуулалтын урьдчилсан харагдац. Хадгалахад бүх суудал дахин үүсч, өмнөх
-              будалт арилна.
+              {d.keepsPaint
+                ? 'Шинэ байрлалын урьдчилсан харагдац. Хадгалахад суудлууд шинэ байрлалд шилжиж, будалт хэвээр үлдэнэ.'
+                : 'Шинэ зохион байгуулалтын урьдчилсан харагдац. Хадгалахад бүх суудал дахин үүсч, өмнөх будалт арилна.'}
             </p>
           )}
           <div className="overflow-hidden rounded-card border border-hairline bg-canvas p-3">

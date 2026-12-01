@@ -10,7 +10,7 @@ export type HallSave = {
   screenH: number;
   imageUrl: string | null;
   gen: HallGenParams;
-  /** The generator values differ from the stored layout: seats are rebuilt (painting is lost). */
+  /** The generator values differ from the stored layout: seats are moved, or rebuilt when the rows or seat counts changed. */
   regenerate: boolean;
   pending: Map<string, SeatKind>;
 };

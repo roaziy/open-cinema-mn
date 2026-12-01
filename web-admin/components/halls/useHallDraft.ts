@@ -13,6 +13,7 @@ export type Raw = {
   aisleAfter: string;
   firstRowDistanceM: string;
   risePerRowM: string;
+  curveM: string;
 };
 
 export type Tool = 'view' | SeatKind;
@@ -25,6 +26,7 @@ const toRaw = (g: HallGenParams): Raw => ({
   aisleAfter: g.aisleAfter.join(', '),
   firstRowDistanceM: String(g.firstRowDistanceM),
   risePerRowM: String(g.risePerRowM),
+  curveM: String(g.curveM),
 });
 
 /** Parses what is typed; aisles are normalised for the row length so equal layouts compare equal. */
@@ -38,6 +40,7 @@ function parseRaw(raw: Raw) {
     aisleAfter: parseAisles(raw.aisleAfter, seatsPerRow),
     firstRowDistanceM: Number(raw.firstRowDistanceM),
     risePerRowM: Number(raw.risePerRowM),
+    curveM: Number(raw.curveM),
   });
 }
 
@@ -60,13 +63,27 @@ export function useHallDraft(hall: AdminHallDetail | null) {
   const regenerate = !!hall && !!baseline && !sameGen(gen, baseline);
   const fromScratch = !hall || regenerate;
 
-  const base = useMemo(
-    () =>
-      fromScratch
-        ? generateSeats(gen).map((s) => ({ ...s, key: seatKey(s.rowLabel, s.number) }))
-        : (hall?.seats ?? []).map((s) => ({ ...s, key: seatKey(s.rowLabel, s.number) })),
-    [fromScratch, gen, hall],
-  );
+  // A new layout with the stored seats' identities only moves them: the API keeps their kinds.
+  const keepsPaint = useMemo(() => {
+    if (!hall || !regenerate) return false;
+    const stored = new Set(hall.seats.map((s) => seatKey(s.rowLabel, s.number)));
+    const next = generateSeats(gen);
+    return (
+      next.length === stored.size && next.every((s) => stored.has(seatKey(s.rowLabel, s.number)))
+    );
+  }, [hall, regenerate, gen]);
+
+  const base = useMemo(() => {
+    if (!fromScratch)
+      return (hall?.seats ?? []).map((s) => ({ ...s, key: seatKey(s.rowLabel, s.number) }));
+    const kinds = new Map(
+      keepsPaint ? (hall?.seats ?? []).map((s) => [seatKey(s.rowLabel, s.number), s.kind]) : [],
+    );
+    return generateSeats(gen).map((s) => {
+      const key = seatKey(s.rowLabel, s.number);
+      return { ...s, key, kind: kinds.get(key) ?? s.kind };
+    });
+  }, [fromScratch, keepsPaint, gen, hall]);
 
   const seats: PlanSeat[] = useMemo(
     () =>
@@ -117,6 +134,7 @@ export function useHallDraft(hall: AdminHallDetail | null) {
     gen,
     genValid,
     regenerate,
+    keepsPaint,
     fromScratch,
     seats,
     counts,

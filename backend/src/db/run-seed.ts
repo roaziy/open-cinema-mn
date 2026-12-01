@@ -109,6 +109,7 @@ const hallParams = (rows: number, seatsPerRow: number, aisleAfter: number[]): Ha
   aisleAfter,
   firstRowDistanceM: 4.5,
   risePerRowM: 0.2,
+  curveM: 0,
 });
 
 const BRANCHES: {

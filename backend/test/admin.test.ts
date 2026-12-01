@@ -392,6 +392,100 @@ describe('halls', () => {
     expect(await db.select().from(seats).where(eq(seats.hallId, f.hall.id))).toHaveLength(6);
   });
 
+  it('moves the seats of a locked hall in place when only the geometry changes', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    // The fixture hall is row F; make it row A so a one-row generated layout has its identities.
+    await db.update(seats).set({ rowLabel: 'A' }).where(eq(seats.hallId, f.hall.id));
+    await a('patch', `/halls/${f.hall.id}/seats`)
+      .send({ changes: [{ seatId: f.seatId(2), kind: 'premium' }] })
+      .expect(200);
+    const show = await addShowtime(f, '2026-11-08T11:00:00Z');
+    await buy(s, f, show.id, f.alice, 1);
+    const before = await db.select().from(seats).where(eq(seats.hallId, f.hall.id));
+
+    const gen = {
+      rows: 1,
+      seatsPerRow: 6,
+      seatPitchM: 0.7,
+      rowSpacingM: 1,
+      aisleAfter: [],
+      firstRowDistanceM: 3,
+      risePerRowM: 0.15,
+      curveM: 0.4,
+    };
+    const res = await a('put', `/halls/${f.hall.id}/regenerate`).send({ gen }).expect(200);
+    expect(res.body.locked).toBe(true);
+    const after = await db.select().from(seats).where(eq(seats.hallId, f.hall.id));
+    expect(after.map((x) => x.id).sort()).toEqual(before.map((x) => x.id).sort());
+    const byNumber = (list: typeof after) => [...list].sort((p, q) => p.number - q.number);
+    const [first, second, , , , last] = byNumber(after);
+    // The row's apex is at firstRowDistanceM (3); its end seats are curveM (0.4) nearer.
+    expect(one(first).yM).toBeCloseTo(3 - 0.4, 9);
+    expect(one(first).yM).toBeLessThan(one(second).yM);
+    expect(one(first).xM).toBeCloseTo(-one(last).xM, 9);
+    expect(byNumber(after).map((x) => x.kind)).toEqual(byNumber(before).map((x) => x.kind));
+    expect(one(byNumber(after)[1]).kind).toBe('premium');
+  });
+
+  it('still refuses to change the seats of a locked hall', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    await db.update(seats).set({ rowLabel: 'A' }).where(eq(seats.hallId, f.hall.id));
+    const show = await addShowtime(f, '2026-11-08T11:00:00Z');
+    await buy(s, f, show.id, f.alice, 1);
+    const res = await a('put', `/halls/${f.hall.id}/regenerate`)
+      .send({ gen: { ...GEN, rows: 1, seatsPerRow: 5, curveM: 0.3 } })
+      .expect(409);
+    expect(res.body.error).toBe('hall_locked');
+  });
+
+  it('keeps painted kinds when an unused hall only changes geometry', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    const made = await a('post', '/halls')
+      .send({
+        branchId: f.branch.id,
+        name: 'Hall 3',
+        screen_width_m: 8,
+        screen_height_m: 4,
+        gen: GEN,
+      })
+      .expect(201);
+    const detail = await a('get', `/halls/${made.body.id}`).expect(200);
+    const target = detail.body.seats[1];
+    await a('patch', `/halls/${made.body.id}/seats`)
+      .send({ changes: [{ seatId: target.id, kind: 'wheelchair' }] })
+      .expect(200);
+    await a('put', `/halls/${made.body.id}/regenerate`)
+      .send({ gen: { ...GEN, seatPitchM: 0.8, curveM: 0.4 } })
+      .expect(200);
+    const again = await a('get', `/halls/${made.body.id}`).expect(200);
+    const moved = again.body.seats.find((x: { id: string }) => x.id === target.id);
+    expect(moved.kind).toBe('wheelchair');
+    expect(moved.x_m).not.toBeCloseTo(target.x_m, 3);
+  });
+
+  it('creates curved rows and rejects a curve beyond half the row spacing', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    const body = { branchId: f.branch.id, name: 'Hall 4', screen_width_m: 8, screen_height_m: 4 };
+    const made = await a('post', '/halls')
+      .send({ ...body, gen: { ...GEN, aisleAfter: [], curveM: 0.4 } })
+      .expect(201);
+    const detail = await a('get', `/halls/${made.body.id}`).expect(200);
+    const rowA = detail.body.seats.filter((x: { rowLabel: string }) => x.rowLabel === 'A');
+    const ys = rowA.map((x: { y_m: number }) => x.y_m);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.1);
+    await a('post', '/halls')
+      .send({ ...body, name: 'Hall 5', gen: { ...GEN, curveM: 0.6 } })
+      .expect(400);
+  });
+
   it('refuses to block a seat that holds a ticket for an upcoming showing', async () => {
     const s = setup();
     const f = await fixture();

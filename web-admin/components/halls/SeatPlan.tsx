@@ -65,7 +65,13 @@ export function SeatPlan({
   /** A seat's y on the plan: shifted up by the shortened gap. */
   const sy = (y: number) => py(y - shift);
   const size = Math.max(Math.min(pitchM * 0.82 * scale, 30), 5);
-  const rows = [...new Map(seats.map((s) => [s.rowLabel, s])).values()];
+  // A row's letter sits left of its first seat; on a curved row that follows the arc.
+  const firstOfRow = new Map<string, PlanSeat>();
+  for (const s of seats) {
+    const f = firstOfRow.get(s.rowLabel);
+    if (!f || s.number < f.number) firstOfRow.set(s.rowLabel, s);
+  }
+  const rows = [...firstOfRow.values()];
   const fontSize = Math.max(Math.min(size * 0.55, 12), 7);
 
   const hit = (e: React.PointerEvent) => {
@@ -151,7 +157,7 @@ export function SeatPlan({
           }}
         >
           <text
-            x={px(b.minX - gutter / 2)}
+            x={px(r.x_m - gutter / 2)}
             y={sy(r.y_m) + fontSize / 3}
             textAnchor="middle"
             fontSize={Math.max(fontSize, 10)}
