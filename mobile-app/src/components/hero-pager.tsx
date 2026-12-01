@@ -21,7 +21,8 @@ import { KeyArt } from './key-art';
 import { blurbOf, MovieMeta, MovieTitle } from './movie-headline';
 import { Pressable } from './pressable';
 
-export const HERO_HEIGHT = 668;
+/** Tall enough that the art fills most of the screen; the next row's heading still peeks under it. */
+export const HERO_HEIGHT = 736;
 /** Room under the button for the page dots. */
 const DOTS_ROOM = 38;
 /** How far a pull-down may stretch a page's backdrop upward before it is clipped. */
