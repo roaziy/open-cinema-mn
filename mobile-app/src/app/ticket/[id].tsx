@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { CalendarPlus } from 'lucide-react-native';
+import { CalendarPlus, Check } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -25,7 +25,6 @@ import { addToCalendar, addToWallet } from '@/lib/ticket-actions';
 import { showToast } from '@/lib/toast';
 import type { BookingView, TicketView } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
-import { type } from '@/theme/type';
 import { AddPassButton, canAddPasses } from '../../../modules/wallet-pass/src';
 
 export { ScreenError as ErrorBoundary } from '@/components/state-views';
@@ -55,10 +54,28 @@ export default function TicketScreen() {
           headerTransparent: true,
           // After paying, back goes to the film list rather than the finished checkout.
           headerBackVisible: !booking,
+          // iOS's own Done: a checkmark in the accent glass (iOS 26), not a word.
+          unstable_headerRightItems: booking
+            ? () => [
+                {
+                  type: 'button',
+                  label: t('common.done'),
+                  icon: { type: 'sfSymbol', name: 'checkmark' },
+                  variant: 'prominent',
+                  tintColor: colors.action,
+                  onPress: () => router.dismissAll(),
+                },
+              ]
+            : undefined,
           headerRight: booking
             ? () => (
-                <Pressable onPress={() => router.dismissAll()} accessibilityRole="button">
-                  <Text style={styles.done}>{t('common.done')}</Text>
+                <Pressable
+                  onPress={() => router.dismissAll()}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.done')}
+                  hitSlop={8}
+                >
+                  <Check size={24} color={colors.action} strokeWidth={2} />
                 </Pressable>
               )
             : undefined,
@@ -213,7 +230,6 @@ function CalendarButton({ ticket }: { ticket: TicketView }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   pad: { paddingHorizontal: space.lg, gap: space.xxl },
-  done: { ...type.bodyMedium, color: colors.action },
   block: { gap: space.md },
   actions: { gap: space.sm },
   // Twin of Apple's dark PKAddPassButton at this height (measured on device): same fill, a 20 pt
