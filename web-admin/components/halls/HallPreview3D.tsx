@@ -17,7 +17,7 @@ import {
 } from '@/lib/seat-view/camera-math';
 import { HallRoom, type RoomControl } from '@/lib/seat-view/HallRoom';
 import { palette } from '@/lib/seat-view/palette';
-import { type KitName, type RoomInput, washLights } from '@/lib/seat-view/room-kit-layout';
+import { floorAt, type KitName, type RoomInput, washLights } from '@/lib/seat-view/room-kit-layout';
 import { aisleCentres } from '@/lib/seat-view/room-layout';
 import { armsOf } from '@/lib/seat-view/seat-arms';
 import { seatYaws } from '@/lib/seat-view/seat-facing';
@@ -77,11 +77,14 @@ const OVERVIEW_FOV = 35;
 const CUT_M = 0.5;
 /** Just outside the room's planes: the walls' own thickness. */
 const EDGE_M = 0.05;
-/** Never lower than this: from low behind or beside, the stepped floor's riser block hides the seats. */
-const PITCH_MIN = 0.6;
-const PITCH_MAX = 1.45;
-const LOOK_YAW = 0.6;
-const LOOK_PITCH = 0.3;
+/** Orbit tilt: from nearly level to nearly straight down. */
+const PITCH_MIN = 0.08;
+const PITCH_MAX = 1.52;
+/** From a seat: about 80 degrees to either side, 40 up or down. */
+const LOOK_YAW = 1.4;
+const LOOK_PITCH = 0.7;
+/** Inside the hall the orbit camera stays at least this high over the steps under it. */
+const OVER_FLOOR_M = 1;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -332,6 +335,7 @@ function Scene({
         hall={hall}
         half={half}
         depth={depth}
+        steps={steps}
       />
     </>
   );
@@ -346,6 +350,7 @@ function Rig({
   hall,
   half,
   depth,
+  steps,
 }: {
   roomRef: RefObject<RoomControl | null>;
   mode: PreviewMode;
@@ -354,6 +359,7 @@ function Rig({
   hall: { screen_width_m: number; screen_height_m: number; screen_x_m: number };
   half: number;
   depth: number;
+  steps: { from: number; to: number; height: number }[];
 }) {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -362,8 +368,8 @@ function Rig({
 
   const extent = Math.max(depth, half * 2) * 1.15;
   const homeDist = (extent * 0.95) / (2 * Math.tan((OVERVIEW_FOV * Math.PI) / 360));
-  const distMin = 4;
-  const distMax = homeDist * 1.6;
+  const distMin = 2.5;
+  const distMax = homeDist * 2.5;
   const orbit = useRef({ yaw: 0.35, pitch: 1.1, dist: homeDist, touched: false });
   const look = useRef({ yaw: 0, pitch: 0 });
   const live = useRef({ mode, freeWheel, distMin, distMax });
@@ -378,13 +384,15 @@ function Rig({
       const cz = depth * 0.5;
       const cp = Math.cos(o.pitch);
       camera.fov = OVERVIEW_FOV;
-      camera.near = 0.5;
+      camera.near = 0.2;
       camera.far = 600;
-      camera.position.set(
-        cx + o.dist * Math.sin(o.yaw) * cp,
-        cy + o.dist * Math.sin(o.pitch),
-        cz + o.dist * Math.cos(o.yaw) * cp,
-      );
+      const x = cx + o.dist * Math.sin(o.yaw) * cp;
+      const z = cz + o.dist * Math.cos(o.yaw) * cp;
+      let y = cy + o.dist * Math.sin(o.pitch);
+      // Low and close, the orbit can pass over the stepped floor: never into it.
+      if (Math.abs(x) < half && z > 0 && z < depth)
+        y = Math.max(y, floorAt(steps, z) + OVER_FLOOR_M);
+      camera.position.set(x, y, z);
       camera.lookAt(cx, cy, cz);
       // The ceiling would hide the hall from outside: always off in the overview.
       roomRef.current?.update(1, 1, 1e9);
@@ -404,7 +412,7 @@ function Rig({
     }
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, roomRef, mode, depth, eyeSeat, hall, aspect, invalidate]);
+  }, [camera, roomRef, mode, depth, half, steps, eyeSeat, hall, aspect, invalidate]);
 
   // HallRoom registers its controls in its own layout effect: apply after it, and again when
   // anything the pose depends on changes. Untouched, the overview follows the hall's size.
