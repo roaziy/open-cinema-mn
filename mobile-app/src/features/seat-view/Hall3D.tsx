@@ -28,6 +28,7 @@ import { palette } from './palette';
 import { kitOf, type RoomInput, washLights } from './room-kit-layout';
 import { aisleCentres, type Obstacles } from './room-layout';
 import { armsOf } from './seat-arms';
+import { seatYaws } from './seat-facing';
 import { createSeatParts, MODEL_PITCH } from './seat-geometry';
 
 const MAX_SELECTED = 10;
@@ -183,6 +184,11 @@ function Scene({
 
   const steps = useMemo(() => stepSpans(rowsOf(seats), depth), [seats, depth]);
   const drawable = useMemo(() => seats.filter((s) => s.kind !== 'blocked'), [seats]);
+  // Seats turn to face along their row: on a curved hall the outer ones angle in toward the screen.
+  const yawById = useMemo(() => {
+    const yaws = seatYaws(drawable);
+    return new Map(drawable.map((s, i) => [s.id, yaws[i] ?? 0]));
+  }, [drawable]);
   const kit = kitOf(format);
   // The kit's few real lights (a sconce wash, an accent wash); the rest of the room glows.
   const wash = useMemo(() => {
@@ -325,6 +331,7 @@ function Scene({
         const near = smoothstep(0.3, 0.85, s);
         drawable.forEach((seat, i) => {
           dummy.position.set(seat.x_m, seat.z_m, seat.y_m);
+          dummy.rotation.y = yawById.get(seat.id) ?? 0;
           dummy.scale.set(widthScale * look.footprintX, 1, g);
           dummy.updateMatrix();
           fabricMesh.setMatrixAt(i, dummy.matrix);
@@ -344,6 +351,7 @@ function Scene({
         const a = 1 - look.morph;
         arms.forEach((arm, i) => {
           dummy.position.set(arm.x, arm.y, arm.z);
+          dummy.rotation.y = arm.yaw;
           dummy.scale.set(widthScale * a, a, g * a);
           dummy.updateMatrix();
           armMesh.setMatrixAt(i, dummy.matrix);
@@ -359,6 +367,7 @@ function Scene({
           const held = heldScale(look.morph, seat.id === currentId);
           const k = seat.id === currentId ? HELD_NEAR + (held - HELD_NEAR) * near(seat) : held;
           dummy.position.set(seat.x_m, seat.z_m, seat.y_m);
+          dummy.rotation.y = yawById.get(seat.id) ?? 0;
           dummy.scale.set(k * widthScale * look.footprintX, k, k * g);
           dummy.updateMatrix();
           pickMesh.setMatrixAt(i, dummy.matrix);
@@ -409,6 +418,7 @@ function Scene({
       shellBase,
       fabricColours,
       arms,
+      yawById,
       widthScale,
       get,
       closing,

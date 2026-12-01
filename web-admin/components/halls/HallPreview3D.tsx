@@ -20,6 +20,7 @@ import { palette } from '@/lib/seat-view/palette';
 import { type KitName, type RoomInput, washLights } from '@/lib/seat-view/room-kit-layout';
 import { aisleCentres } from '@/lib/seat-view/room-layout';
 import { armsOf } from '@/lib/seat-view/seat-arms';
+import { seatYaws } from '@/lib/seat-view/seat-facing';
 import { createSeatParts, MODEL_PITCH } from '@/lib/seat-view/seat-geometry';
 import { avoidOrange, SCREEN_BOTTOM_M, type SeatKind } from '@/lib/shared';
 
@@ -133,6 +134,11 @@ function Scene({
     return washLights(kit, input);
   }, [kit, half, depth, wallH, screenW, screenH, screenX, steps, drawable]);
 
+  // Seats turn to face along their row: on a curved hall the outer ones angle in toward the screen.
+  const yawByKey = useMemo(() => {
+    const yaws = seatYaws(drawable);
+    return new Map(drawable.map((s, i) => [s.key, yaws[i] ?? 0]));
+  }, [drawable]);
   const parts = useMemo(() => createSeatParts(), []);
   const { arms, pitch } = useMemo(() => armsOf(drawable), [drawable]);
   const widthScale = Math.min(1.2, Math.max(0.75, pitch / MODEL_PITCH));
@@ -170,6 +176,7 @@ function Scene({
       if (!mesh) return;
       drawable.forEach((seat, i) => {
         dummy.position.set(seat.x_m, seat.z_m, seat.y_m);
+        dummy.rotation.y = yawByKey.get(seat.key) ?? 0;
         dummy.scale.set(widthScale, 1, 1);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
@@ -180,13 +187,14 @@ function Scene({
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       invalidate();
     },
-    [drawable, widthScale, invalidate],
+    [drawable, yawByKey, widthScale, invalidate],
   );
   const shellRef = useCallback(
     (mesh: THREE.InstancedMesh | null) => {
       if (!mesh) return;
       drawable.forEach((seat, i) => {
         dummy.position.set(seat.x_m, seat.z_m, seat.y_m);
+        dummy.rotation.y = yawByKey.get(seat.key) ?? 0;
         dummy.scale.set(widthScale, 1, 1);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
@@ -195,13 +203,14 @@ function Scene({
       mesh.instanceMatrix.needsUpdate = true;
       invalidate();
     },
-    [drawable, widthScale, invalidate],
+    [drawable, yawByKey, widthScale, invalidate],
   );
   const armsRef = useCallback(
     (mesh: THREE.InstancedMesh | null) => {
       if (!mesh) return;
       arms.forEach((arm, i) => {
         dummy.position.set(arm.x, arm.y, arm.z);
+        dummy.rotation.y = arm.yaw;
         dummy.scale.set(widthScale, 1, 1);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
@@ -218,6 +227,7 @@ function Scene({
       if (!mesh) return;
       if (picked) {
         dummy.position.set(picked.x_m, picked.z_m, picked.y_m);
+        dummy.rotation.y = yawByKey.get(picked.key) ?? 0;
         dummy.scale.set(SELECTED_SCALE * widthScale, SELECTED_SCALE, SELECTED_SCALE);
         dummy.updateMatrix();
         mesh.setMatrixAt(0, dummy.matrix);
@@ -226,7 +236,7 @@ function Scene({
       mesh.instanceMatrix.needsUpdate = true;
       invalidate();
     },
-    [picked, widthScale, invalidate],
+    [picked, yawByKey, widthScale, invalidate],
   );
 
   // The screen's light on the room, softened toward white so the walls stay neutral.
