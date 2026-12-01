@@ -124,23 +124,21 @@ export function HallEditor({
           />
         )}
         <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-4">
-          <div className="flex gap-3">
-            {/* Portrait, the way the hall card on the list crops it. */}
-            <div className="w-32 shrink-0">
-              <ImagePicker
-                key={pickerKey}
-                label="Заалны зураг"
-                url={image || null}
-                aspect="aspect-[4/5]"
-                onUploaded={edited((url: string) => setImage(url))}
-                onError={(m) => setErrors([m])}
-                onBusy={(on) => setUploads((n) => n + (on ? 1 : -1))}
-              />
-            </div>
-            <div className="flex min-w-0 flex-col justify-end gap-2 pb-0.5">
+          <div>
+            {/* Landscape, cropped as the hall card on the list crops it. */}
+            <ImagePicker
+              key={pickerKey}
+              label="Заалны зураг"
+              url={image || null}
+              aspect="aspect-[16/10]"
+              onUploaded={edited((url: string) => setImage(url))}
+              onError={(m) => setErrors([m])}
+              onBusy={(on) => setUploads((n) => n + (on ? 1 : -1))}
+            />
+            <div className="mt-1.5 flex items-start justify-between gap-3">
               <p className="text-xs text-muted">
-                Заалны дотор талын бодит зураг. Жагсаалтад босоо картаар харагдана. Байхгүй бол
-                заалны өнгөөр орлоно.
+                Заалны дотор талын бодит зураг, хэвтээ (16:10 орчим). Байхгүй бол заалны өнгөөр
+                орлоно.
               </p>
               {image && (
                 <button
@@ -149,7 +147,7 @@ export function HallEditor({
                     setImage('');
                     setPickerKey((k) => k + 1);
                   })}
-                  className="focus-ring self-start rounded text-xs font-medium text-muted hover:text-ink"
+                  className="focus-ring shrink-0 rounded text-xs font-medium text-muted hover:text-ink"
                 >
                   Зургийг хасах
                 </button>

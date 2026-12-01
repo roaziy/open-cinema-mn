@@ -74,7 +74,7 @@ export default async function HallsPage() {
                     </Link>
                   </Empty>
                 ) : (
-                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+                  <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                     {rows.map((h) => (
                       <li key={h.id}>
                         <Link
@@ -85,7 +85,7 @@ export default async function HallsPage() {
                             <Photo
                               of={h}
                               icon={IconHall}
-                              className="aspect-[4/5] w-full transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+                              className="aspect-[16/10] w-full transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
                             />
                             {h.locked && (
                               <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm">
