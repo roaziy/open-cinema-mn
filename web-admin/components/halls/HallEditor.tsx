@@ -98,6 +98,13 @@ export function HallEditor({
         });
         d.clearPending();
         setSaved(true);
+        // An API from before hall photos accepts the save but drops the photo: say so instead of
+        // letting it vanish on the next load.
+        if ((detail.imageUrl ?? null) !== (image || null)) {
+          setErrors([
+            'Зураг хадгалагдсангүй: сервер хуучин хувилбартай байна. Шинэчилсний дараа дахин хадгална уу.',
+          ]);
+        }
         if (!hall) {
           toast.success('Заал үүслээ');
           router.replace(`/admin/halls/${detail.id}`);
