@@ -17,6 +17,7 @@ import { ImagePicker } from '../movies/ImagePicker';
 import { GeneratorFields } from './GeneratorFields';
 import { KIND_LABEL } from './kinds';
 import { PaintToolbar } from './PaintToolbar';
+import { PreviewSection } from './PreviewSection';
 import { SeatPlan } from './SeatPlan';
 import { SeatStats } from './SeatStats';
 import { SideProfile } from './SideProfile';
@@ -247,6 +248,16 @@ export function HallEditor({
               : `“${KIND_LABEL[d.tool]}” сонгосон: суудал дээр дарж эсвэл чирж будна, эгнээний үсэг дээр дарвал эгнээг бүхэлд нь будна.`}
           </p>
         </section>
+
+        <PreviewSection
+          seats={d.seats}
+          screenW={sw}
+          screenH={sh}
+          screenX={screenX}
+          hallName={name}
+          selectedKey={d.selected}
+          eyeSeat={probe}
+        />
 
         <section className="highlight grid gap-4 rounded-panel border border-hairline bg-raised p-4 lg:grid-cols-[minmax(0,1fr)_200px]">
           <div>
