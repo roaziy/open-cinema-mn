@@ -6,6 +6,7 @@ import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Photo } from '@/components/ui/Photo';
 import { getBranches, getHalls, safely } from '@/lib/admin-data';
 import { count } from '@/lib/format';
 
@@ -73,39 +74,38 @@ export default async function HallsPage() {
                     </Link>
                   </Empty>
                 ) : (
-                  <ul className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
+                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
                     {rows.map((h) => (
                       <li key={h.id}>
                         <Link
                           href={`/admin/halls/${h.id}`}
-                          className="focus-ring highlight flex items-center gap-3 rounded-panel border border-hairline bg-raised p-3.5 transition-colors hover:border-ink/15"
+                          className="focus-ring highlight group block overflow-hidden rounded-panel border border-hairline bg-raised transition-colors hover:border-ink/15"
                         >
-                          <IconHall
-                            size={20}
-                            strokeWidth={1.75}
-                            className="shrink-0 text-muted"
-                            aria-hidden
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink">
-                              <HallName name={h.name} />
-                              {h.locked && (
+                          <div className="relative overflow-hidden border-b border-hairline">
+                            <Photo
+                              of={h}
+                              icon={IconHall}
+                              className="aspect-[4/5] w-full transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+                            />
+                            {h.locked && (
+                              <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm">
                                 <IconLock
                                   size={12}
-                                  className="shrink-0 text-muted"
                                   aria-label="Тасалбар олгогдсон, бүтэц түгжигдсэн"
                                 />
-                              )}
-                            </p>
-                            <p className="text-xs text-muted">
-                              Дэлгэц {h.screen_width_m} × {h.screen_height_m} м
-                            </p>
+                              </span>
+                            )}
                           </div>
-                          <div className="text-right">
-                            <p className="text-[15px] font-semibold text-ink tabular-nums">
-                              {count(h.seatCount)}
+                          <div className="space-y-0.5 p-3">
+                            <p className="truncate text-sm font-medium text-ink">
+                              <HallName name={h.name} />
                             </p>
-                            <p className="text-xs text-muted">суудал</p>
+                            <p className="flex justify-between gap-2 text-xs text-muted tabular-nums">
+                              <span>{count(h.seatCount)} суудал</span>
+                              <span>
+                                {h.screen_width_m} × {h.screen_height_m} м
+                              </span>
+                            </p>
                           </div>
                         </Link>
                       </li>

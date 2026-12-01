@@ -331,8 +331,23 @@ describe('halls', () => {
         gen: GEN,
       })
       .expect(201);
-    expect(made.body).toMatchObject({ name: 'Hall 2', seatCount: 8, locked: false });
+    expect(made.body).toMatchObject({
+      name: 'Hall 2',
+      seatCount: 8,
+      locked: false,
+      imageUrl: null,
+    });
     expect(made.body.seats).toHaveLength(8);
+    // A photo goes in with a URL, survives a PATCH that leaves it out and comes off with null.
+    const photo = 'http://files.test/media/hall-2.webp';
+    await a('patch', `/halls/${made.body.id}`).send({ imageUrl: 'javascript:x' }).expect(400);
+    await a('patch', `/halls/${made.body.id}`).send({ imageUrl: photo }).expect(200);
+    const renamed = await a('patch', `/halls/${made.body.id}`).send({ name: 'Hall 3' }).expect(200);
+    expect(renamed.body.imageUrl).toBe(photo);
+    const listed = await a('get', '/halls').expect(200);
+    expect(listed.body.find((h: { id: string }) => h.id === made.body.id).imageUrl).toBe(photo);
+    await a('patch', `/halls/${made.body.id}`).send({ imageUrl: null }).expect(200);
+    expect((await a('get', `/halls/${made.body.id}`).expect(200)).body.imageUrl).toBeNull();
     const first = made.body.seats[0];
     const changed = await a('patch', `/halls/${made.body.id}/seats`)
       .send({ changes: [{ seatId: first.id, kind: 'wheelchair' }] })

@@ -48,6 +48,7 @@ export function createAdminHallsRouter({ db, clock, seatHub }: AppDeps): Router 
       ...(b.name !== undefined && { name: b.name }),
       ...(b.screen_width_m !== undefined && { screenWidthM: b.screen_width_m }),
       ...(b.screen_height_m !== undefined && { screenHeightM: b.screen_height_m }),
+      ...(b.imageUrl !== undefined && { imageUrl: b.imageUrl }),
     };
     if (Object.keys(patch).length > 0) {
       const done = await db

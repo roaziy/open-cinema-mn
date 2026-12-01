@@ -174,6 +174,8 @@ export const halls = pgTable(
     screenHeightM: doublePrecision('screen_height_m').notNull(),
     screenXM: doublePrecision('screen_x_m').notNull(),
     screenYM: doublePrecision('screen_y_m').notNull().default(0),
+    /** A photo of the hall, uploaded by the admin; null shows the admin's placeholder. */
+    imageUrl: text('image_url'),
     createdAt: createdAt(),
   },
   (t) => [index('halls_branch_idx').on(t.branchId)],

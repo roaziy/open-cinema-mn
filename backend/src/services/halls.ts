@@ -24,6 +24,7 @@ const hallColumns = {
   screenWidthM: halls.screenWidthM,
   screenHeightM: halls.screenHeightM,
   screenXM: halls.screenXM,
+  imageUrl: halls.imageUrl,
   // Literal names: Drizzle drops table qualifiers when a query has no join, which would make
   // the correlated `id` ambiguous.
   seatCount: sql<number>`(select count(*)::int from seats s where s.hall_id = halls.id)`,
@@ -37,6 +38,7 @@ type HallRow = {
   screenWidthM: number;
   screenHeightM: number;
   screenXM: number;
+  imageUrl: string | null;
   seatCount: number;
   locked: boolean;
 };
@@ -48,6 +50,7 @@ const toHall = (h: HallRow): AdminHall => ({
   screen_width_m: h.screenWidthM,
   screen_height_m: h.screenHeightM,
   screen_x_m: h.screenXM,
+  imageUrl: h.imageUrl,
   seatCount: h.seatCount,
   locked: h.locked,
 });
@@ -108,6 +111,7 @@ export async function createHall(
     name: string;
     screen_width_m: number;
     screen_height_m: number;
+    imageUrl?: string | null;
     gen: HallGenParams;
     /** Seat kinds keyed `row-number`; the rest stay standard. */
     kinds?: Map<string, SeatKind>;
@@ -123,6 +127,7 @@ export async function createHall(
         screenWidthM: b.screen_width_m,
         screenHeightM: b.screen_height_m,
         screenXM: 0,
+        imageUrl: b.imageUrl ?? null,
       })
       .returning({ id: halls.id });
     const id = (hall as { id: string }).id;

@@ -57,6 +57,7 @@ export const AdminHallBody = z.object({
   name: z.string().trim().min(1).max(120),
   screen_width_m: z.number().positive().max(40),
   screen_height_m: z.number().positive().max(20),
+  imageUrl: HttpUrl.nullable().optional(),
   gen: HallGenParams,
 });
 export type AdminHallBody = z.infer<typeof AdminHallBody>;
@@ -65,6 +66,8 @@ export const AdminHallPatch = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   screen_width_m: z.number().positive().max(40).optional(),
   screen_height_m: z.number().positive().max(20).optional(),
+  /** Left out keeps the photo; null removes it. */
+  imageUrl: HttpUrl.nullable().optional(),
 });
 export type AdminHallPatch = z.infer<typeof AdminHallPatch>;
 
@@ -88,6 +91,7 @@ export const AdminHallSchema = z.object({
   screen_width_m: z.number(),
   screen_height_m: z.number(),
   screen_x_m: z.number(),
+  imageUrl: z.string().nullable(),
   seatCount: z.number().int(),
   /** True once any ticket was ever issued for one of the hall's seats: it cannot be regenerated. */
   locked: z.boolean(),

@@ -12,6 +12,7 @@ import {
   seatViewStats,
   templateKinds,
 } from '@/lib/shared';
+import { ImagePicker } from '../movies/ImagePicker';
 import { GeneratorFields } from './GeneratorFields';
 import { KIND_LABEL } from './kinds';
 import { PaintToolbar } from './PaintToolbar';
@@ -39,6 +40,10 @@ export function HallEditor({
   );
   const [screenW, setScreenW] = useState(String(hall?.screen_width_m ?? 10));
   const [screenH, setScreenH] = useState(String(hall?.screen_height_m ?? 4.5));
+  const [image, setImage] = useState(hall?.imageUrl ?? '');
+  // Bumped on "remove" so the picker drops the preview of a file it just showed.
+  const [pickerKey, setPickerKey] = useState(0);
+  const [uploads, setUploads] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
   const [busy, start] = useTransition();
@@ -63,7 +68,8 @@ export function HallEditor({
     !!hall &&
     (name.trim() !== hall.name ||
       Number(screenW) !== hall.screen_width_m ||
-      Number(screenH) !== hall.screen_height_m);
+      Number(screenH) !== hall.screen_height_m ||
+      (image || null) !== hall.imageUrl);
   const dirty = d.pending.size > 0 || d.regenerate || metaChanged;
 
   function save() {
@@ -83,6 +89,7 @@ export function HallEditor({
           name: name.trim(),
           screenW: Number(screenW),
           screenH: Number(screenH),
+          imageUrl: image || null,
           gen: d.gen,
           regenerate: d.regenerate,
           pending: d.pending,
@@ -112,6 +119,38 @@ export function HallEditor({
           />
         )}
         <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-4">
+          <div className="flex gap-3">
+            {/* Portrait, the way the hall card on the list crops it. */}
+            <div className="w-32 shrink-0">
+              <ImagePicker
+                key={pickerKey}
+                label="Заалны зураг"
+                url={image || null}
+                aspect="aspect-[4/5]"
+                onUploaded={edited((url: string) => setImage(url))}
+                onError={(m) => setErrors([m])}
+                onBusy={(on) => setUploads((n) => n + (on ? 1 : -1))}
+              />
+            </div>
+            <div className="flex min-w-0 flex-col justify-end gap-2 pb-0.5">
+              <p className="text-xs text-muted">
+                Заалны дотор талын бодит зураг. Жагсаалтад босоо картаар харагдана. Байхгүй бол
+                заалны өнгөөр орлоно.
+              </p>
+              {image && (
+                <button
+                  type="button"
+                  onClick={edited(() => {
+                    setImage('');
+                    setPickerKey((k) => k + 1);
+                  })}
+                  className="focus-ring self-start rounded text-xs font-medium text-muted hover:text-ink"
+                >
+                  Зургийг хасах
+                </button>
+              )}
+            </div>
+          </div>
           <Labeled label="Заалны нэр" htmlFor="h-name">
             <TextInput
               id="h-name"
@@ -220,14 +259,20 @@ export function HallEditor({
           <Notice key={e}>{e}</Notice>
         ))}
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" onClick={save} disabled={busy || (!!hall && !dirty)}>
-            {busy
-              ? 'Хадгалж байна…'
-              : !hall
-                ? 'Заал үүсгэх'
-                : d.regenerate
-                  ? 'Суудлыг дахин үүсгэх'
-                  : 'Хадгалах'}
+          <Button
+            variant="primary"
+            onClick={save}
+            disabled={busy || uploads > 0 || (!!hall && !dirty)}
+          >
+            {uploads > 0
+              ? 'Зураг байршуулж байна…'
+              : busy
+                ? 'Хадгалж байна…'
+                : !hall
+                  ? 'Заал үүсгэх'
+                  : d.regenerate
+                    ? 'Суудлыг дахин үүсгэх'
+                    : 'Хадгалах'}
           </Button>
           {d.pending.size > 0 && (
             <>

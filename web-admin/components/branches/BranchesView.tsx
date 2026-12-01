@@ -6,10 +6,10 @@ import { IconPen, IconPlus } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Photo } from '@/components/ui/Photo';
 import { count } from '@/lib/format';
 import type { Branch } from '@/lib/shared';
 import { BranchDrawer } from './BranchDrawer';
-import { BranchPhoto } from './BranchPhoto';
 
 export type BranchRow = Branch & { halls: number; seats: number; today: number };
 
@@ -37,7 +37,7 @@ export function BranchesView({ branches }: { branches: BranchRow[] }) {
                 key={b.id}
                 className="highlight group relative overflow-hidden rounded-panel border border-hairline bg-raised"
               >
-                <BranchPhoto branch={b} className="aspect-[16/7] w-full border-b border-hairline" />
+                <Photo of={b} className="aspect-[16/7] w-full border-b border-hairline" />
                 <div className="flex items-start gap-3 px-4 pt-3.5">
                   <div className="min-w-0 flex-1">
                     <Link

@@ -99,6 +99,13 @@
       "when": 1795962830732,
       "tag": "0013_branch_image",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796083960970,
+      "tag": "0014_hall_image",
+      "breakpoints": true
     }
   ]
 }

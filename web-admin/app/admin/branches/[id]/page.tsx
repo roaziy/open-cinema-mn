@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BranchEditButton } from '@/components/branches/BranchEditButton';
-import { BranchPhoto } from '@/components/branches/BranchPhoto';
 import { IconHall, IconPlus } from '@/components/icons';
 import { HallName } from '@/components/ui/BrandLogos';
 import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Photo } from '@/components/ui/Photo';
 import { getBranches, getHalls, safely } from '@/lib/admin-data';
 import { count } from '@/lib/format';
 
@@ -31,8 +31,8 @@ export default async function BranchPage({ params }: Props) {
   if (!branch) notFound();
   return (
     <>
-      <BranchPhoto
-        branch={branch}
+      <Photo
+        of={branch}
         className="mb-5 h-44 w-full rounded-panel border border-hairline sm:h-56"
       />
       <PageHeader
