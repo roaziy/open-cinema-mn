@@ -12,6 +12,8 @@ import { formatMonthDay } from '@/lib/format';
 import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 export default function MoviesScreen() {
   const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();

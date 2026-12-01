@@ -13,6 +13,8 @@ import { showToast } from '@/lib/toast';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 export default function AccountScreen() {
   const { t } = useI18n();
   const { user } = useAuth();

@@ -1,5 +1,7 @@
 import { LegalPage } from '@/components/legal-page';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 export default function TermsScreen() {
   return (
     <LegalPage

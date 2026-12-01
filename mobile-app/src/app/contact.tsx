@@ -7,6 +7,8 @@ import { contactItems } from '@/lib/contact';
 import { showToast } from '@/lib/toast';
 import { colors, space } from '@/theme/tokens';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 // Expo inlines each EXPO_PUBLIC_ variable only when it is read by its full name.
 const icons = { phone: Phone, email: Mail, facebook: Globe, instagram: Camera } as const;
 

@@ -28,6 +28,8 @@ import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 import { AddPassButton, canAddPasses } from '../../../modules/wallet-pass/src';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 /** Apple's own Wallet button, when this build has the module and the device can add passes. */
 const NativeWallet = AddPassButton && canAddPasses() ? AddPassButton : null;
 /** Fill and ink Apple draws in its dark Wallet button; the Calendar button copies them. */

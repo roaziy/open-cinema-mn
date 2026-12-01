@@ -20,6 +20,8 @@ import { needsEmail } from '@/lib/member';
 import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 /** Full-screen, no swipe and no close: verify an email or sign out. */
 export default function EmailRequiredScreen() {
   const { t } = useI18n();

@@ -19,6 +19,8 @@ import { formatMnt } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 /** Static list for the mock screen; a real provider returns its own deep links. */
 const BANKS = [
   ['khan', 'bank.khan'],

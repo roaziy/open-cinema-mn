@@ -23,6 +23,8 @@ import { formatPoints } from '@/lib/member';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 export default function ProfileScreen() {
   const { t, locale, setLocale } = useI18n();
   const insets = useSafeAreaInsets();

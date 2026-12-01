@@ -12,6 +12,8 @@ import { useBranches } from '@/lib/catalog';
 import { colors, radius, space } from '@/theme/tokens';
 import { fonts, type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 /** Form sheet: pick the preferred branch (or all of them). */
 export default function BranchesSheet() {
   const { t } = useI18n();

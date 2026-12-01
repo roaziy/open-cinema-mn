@@ -16,6 +16,8 @@ import { groupByBranch } from '@/lib/showtime-groups';
 import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 export default function ShowtimesScreen() {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();

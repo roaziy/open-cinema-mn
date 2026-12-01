@@ -34,6 +34,8 @@ import { formatMnt, formatUbTime, normalizeEmail, seatPrice } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 function errorKey(e: unknown): TKey {
   if (e instanceof ApiError) {
     if (e.code === 'holds_unavailable') return 'checkout.err.holds_unavailable';

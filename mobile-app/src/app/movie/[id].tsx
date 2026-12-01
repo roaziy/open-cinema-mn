@@ -26,6 +26,8 @@ import { formatMnt } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 const PULL_UP = 64;
 /** A title logo sits on the art's fade, like a poster's; the facts start where the art ends. */
 const LOGO_PULL_UP = 120;

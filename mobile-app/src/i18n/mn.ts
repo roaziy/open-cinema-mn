@@ -12,6 +12,10 @@ export const mn = {
   'profile.logout': 'Гарах',
 
   'common.retry': 'Дахин оролдох',
+  'common.back': 'Буцах',
+  'common.home': 'Нүүр хуудас',
+  'notFound.title': 'Хуудас олдсонгүй',
+  'notFound.hint': 'Холбоос хуучирсан эсвэл буруу байна.',
   'common.cancel': 'Болих',
   'common.done': 'Болсон',
   'error.network': 'Сүлжээнд холбогдож чадсангүй. Дахин оролдоно уу.',

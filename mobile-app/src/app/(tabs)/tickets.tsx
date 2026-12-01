@@ -15,6 +15,8 @@ import { formatUbTime, type TicketView, ubDate } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 type Scope = 'upcoming' | 'past';
 
 export default function TicketsScreen() {

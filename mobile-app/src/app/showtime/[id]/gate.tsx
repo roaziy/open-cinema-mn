@@ -13,6 +13,8 @@ import { normalizeEmail } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 /** Sheet after seats for logged-out customers: log in, or continue as a guest with an email. */
 export default function GateScreen() {
   const { t } = useI18n();

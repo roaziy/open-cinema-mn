@@ -1,10 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, type ErrorBoundaryProps, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { EmailGate } from '@/components/email-gate';
+import { CenteredScreen, ErrorState } from '@/components/state-views';
 import { ToastHost } from '@/components/toast-host';
 import { hydrateLocale, useI18n } from '@/i18n';
 import { getUserId, hydrateAuth } from '@/lib/auth';
@@ -42,6 +43,21 @@ const theme = {
     notification: colors.danger,
   },
 };
+
+/**
+ * The root layout itself threw. Nothing is around this (no navigator, no providers), and the splash
+ * may still be up if it happened during start-up, so it hides that and stands alone.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
+  return (
+    <CenteredScreen>
+      <ErrorState error={error} onRetry={retry} />
+    </CenteredScreen>
+  );
+}
 
 export default function RootLayout() {
   const { t } = useI18n();

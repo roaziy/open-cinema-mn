@@ -11,6 +11,8 @@ import { ubDate } from '@/shared';
 import { colors, hairlineWidth, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 export default function PointsScreen() {
   const { t, locale } = useI18n();
   const { data, isPending, isError, error, refetch } = useMyPoints();

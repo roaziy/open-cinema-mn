@@ -29,6 +29,8 @@ import { formatUbTime } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 export default function SeatMapScreen() {
   const { t } = useI18n();
   // `mode=2d` forces the 3D fallback and `hold=1` stays on the top-down start; both dev only.

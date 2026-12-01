@@ -26,6 +26,8 @@ import { normalizeEmail, normalizePhone, type OtpChannel, type SeatMap } from '@
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 type Mode = 'phone' | 'email';
 
 /** "+97699112233" -> "+976 9911 2233" */

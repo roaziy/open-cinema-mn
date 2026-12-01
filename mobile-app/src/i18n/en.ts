@@ -13,6 +13,10 @@ export const en: Record<TKey, string> = {
   'profile.logout': 'Log out',
 
   'common.retry': 'Try again',
+  'common.back': 'Back',
+  'common.home': 'Home',
+  'notFound.title': 'Page not found',
+  'notFound.hint': 'The link is outdated or wrong.',
   'common.cancel': 'Cancel',
   'common.done': 'Done',
   'error.network': 'Could not reach the network. Please try again.',
