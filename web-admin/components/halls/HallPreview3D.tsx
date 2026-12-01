@@ -72,6 +72,10 @@ const FABRIC: Record<SeatKind, string> = {
 };
 
 const OVERVIEW_FOV = 35;
+/** How far inside a wall the cut runs: past its fixtures, short of the seats (1 m+ in). */
+const CUT_M = 0.5;
+/** Just outside the room's planes: the walls' own thickness. */
+const EDGE_M = 0.05;
 /** Never lower than this: from low behind or beside, the stepped floor's riser block hides the seats. */
 const PITCH_MIN = 0.6;
 const PITCH_MAX = 1.45;
@@ -466,21 +470,37 @@ function Rig({
     };
   }, [gl, apply]);
 
-  // A dollhouse from outside: the room's two-sided surfaces (walls, curtains) draw only their
-  // inner face in the overview, so the walls nearest the camera drop away instead of boxing the
-  // hall in black. From a seat they are two-sided again, as in the app. Checked every frame (the
-  // room rebuilds its materials when the kit changes); only changed materials recompile.
-  useFrame(({ scene }) => {
-    const side = mode === 'overview' ? THREE.FrontSide : THREE.DoubleSide;
-    scene.traverse((o) => {
-      const m = (o as THREE.Mesh).material;
-      if (!m || Array.isArray(m)) return;
-      m.userData.twoSided ??= m.side === THREE.DoubleSide;
-      if (m.userData.twoSided && m.side !== side) {
-        m.side = side;
-        m.needsUpdate = true;
-      }
-    });
+  // A cutaway from outside: every wall the camera is outside of is cut away (with what hangs on
+  // it), so nothing stands between the eye and the seats; the far walls stay. Nothing outside the
+  // room is drawn either. The room's planes: side walls x = +-half, back wall z = depth, screen
+  // wall z = 0 (room-kit-layout.ts). From a seat the room is whole, as in the app.
+  const planes = useMemo(
+    () => [
+      new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0),
+      new THREE.Plane(new THREE.Vector3(1, 0, 0), 0),
+      new THREE.Plane(new THREE.Vector3(0, 0, -1), 0),
+      new THREE.Plane(new THREE.Vector3(0, 0, 1), 0),
+    ],
+    [],
+  );
+  useFrame(({ gl, camera: cam }) => {
+    if (mode !== 'overview') {
+      if (gl.clippingPlanes.length > 0) gl.clippingPlanes = [];
+      return;
+    }
+    const { x, z } = cam.position;
+    const [right, left, back, front] = planes as [
+      THREE.Plane,
+      THREE.Plane,
+      THREE.Plane,
+      THREE.Plane,
+    ];
+    // A plane keeps what is on its normal's side: n . p + constant >= 0.
+    right.constant = x > half ? half - CUT_M : half + EDGE_M;
+    left.constant = x < -half ? half - CUT_M : half + EDGE_M;
+    back.constant = z > depth ? depth - CUT_M : depth + EDGE_M;
+    front.constant = z < 0 ? -CUT_M : EDGE_M;
+    gl.clippingPlanes = planes;
   });
 
   return null;
