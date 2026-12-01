@@ -146,11 +146,15 @@ function Scene({
     m.color.multiplyScalar(1 + (SEAT_LIFT - 1) * 0.5);
     return m;
   }, []);
-  const pickMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({ color: palette.chosen, toneMapped: false, vertexColors: true }),
-    [],
-  );
+  const pickMat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({
+      color: palette.chosen,
+      toneMapped: false,
+      vertexColors: true,
+    });
+    m.userData.keep = true; // a seat, never cut (see the cutaway in Rig)
+    return m;
+  }, []);
   useEffect(
     () => () => {
       for (const g of Object.values(parts)) g.dispose();
@@ -474,6 +478,8 @@ function Rig({
   // it), so nothing stands between the eye and the seats; the far walls stay. Nothing outside the
   // room is drawn either. The room's planes: side walls x = +-half, back wall z = depth, screen
   // wall z = 0 (room-kit-layout.ts). From a seat the room is whole, as in the app.
+  // Only the room kit is cut (its materials are the vertex-coloured ones): a cut leaves an open
+  // edge, so the stepped floor, the screen and the seats stay whole and the floor reads solid.
   const planes = useMemo(
     () => [
       new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0),
@@ -483,11 +489,18 @@ function Rig({
     ],
     [],
   );
-  useFrame(({ gl, camera: cam }) => {
-    if (mode !== 'overview') {
-      if (gl.clippingPlanes.length > 0) gl.clippingPlanes = [];
-      return;
-    }
+  useFrame(({ gl, scene, camera: cam }) => {
+    const cut = mode === 'overview' ? planes : null;
+    gl.localClippingEnabled = true;
+    scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      if (!m || Array.isArray(m) || !m.vertexColors || m.userData.keep) return;
+      if (m.clippingPlanes !== cut) {
+        m.clippingPlanes = cut;
+        m.needsUpdate = true;
+      }
+    });
+    if (!cut) return;
     const { x, z } = cam.position;
     const [right, left, back, front] = planes as [
       THREE.Plane,
@@ -500,7 +513,6 @@ function Rig({
     left.constant = x < -half ? half - CUT_M : half + EDGE_M;
     back.constant = z > depth ? depth - CUT_M : depth + EDGE_M;
     front.constant = z < 0 ? -CUT_M : EDGE_M;
-    gl.clippingPlanes = planes;
   });
 
   return null;
