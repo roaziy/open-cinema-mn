@@ -18,6 +18,10 @@ export type PlanSeat = {
 };
 
 const SCALE = 44;
+/** Drawn at most this much over its natural size: a small hall does not balloon to the column. */
+const MAX_ZOOM = 1.25;
+/** The run from the screen to row 1 is drawn this long; its real length is written in it. */
+const GAP_M = 1.2;
 
 /**
  * Top-down plan: screen at the top, row 1 nearest it. Painting works with mouse, touch and
@@ -50,12 +54,16 @@ export function SeatPlan({
   const minX = Math.min(b.minX - gutter, screenXM - screenWidthM / 2) - 0.3;
   const maxX = Math.max(b.maxX + pitchM, screenXM + screenWidthM / 2) + 0.3;
   const top = -1.3;
-  const bottom = b.maxY + pitchM * 1.5;
+  // Rows move up so the walk to row 1 (often 4 m+ of nothing) stays short on the plan.
+  const shift = Math.max(0, b.minY - GAP_M);
+  const bottom = b.maxY - shift + pitchM * 1.5;
   const scale = SCALE;
   const W = (maxX - minX) * scale;
   const H = Math.max((bottom - top) * scale, 120);
   const px = (x: number) => (x - minX) * scale;
   const py = (y: number) => (y - top) * scale;
+  /** A seat's y on the plan: shifted up by the shortened gap. */
+  const sy = (y: number) => py(y - shift);
   const size = Math.max(Math.min(pitchM * 0.82 * scale, 30), 5);
   const rows = [...new Map(seats.map((s) => [s.rowLabel, s])).values()];
   const fontSize = Math.max(Math.min(size * 0.55, 12), 7);
@@ -71,7 +79,8 @@ export function SeatPlan({
       viewBox={`0 0 ${W} ${H}`}
       role="group"
       aria-label={ariaLabel}
-      className="block h-auto w-full touch-none select-none"
+      className="mx-auto block h-auto w-full touch-none select-none"
+      style={{ maxWidth: W * MAX_ZOOM }}
       onPointerDown={(e) => {
         const k = hit(e);
         if (!k) return;
@@ -114,6 +123,17 @@ export function SeatPlan({
       >
         Дэлгэц
       </text>
+      {shift > 0 && (
+        <text
+          x={px(screenXM)}
+          y={(py(-0.55) + sy(b.minY)) / 2 + 4}
+          textAnchor="middle"
+          fontSize="11"
+          className="fill-muted"
+        >
+          {`Дэлгэцээс ${Number(b.minY.toFixed(2))} м`}
+        </text>
+      )}
       {rows.map((r) => (
         // biome-ignore lint/a11y/useSemanticElements: an SVG label cannot be a <button>
         <g
@@ -132,7 +152,7 @@ export function SeatPlan({
         >
           <text
             x={px(b.minX - gutter / 2)}
-            y={py(r.y_m) + fontSize / 3}
+            y={sy(r.y_m) + fontSize / 3}
             textAnchor="middle"
             fontSize={Math.max(fontSize, 10)}
             className="fill-muted"
@@ -148,7 +168,7 @@ export function SeatPlan({
             <rect
               data-seat={s.key}
               x={px(s.x_m) - size / 2}
-              y={py(s.y_m) - size / 2}
+              y={sy(s.y_m) - size / 2}
               width={size}
               height={size}
               rx={Math.min(size * 0.28, 5)}
@@ -162,7 +182,7 @@ export function SeatPlan({
             {s.changed && (
               <circle
                 cx={px(s.x_m) + size / 2}
-                cy={py(s.y_m) - size / 2}
+                cy={sy(s.y_m) - size / 2}
                 r={Math.max(size * 0.14, 2.5)}
                 className="fill-warning"
                 pointerEvents="none"
@@ -171,7 +191,7 @@ export function SeatPlan({
             {size >= 16 && (
               <text
                 x={px(s.x_m)}
-                y={py(s.y_m) + fontSize / 3}
+                y={sy(s.y_m) + fontSize / 3}
                 textAnchor="middle"
                 fontSize={fontSize}
                 className={s.kind === 'blocked' ? 'fill-muted' : 'fill-ink'}
