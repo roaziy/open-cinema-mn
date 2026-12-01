@@ -23,7 +23,6 @@ import { useBranchId } from '@/lib/branch';
 import { useFromPrice, useMovie, useShowDays, useShowtimes } from '@/lib/catalog';
 import { formatDuration, formatMonthDay, nextUbDays } from '@/lib/format';
 import { groupByBranch } from '@/lib/showtime-groups';
-import { formatMnt } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
@@ -205,11 +204,6 @@ export default function MovieScreen() {
               accessibilityRole="button"
             >
               <Text style={styles.ctaText}>{t('movie.buy')}</Text>
-              {fromPrice !== null ? (
-                <Text style={styles.ctaPrice}>
-                  {t('movie.fromPrice', { price: formatMnt(fromPrice) })}
-                </Text>
-              ) : null}
             </Pressable>
           )}
         </View>
@@ -300,10 +294,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.sm,
   },
   ctaText: { ...type.headline, color: colors.onAction },
-  ctaPrice: { ...type.number, fontSize: 15, color: colors.onActionMuted },
   openChip: {
     alignSelf: 'center',
     height: 40,

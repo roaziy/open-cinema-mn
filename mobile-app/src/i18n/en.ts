@@ -36,7 +36,6 @@ export const en: Record<TKey, string> = {
   'movie.genre': 'Genre',
   'movie.release': 'Release',
   'movie.age': 'Age rating',
-  'movie.fromPrice': 'from {price}',
   'movie.pickTime': 'Pick a time',
   'movie.trailer': 'Trailer',
   'movie.buy': 'Get tickets',

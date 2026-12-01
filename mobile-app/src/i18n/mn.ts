@@ -35,7 +35,6 @@ export const mn = {
   'movie.genre': 'Төрөл',
   'movie.release': 'Нээлт',
   'movie.age': 'Насны ангилал',
-  'movie.fromPrice': '{price}-аас',
   'movie.pickTime': 'Цаг сонгох',
   'movie.trailer': 'Трейлер',
   'movie.buy': 'Тасалбар авах',
