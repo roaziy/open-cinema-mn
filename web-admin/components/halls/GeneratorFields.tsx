@@ -36,23 +36,43 @@ export function GeneratorFields({
   setRaw: (key: keyof Raw, value: string) => void;
   locked: boolean;
 }) {
+  // The curve's limit depends on another field, so say it at the field instead of only in the
+  // section's general notice (often below the fold).
+  const curveMax = Number(raw.rowSpacingM) / 2;
+  const curveBad = Number.isFinite(curveMax) && Number(raw.curveM) > curveMax + 1e-9;
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        {NUMBERS.map((n) => (
-          <Labeled key={n.key} label={n.label} htmlFor={`g-${n.key}`} hint={n.hint}>
-            <TextInput
-              id={`g-${n.key}`}
-              type="number"
-              inputMode="decimal"
-              step={n.step}
-              min={0}
-              value={raw[n.key]}
-              disabled={locked && !n.geometry}
-              onChange={(e) => setRaw(n.key, e.target.value)}
-            />
-          </Labeled>
-        ))}
+        {NUMBERS.map((n) => {
+          const bad = n.key === 'curveM' && curveBad;
+          return (
+            <Labeled
+              key={n.key}
+              label={n.label}
+              htmlFor={`g-${n.key}`}
+              hint={n.hint}
+              error={
+                bad
+                  ? `Хамгийн ихдээ ${Number(curveMax.toFixed(2))} м: эгнээний зайн хагас.`
+                  : undefined
+              }
+              className={n.key === 'curveM' ? 'col-span-2' : ''}
+            >
+              <TextInput
+                id={`g-${n.key}`}
+                type="number"
+                inputMode="decimal"
+                step={n.step}
+                min={0}
+                max={n.key === 'curveM' && curveMax > 0 ? curveMax : undefined}
+                aria-invalid={bad || undefined}
+                value={raw[n.key]}
+                disabled={locked && !n.geometry}
+                onChange={(e) => setRaw(n.key, e.target.value)}
+              />
+            </Labeled>
+          );
+        })}
       </div>
       <Labeled
         label="Явган замын байрлал"

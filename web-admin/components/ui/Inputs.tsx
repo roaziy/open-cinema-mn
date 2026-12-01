@@ -17,12 +17,15 @@ export function Labeled({
   label,
   htmlFor,
   hint,
+  error,
   children,
   className = '',
 }: {
   label: string;
   htmlFor: string;
   hint?: string;
+  /** Shown in place of the hint while the value is wrong. */
+  error?: string;
   children: ReactNode;
   className?: string;
 }) {
@@ -30,7 +33,13 @@ export function Labeled({
     <div className={className}>
       <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
       {children}
-      {hint && <p className="mt-1.5 text-xs text-muted">{hint}</p>}
+      {error ? (
+        <p role="alert" className="mt-1.5 text-xs text-danger">
+          {error}
+        </p>
+      ) : (
+        hint && <p className="mt-1.5 text-xs text-muted">{hint}</p>
+      )}
     </div>
   );
 }
