@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { type ChangeEvent, useEffect, useRef, useState, useTransition } from 'react';
+import { type ChangeEvent, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { Labeled, Select, TextInput } from '@/components/ui/Inputs';
@@ -49,24 +49,26 @@ export function HallEditor({
   const [errors, setErrors] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
   const [busy, start] = useTransition();
-  // The settings column sticks while the plan and views scroll. Taller than the window, it
-  // scrolls with the page until its bottom shows, then sticks by its bottom (a negative top), so
-  // nothing in it is ever cut off or needs a scroll box of its own.
+  // The settings column sticks and scrolls on its own while the plan and views scroll. Fades on
+  // its edges say there is more above or below (macOS hides idle scrollbars).
   const column = useRef<HTMLDivElement>(null);
-  const [stickTop, setStickTop] = useState(16);
+  const [more, setMore] = useState({ up: false, down: false });
+  const edges = useCallback(() => {
+    const el = column.current;
+    if (!el) return;
+    const up = el.scrollTop > 2;
+    const down = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+    setMore((m) => (m.up === up && m.down === down ? m : { up, down }));
+  }, []);
   useEffect(() => {
     const el = column.current;
     if (!el) return;
-    const place = () => setStickTop(Math.min(16, window.innerHeight - el.offsetHeight - 16));
-    place();
-    const watch = new ResizeObserver(place);
+    edges();
+    const watch = new ResizeObserver(edges);
     watch.observe(el);
-    window.addEventListener('resize', place);
-    return () => {
-      watch.disconnect();
-      window.removeEventListener('resize', place);
-    };
-  }, []);
+    if (el.firstElementChild) watch.observe(el.firstElementChild);
+    return () => watch.disconnect();
+  }, [edges]);
   // Any edit after a save makes "Хадгаллаа" stale.
   const edited =
     <A extends unknown[]>(fn: (...a: A) => void) =>
@@ -136,107 +138,129 @@ export function HallEditor({
 
   return (
     <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
-      <div ref={column} style={{ top: stickTop }} className="space-y-4 xl:sticky xl:self-start">
-        {!hall && (
-          <TemplatePicker
-            onPick={edited((t: HallTemplate) => {
-              if (!name.trim()) setName(t.name);
-              setScreenW(String(t.screenW));
-              setScreenH(String(t.screenH));
-              d.applyLayout(t.gen, templateKinds(t));
-            })}
+      <div
+        ref={column}
+        onScroll={edges}
+        className="xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:overscroll-contain xl:pr-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-ink/15 hover:[&::-webkit-scrollbar-thumb]:bg-ink/30 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5"
+      >
+        {more.up && (
+          <div
+            aria-hidden
+            className="pointer-events-none sticky top-0 z-10 -mb-10 hidden h-10 bg-gradient-to-b from-canvas to-transparent xl:block"
           />
         )}
-        <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-4">
-          <div>
-            {/* Landscape, cropped as the hall card on the list crops it. */}
-            <ImagePicker
-              key={pickerKey}
-              label="Заалны зураг"
-              url={image || null}
-              aspect="aspect-[16/10]"
-              onUploaded={edited((url: string) => setImage(url))}
-              onError={(m) => setErrors([m])}
-              onBusy={(on) => setUploads((n) => n + (on ? 1 : -1))}
-            />
-            <div className="mt-1.5 flex items-start justify-between gap-3">
-              <p className="text-xs text-muted">
-                Заалны дотор талын бодит зураг, хэвтээ (16:10 орчим). Байхгүй бол заалны өнгөөр
-                орлоно.
-              </p>
-              {image && (
-                <button
-                  type="button"
-                  onClick={edited(() => {
-                    setImage('');
-                    setPickerKey((k) => k + 1);
-                  })}
-                  className="focus-ring shrink-0 rounded text-xs font-medium text-muted hover:text-ink"
-                >
-                  Зургийг хасах
-                </button>
-              )}
-            </div>
-          </div>
-          <Labeled label="Заалны нэр" htmlFor="h-name">
-            <TextInput
-              id="h-name"
-              value={name}
-              maxLength={120}
-              onChange={edited((e: ChangeEvent<HTMLInputElement>) => setName(e.target.value))}
-            />
-          </Labeled>
+        <div className="space-y-4">
           {!hall && (
-            <Labeled label="Салбар" htmlFor="h-branch">
-              <Select
-                id="h-branch"
-                value={branchId}
-                onValueChange={edited(setBranchId)}
-                options={branches.map((b) => ({ value: b.id, label: b.name }))}
-              />
-            </Labeled>
+            <TemplatePicker
+              onPick={edited((t: HallTemplate) => {
+                if (!name.trim()) setName(t.name);
+                setScreenW(String(t.screenW));
+                setScreenH(String(t.screenH));
+                d.applyLayout(t.gen, templateKinds(t));
+              })}
+            />
           )}
-          <div className="grid grid-cols-2 gap-3">
-            <Labeled label="Дэлгэцийн өргөн (м)" htmlFor="h-sw">
+          <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-4">
+            <div>
+              {/* Landscape, cropped as the hall card on the list crops it. */}
+              <ImagePicker
+                key={pickerKey}
+                label="Заалны зураг"
+                url={image || null}
+                aspect="aspect-[16/10]"
+                onUploaded={edited((url: string) => setImage(url))}
+                onError={(m) => setErrors([m])}
+                onBusy={(on) => setUploads((n) => n + (on ? 1 : -1))}
+              />
+              <div className="mt-1.5 flex items-start justify-between gap-3">
+                <p className="text-xs text-muted">
+                  Заалны дотор талын бодит зураг, хэвтээ (16:10 орчим). Байхгүй бол заалны өнгөөр
+                  орлоно.
+                </p>
+                {image && (
+                  <button
+                    type="button"
+                    onClick={edited(() => {
+                      setImage('');
+                      setPickerKey((k) => k + 1);
+                    })}
+                    className="focus-ring shrink-0 rounded text-xs font-medium text-muted hover:text-ink"
+                  >
+                    Зургийг хасах
+                  </button>
+                )}
+              </div>
+            </div>
+            <Labeled label="Заалны нэр" htmlFor="h-name">
               <TextInput
-                id="h-sw"
-                type="number"
-                inputMode="decimal"
-                step="0.5"
-                min={1}
-                value={screenW}
-                onChange={edited((e: ChangeEvent<HTMLInputElement>) => setScreenW(e.target.value))}
+                id="h-name"
+                value={name}
+                maxLength={120}
+                onChange={edited((e: ChangeEvent<HTMLInputElement>) => setName(e.target.value))}
               />
             </Labeled>
-            <Labeled label="Дэлгэцийн өндөр (м)" htmlFor="h-sh">
-              <TextInput
-                id="h-sh"
-                type="number"
-                inputMode="decimal"
-                step="0.5"
-                min={1}
-                value={screenH}
-                onChange={edited((e: ChangeEvent<HTMLInputElement>) => setScreenH(e.target.value))}
-              />
-            </Labeled>
-          </div>
-        </section>
+            {!hall && (
+              <Labeled label="Салбар" htmlFor="h-branch">
+                <Select
+                  id="h-branch"
+                  value={branchId}
+                  onValueChange={edited(setBranchId)}
+                  options={branches.map((b) => ({ value: b.id, label: b.name }))}
+                />
+              </Labeled>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              <Labeled label="Дэлгэцийн өргөн (м)" htmlFor="h-sw">
+                <TextInput
+                  id="h-sw"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.5"
+                  min={1}
+                  value={screenW}
+                  onChange={edited((e: ChangeEvent<HTMLInputElement>) =>
+                    setScreenW(e.target.value),
+                  )}
+                />
+              </Labeled>
+              <Labeled label="Дэлгэцийн өндөр (м)" htmlFor="h-sh">
+                <TextInput
+                  id="h-sh"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.5"
+                  min={1}
+                  value={screenH}
+                  onChange={edited((e: ChangeEvent<HTMLInputElement>) =>
+                    setScreenH(e.target.value),
+                  )}
+                />
+              </Labeled>
+            </div>
+          </section>
 
-        <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-4">
-          <h2 className="text-[15px] font-semibold text-ink">Суудлын зохион байгуулалт</h2>
-          {locked && (
-            <p className="rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-              Энэ заалны суудлаар тасалбар олгогдсон тул эгнээ, суудлын тоог өөрчлөх боломжгүй.
-              Байрлал, муруйлт, будалтыг өөрчилж болно.
-            </p>
-          )}
-          <GeneratorFields raw={d.raw} setRaw={edited(d.setRaw)} locked={locked} />
-          {!d.genValid && (
-            <Notice>
-              Суудлын тохиргооны утгуудыг шалгана уу. Сүүлийн зөв утгаар харуулж байна.
-            </Notice>
-          )}
-        </section>
+          <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-4">
+            <h2 className="text-[15px] font-semibold text-ink">Суудлын зохион байгуулалт</h2>
+            {locked && (
+              <p className="rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
+                Энэ заалны суудлаар тасалбар олгогдсон тул эгнээ, суудлын тоог өөрчлөх боломжгүй.
+                Байрлал, муруйлт, будалтыг өөрчилж болно.
+              </p>
+            )}
+            <GeneratorFields raw={d.raw} setRaw={edited(d.setRaw)} locked={locked} />
+            {!d.genValid && (
+              <Notice>
+                Суудлын тохиргооны утгуудыг шалгана уу. Сүүлийн зөв утгаар харуулж байна.
+              </Notice>
+            )}
+          </section>
+        </div>
+        {more.down && (
+          <div
+            aria-hidden
+            className="pointer-events-none sticky bottom-0 -mt-10 hidden h-10 bg-gradient-to-t from-canvas to-transparent xl:block"
+          />
+        )}
       </div>
 
       <div className="min-w-0 space-y-4">
