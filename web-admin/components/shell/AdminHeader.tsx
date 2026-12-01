@@ -97,15 +97,19 @@ function Trail({ data }: { data: ShellData }) {
   const deeper = item !== undefined && pathname !== item.href;
   const id = pathname.split('/')[3];
   const open = deeper ? (data.branches.find((b) => b.id === id)?.name ?? named) : null;
-  const tail = [
-    item && { label: item.label, href: deeper ? item.href : undefined },
-    open && { label: open },
-  ].filter((c): c is { label: string; href: string | undefined } => Boolean(c));
-  if (pathname === '/admin/account') tail.push({ label: 'Миний бүртгэл', href: undefined });
+  type Step = { label: string; href?: string; icon?: (typeof ADMIN_NAV)[number]['icon'] };
+  const tail: Step[] = [];
+  if (item) tail.push({ label: item.label, href: deeper ? item.href : undefined, icon: item.icon });
+  if (open) tail.push({ label: open });
+  if (pathname === '/admin/account') tail.push({ label: 'Миний бүртгэл' });
+  // An open item (a hall, a movie) gets the room: the steps before it shrink to their icons,
+  // their names kept for hover and screen readers. Read from the address, so the trail does not
+  // jump when the item's name arrives.
+  const compact = deeper;
 
   return (
     <Breadcrumb className="min-w-0">
-      <BreadcrumbList className="h-9 flex-nowrap gap-2 rounded-lg border border-hairline bg-raised px-3 text-[13px] text-muted sm:gap-2">
+      <BreadcrumbList className="h-9 flex-nowrap gap-2 whitespace-nowrap rounded-lg border border-hairline bg-raised px-3 text-[13px] text-muted sm:gap-2">
         <BreadcrumbItem className="hidden md:inline-flex">
           <BreadcrumbLink asChild className="hover:text-ink">
             <Link href="/admin">
@@ -117,10 +121,14 @@ function Trail({ data }: { data: ShellData }) {
         {group && (
           <>
             <BreadcrumbSeparator className="hidden md:block" />
-            <BreadcrumbItem className="hidden md:inline-flex">
+            <BreadcrumbItem className="hidden shrink-0 md:inline-flex">
               <DropdownMenu>
-                <DropdownMenuTrigger className="focus-ring flex items-center gap-1 rounded-sm hover:text-ink data-[state=open]:text-ink">
-                  {group.label}
+                <DropdownMenuTrigger
+                  title={compact ? group.label : undefined}
+                  className="focus-ring flex items-center gap-1 rounded-sm hover:text-ink data-[state=open]:text-ink"
+                >
+                  {compact ? <group.icon size={16} /> : group.label}
+                  {compact && <span className="sr-only">{group.label}</span>}
                   <IconChevronDown className="size-3.5" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-48">
@@ -143,17 +151,24 @@ function Trail({ data }: { data: ShellData }) {
           return (
             <Fragment key={STEPS[i]}>
               <BreadcrumbSeparator className="hidden md:block" />
-              <BreadcrumbItem className={cn('min-w-0', !last && 'hidden md:inline-flex')}>
+              <BreadcrumbItem className={cn(last ? 'min-w-0' : 'hidden shrink-0 md:inline-flex')}>
                 {last ? (
                   <BreadcrumbPage className="truncate font-medium text-ink">
                     {c.label}
                   </BreadcrumbPage>
                 ) : c.href ? (
-                  <BreadcrumbLink asChild className="truncate hover:text-ink">
-                    <Link href={c.href}>{c.label}</Link>
+                  <BreadcrumbLink asChild className="hover:text-ink">
+                    {compact && c.icon ? (
+                      <Link href={c.href} title={c.label}>
+                        <c.icon size={16} />
+                        <span className="sr-only">{c.label}</span>
+                      </Link>
+                    ) : (
+                      <Link href={c.href}>{c.label}</Link>
+                    )}
                   </BreadcrumbLink>
                 ) : (
-                  <span className="truncate">{c.label}</span>
+                  <span>{c.label}</span>
                 )}
               </BreadcrumbItem>
             </Fragment>
