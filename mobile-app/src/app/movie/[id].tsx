@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
-import { KeyArt } from '@/components/key-art';
+import { KeyArt, keyArtHeight } from '@/components/key-art';
 import { MovieMeta, MovieTitle } from '@/components/movie-headline';
 import { Pressable } from '@/components/pressable';
 import { ShowtimeDays } from '@/components/showtime-days';
@@ -35,6 +35,8 @@ const PULL_UP = 64;
 /** A title logo sits on the art's fade, like a poster's; the facts start where the art ends. */
 const LOGO_PULL_UP = 120;
 const PILL = 40;
+/** Lines of the story shown before "read more". */
+const STORY_LINES = 4;
 /** Scroll distance over which the bar's title fades in. */
 const TITLE_FADE = 40;
 /** Alpha steps of the native title over that distance. */
@@ -57,8 +59,8 @@ export default function MovieScreen() {
   const date = picked ?? showDays[0] ?? (days[0] as string);
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState(0);
-  // As tall as the home hero's poster (2:3), so the art carries the top of the page.
-  const artHeight = Math.min(Math.round(width * 1.5), 720);
+  // As tall as the home hero's art, so the art carries the top of the page.
+  const artHeight = keyArtHeight(width);
   const preferred = useBranchId();
   const shows = useShowtimes(id, date);
   // Previous day's cards linger as placeholder data: never show or open them under a new chip.
@@ -96,44 +98,11 @@ export default function MovieScreen() {
   const soon = m.status === 'soon';
   const noTickets = soon && fromPrice === null;
   const trailerUrl = m.trailerUrl;
-  // The header's blurb: the admin's short one, else the synopsis itself (then it opens in place
-  // and the section below, which would repeat it, is left out).
-  const short = m.shortSynopsis.trim();
+  // The story, in its own card under the header: the full synopsis, else the admin's short one.
+  const story = m.synopsis.trim() || m.shortSynopsis.trim();
   const pull = m.logoUrl ? LOGO_PULL_UP : PULL_UP;
-  const longSynopsis = lines > 3;
+  const longStory = lines > STORY_LINES;
   const opens = t('movie.opens', { date: formatMonthDay(m.releaseDate, locale) });
-  const fullSynopsis = (centered: boolean) => (
-    <View style={styles.synopsisBox}>
-      <View>
-        <Text
-          style={[styles.synopsis, centered && styles.centered]}
-          numberOfLines={open ? undefined : 3}
-        >
-          {m.synopsis}
-        </Text>
-        {/* Unclamped copy, invisible: counts the lines so "read more" shows only when cut. */}
-        <Text
-          style={[styles.synopsis, styles.measure]}
-          onTextLayout={(e) => setLines(e.nativeEvent.lines.length)}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {m.synopsis}
-        </Text>
-      </View>
-      {longSynopsis ? (
-        <Pressable
-          style={[styles.more, centered && styles.moreCentered]}
-          onPress={() => setOpen((v) => !v)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-        >
-          <Text style={styles.moreText}>{open ? t('movie.readLess') : t('movie.readMore')}</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-
   return (
     <View style={[styles.root, { backgroundColor: page }]}>
       <Animated.ScrollView
@@ -169,13 +138,6 @@ export default function MovieScreen() {
         <View style={[styles.titleBlock, { marginTop: -pull }]}>
           <MovieTitle movie={m} width={Math.min(width - space.xxxl * 2, 300)} height={112} />
           <MovieMeta movie={m} />
-          {short ? (
-            <Text style={[styles.synopsis, styles.centered]} numberOfLines={3}>
-              {short}
-            </Text>
-          ) : m.synopsis ? (
-            fullSynopsis(true)
-          ) : null}
           {soon ? <Text style={styles.opens}>{opens}</Text> : null}
 
           {noTickets ? (
@@ -196,7 +158,37 @@ export default function MovieScreen() {
           )}
         </View>
 
-        {short && m.synopsis ? <View style={styles.section}>{fullSynopsis(false)}</View> : null}
+        {story ? (
+          <View style={[styles.section, styles.story]}>
+            <Text style={styles.tileLabel}>{t('movie.synopsis')}</Text>
+            <View>
+              <Text style={styles.storyText} numberOfLines={open ? undefined : STORY_LINES}>
+                {story}
+              </Text>
+              {/* Unclamped copy, invisible: counts the lines so "read more" shows only when cut. */}
+              <Text
+                style={[styles.storyText, styles.measure]}
+                onTextLayout={(e) => setLines(e.nativeEvent.lines.length)}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                {story}
+              </Text>
+            </View>
+            {longStory ? (
+              <Pressable
+                style={styles.more}
+                onPress={() => setOpen((v) => !v)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+              >
+                <Text style={styles.moreText}>
+                  {open ? t('movie.readLess') : t('movie.readMore')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
 
         {noTickets ? null : (
           <View
@@ -333,12 +325,19 @@ const styles = StyleSheet.create({
   },
   openChipText: { ...type.bodyMedium, color: colors.ink },
   section: { paddingHorizontal: space.lg, marginTop: space.xxl, gap: space.md },
-  synopsisBox: { alignSelf: 'stretch' },
-  synopsis: { ...type.body, color: colors.body, lineHeight: 23 },
-  centered: { textAlign: 'center' },
+  // The story card: one borderless surface, like the facts below.
+  story: {
+    marginHorizontal: space.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.lg,
+    gap: space.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.panel,
+    borderCurve: 'continuous',
+  },
+  storyText: { ...type.body, color: colors.body },
   measure: { position: 'absolute', left: 0, right: 0, opacity: 0 },
-  more: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
-  moreCentered: { alignSelf: 'center' },
+  more: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' },
   moreText: { ...type.bodyMedium, color: colors.ink },
   schedule: { marginTop: space.xxl, paddingHorizontal: space.lg, gap: space.lg },
   heading: { ...type.title, color: colors.ink },
