@@ -2,6 +2,7 @@ import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable as RNPressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useI18n } from '@/i18n';
+import { useBranches } from '@/lib/catalog';
 import { haptic } from '@/lib/haptics';
 import {
   type BranchShowtimes,
@@ -35,30 +36,20 @@ type Props = {
 };
 
 /**
- * Showings of one day. A cinema filter when more than one branch has them, then one card per
- * branch: its building photo with name and address, and its times in a two-column grid (format,
- * start, seats). Also owns the loading, error and empty states.
+ * Showings of one day. Under the days, every cinema as a filter chip (those with nothing this day
+ * dimmed, still pickable), then one card per branch: its building photo with name and address,
+ * and its times in a two-column grid (format, start, seats). Also owns the loading, error and
+ * empty states, which show under the filter so another cinema stays one tap away.
  */
 export function ShowtimeGroups({ groups, durationMin, loading, error, onRetry, onPick }: Props) {
   const { t } = useI18n();
+  const branches = useBranches().data ?? [];
   const [only, setOnly] = useState<string | null>(null);
-  if (loading) {
-    return (
-      <View style={styles.list}>
-        <Skeleton height={PHOTO + 160} radius={radius.panel} />
-      </View>
-    );
-  }
-  if (error) return <ErrorState error={error} onRetry={onRetry} />;
-  if (groups.length === 0) {
-    return <EmptyState title={t('showtimes.empty')} hint={t('showtimes.emptyHint')} />;
-  }
-  // A branch picked on another day may have nothing today: fall back to all of them.
-  const picked = only && groups.some((g) => g.branch.id === only) ? only : null;
-  const shown = picked ? groups.filter((g) => g.branch.id === picked) : groups;
+  const shown = only ? groups.filter((g) => g.branch.id === only) : groups;
+  const known = !loading && !error;
   return (
     <View style={styles.list}>
-      {groups.length > 1 ? (
+      {branches.length > 1 ? (
         <View style={styles.filterBlock}>
           <Text style={styles.label}>{t('showtimes.cinemas')}</Text>
           <ScrollView
@@ -67,53 +58,62 @@ export function ShowtimeGroups({ groups, durationMin, loading, error, onRetry, o
             style={styles.filterBleed}
             contentContainerStyle={styles.filter}
           >
-            <Chip label={t('showtimes.all')} on={!picked} onPress={() => setOnly(null)} />
-            {groups.map(({ branch }) => (
+            <Chip label={t('showtimes.all')} on={!only} onPress={() => setOnly(null)} />
+            {branches.map((b) => (
               <Chip
-                key={branch.id}
-                label={branch.name}
-                on={picked === branch.id}
-                onPress={() => setOnly(branch.id)}
+                key={b.id}
+                label={b.name}
+                on={only === b.id}
+                quiet={known && !groups.some((g) => g.branch.id === b.id)}
+                onPress={() => setOnly(b.id)}
               />
             ))}
           </ScrollView>
           <View style={styles.divider} />
         </View>
       ) : null}
-      {shown.map(({ branch, showtimes }) => (
-        <View key={branch.id} style={styles.card}>
-          <View style={styles.photo}>
-            <BranchPhoto
-              branch={branch}
-              style={StyleSheet.absoluteFill}
-              iconSize={28}
-              iconInset={56}
-            />
-            {/* The photo's foot melts into the card so the name reads on any building. */}
-            <View style={styles.photoFade}>
-              <Fade color={colors.surface} />
-            </View>
-            <View style={styles.head}>
-              <Text style={styles.branchName} numberOfLines={1}>
-                {branch.name}
-              </Text>
-              <Text style={styles.branchAddr} numberOfLines={2}>
-                {branch.address}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.grid}>
-            {pairs(showtimes).map((row) => (
-              <View key={row[0].id} style={styles.gridRow}>
-                {row.map((s) => (
-                  <Slot key={s.id} slot={s} durationMin={durationMin} onPress={() => onPick(s)} />
-                ))}
-                {row.length === 1 ? <View style={styles.slotSpace} /> : null}
+      {loading ? (
+        <Skeleton height={PHOTO + 160} radius={radius.panel} />
+      ) : error ? (
+        <ErrorState error={error} onRetry={onRetry} />
+      ) : shown.length === 0 ? (
+        <EmptyState title={t('showtimes.empty')} hint={t('showtimes.emptyHint')} />
+      ) : (
+        shown.map(({ branch, showtimes }) => (
+          <View key={branch.id} style={styles.card}>
+            <View style={styles.photo}>
+              <BranchPhoto
+                branch={branch}
+                style={StyleSheet.absoluteFill}
+                iconSize={28}
+                iconInset={56}
+              />
+              {/* The photo's foot melts into the card so the name reads on any building. */}
+              <View style={styles.photoFade}>
+                <Fade color={colors.surface} />
               </View>
-            ))}
+              <View style={styles.head}>
+                <Text style={styles.branchName} numberOfLines={1}>
+                  {branch.name}
+                </Text>
+                <Text style={styles.branchAddr} numberOfLines={2}>
+                  {branch.address}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.grid}>
+              {pairs(showtimes).map((row) => (
+                <View key={row[0].id} style={styles.gridRow}>
+                  {row.map((s) => (
+                    <Slot key={s.id} slot={s} durationMin={durationMin} onPress={() => onPick(s)} />
+                  ))}
+                  {row.length === 1 ? <View style={styles.slotSpace} /> : null}
+                </View>
+              ))}
+            </View>
           </View>
-        </View>
-      ))}
+        ))
+      )}
     </View>
   );
 }
@@ -127,10 +127,21 @@ function pairs<T>(items: T[]): [T, ...T[]][] {
   return out;
 }
 
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+function Chip({
+  label,
+  on,
+  quiet = false,
+  onPress,
+}: {
+  label: string;
+  on: boolean;
+  /** Nothing on here this day: dimmed, still pickable. */
+  quiet?: boolean;
+  onPress: () => void;
+}) {
   return (
     <Pressable
-      style={[styles.chip, on && styles.chipOn]}
+      style={[styles.chip, on && styles.chipOn, quiet && !on && styles.dim]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
