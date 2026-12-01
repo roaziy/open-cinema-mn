@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AdminHallSchema,
   AdminMovieBody,
   avoidOrange,
   formatMnt,
@@ -148,6 +149,20 @@ describe('contracts', () => {
         risePerRowM: 0.15,
       }).success,
     ).toBe(true);
+  });
+
+  it('reads a hall from an API that predates hall photos', () => {
+    const hall = {
+      id: 'h',
+      branchId: 'b',
+      name: 'IMAX',
+      screen_width_m: 22,
+      screen_height_m: 12,
+      screen_x_m: 0,
+      seatCount: 448,
+      locked: false,
+    };
+    expect(AdminHallSchema.parse(hall).imageUrl).toBeNull();
   });
 });
 

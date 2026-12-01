@@ -91,7 +91,8 @@ export const AdminHallSchema = z.object({
   screen_width_m: z.number(),
   screen_height_m: z.number(),
   screen_x_m: z.number(),
-  imageUrl: z.string().nullable(),
+  /** Defaults so an admin talking to an API from before hall photos still lists the halls. */
+  imageUrl: z.string().nullable().default(null),
   seatCount: z.number().int(),
   /** True once any ticket was ever issued for one of the hall's seats: it cannot be regenerated. */
   locked: z.boolean(),
