@@ -1,7 +1,7 @@
 import { WebView } from '@expo/dom-webview';
 import { useIsFocused } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, StyleSheet } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -62,6 +62,22 @@ export function TrailerBanner({
   const [over, setOver] = useState(false);
   const shown = useSharedValue(0);
   const fade = useAnimatedStyle(() => ({ opacity: shown.get() }));
+  // iOS stops the page's video in the background and it stays frozen on return. So: back to the
+  // still at once, and on return a fresh player (`round`), which crosses over again once it plays.
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    let away = false;
+    const sub = AppState.addEventListener('change', (now) => {
+      if (now === 'background') {
+        away = true;
+        shown.set(0);
+      } else if (now === 'active' && away) {
+        away = false;
+        setRound((r) => r + 1);
+      }
+    });
+    return () => sub.remove();
+  }, [shown]);
   const id = url ? youtubeId(url) : null;
   if (!id || still || !focused || over) return null;
 
@@ -71,6 +87,7 @@ export function TrailerBanner({
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.clip, fade]} pointerEvents="none">
       <WebView
+        key={round}
         source={{ uri: `${API_BASE}/trailer/${id}` }}
         injectedJavaScriptBeforeContentLoaded={IN_PLAYER}
         containerStyle={{
