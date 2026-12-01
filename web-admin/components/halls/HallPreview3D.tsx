@@ -1,6 +1,6 @@
 'use client';
 
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import {
@@ -45,6 +45,8 @@ type Props = {
   /** Whose eyes the seat mode looks through. */
   eyeSeat: PreviewSeat | null;
   mode: PreviewMode;
+  /** Plain scroll zooms (the view fills the window); inline it needs Ctrl/⌘ or a pinch. */
+  freeWheel: boolean;
   ariaLabel: string;
 };
 
@@ -70,7 +72,8 @@ const FABRIC: Record<SeatKind, string> = {
 };
 
 const OVERVIEW_FOV = 35;
-const PITCH_MIN = 0.25;
+/** Never lower than this: from low behind or beside, the stepped floor's riser block hides the seats. */
+const PITCH_MIN = 0.6;
 const PITCH_MAX = 1.45;
 const LOOK_YAW = 0.6;
 const LOOK_PITCH = 0.3;
@@ -95,6 +98,7 @@ function Scene({
   selectedKey,
   eyeSeat,
   mode,
+  freeWheel,
 }: Omit<Props, 'ariaLabel'>) {
   const invalidate = useThree((s) => s.invalidate);
   const hall = useMemo(
@@ -302,7 +306,15 @@ function Scene({
       />
       <instancedMesh ref={pickRef} args={[parts.whole, pickMat, 1]} frustumCulled={false} />
 
-      <Rig roomRef={roomRef} mode={mode} eyeSeat={eyeSeat} hall={hall} half={half} depth={depth} />
+      <Rig
+        roomRef={roomRef}
+        mode={mode}
+        freeWheel={freeWheel}
+        eyeSeat={eyeSeat}
+        hall={hall}
+        half={half}
+        depth={depth}
+      />
     </>
   );
 }
@@ -311,6 +323,7 @@ function Scene({
 function Rig({
   roomRef,
   mode,
+  freeWheel,
   eyeSeat,
   hall,
   half,
@@ -318,6 +331,7 @@ function Rig({
 }: {
   roomRef: RefObject<RoomControl | null>;
   mode: PreviewMode;
+  freeWheel: boolean;
   eyeSeat: PreviewSeat | null;
   hall: { screen_width_m: number; screen_height_m: number; screen_x_m: number };
   half: number;
@@ -329,13 +343,13 @@ function Rig({
   const invalidate = useThree((s) => s.invalidate);
 
   const extent = Math.max(depth, half * 2) * 1.15;
-  const homeDist = (extent * 1.2) / (2 * Math.tan((OVERVIEW_FOV * Math.PI) / 360));
+  const homeDist = (extent * 0.95) / (2 * Math.tan((OVERVIEW_FOV * Math.PI) / 360));
   const distMin = 4;
   const distMax = homeDist * 1.6;
-  const orbit = useRef({ yaw: 0.35, pitch: 0.95, dist: homeDist, touched: false });
+  const orbit = useRef({ yaw: 0.35, pitch: 1.1, dist: homeDist, touched: false });
   const look = useRef({ yaw: 0, pitch: 0 });
-  const live = useRef({ mode, distMin, distMax });
-  live.current = { mode, distMin, distMax };
+  const live = useRef({ mode, freeWheel, distMin, distMax });
+  live.current = { mode, freeWheel, distMin, distMax };
 
   const apply = useCallback(() => {
     if (mode === 'overview') {
@@ -429,7 +443,9 @@ function Rig({
       if (pointers.size === 0) el.style.cursor = 'grab';
     };
     const wheel = (e: WheelEvent) => {
+      // Inline, a plain wheel scrolls the page past the canvas instead of zooming it.
       if (live.current.mode !== 'overview') return;
+      if (!live.current.freeWheel && !e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const o = orbit.current;
       o.touched = true;
@@ -449,6 +465,23 @@ function Rig({
       el.removeEventListener('wheel', wheel);
     };
   }, [gl, apply]);
+
+  // A dollhouse from outside: the room's two-sided surfaces (walls, curtains) draw only their
+  // inner face in the overview, so the walls nearest the camera drop away instead of boxing the
+  // hall in black. From a seat they are two-sided again, as in the app. Checked every frame (the
+  // room rebuilds its materials when the kit changes); only changed materials recompile.
+  useFrame(({ scene }) => {
+    const side = mode === 'overview' ? THREE.FrontSide : THREE.DoubleSide;
+    scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      if (!m || Array.isArray(m)) return;
+      m.userData.twoSided ??= m.side === THREE.DoubleSide;
+      if (m.userData.twoSided && m.side !== side) {
+        m.side = side;
+        m.needsUpdate = true;
+      }
+    });
+  });
 
   return null;
 }

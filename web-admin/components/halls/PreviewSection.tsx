@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { IconCompress, IconExpand } from '@/components/icons';
 import { HallPreview, type PreviewMode, type PreviewSeat } from './HallPreview3DLazy';
 
 const MODES: { key: PreviewMode; label: string }[] = [
@@ -27,10 +28,31 @@ export function PreviewSection({
   eyeSeat: PreviewSeat | null;
 }) {
   const [mode, setMode] = useState<PreviewMode>('overview');
+  // Expanded, the section covers the window (a plain overlay: element fullscreen is missing on
+  // iPhone). Esc shrinks it back; the page underneath does not scroll meanwhile.
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    if (!big) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setBig(false);
+    const root = document.documentElement;
+    root.style.overflow = 'hidden';
+    window.addEventListener('keydown', esc);
+    return () => {
+      root.style.overflow = '';
+      window.removeEventListener('keydown', esc);
+    };
+  }, [big]);
+  const Toggle = big ? IconCompress : IconExpand;
   return (
-    <section className="highlight rounded-panel border border-hairline bg-raised p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[15px] font-semibold text-ink">3D харагдац</h2>
+    <section
+      className={
+        big
+          ? 'fixed inset-0 z-50 flex flex-col bg-raised p-4 sm:p-6'
+          : 'highlight rounded-panel border border-hairline bg-raised p-4'
+      }
+    >
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h2 className="mr-auto text-[15px] font-semibold text-ink">3D харагдац</h2>
         <fieldset
           aria-label="3D харагдацын горим"
           className="relative grid grid-cols-2 rounded-card bg-fill p-0.5"
@@ -49,8 +71,19 @@ export function PreviewSection({
             </button>
           ))}
         </fieldset>
+        <button
+          type="button"
+          onClick={() => setBig((b) => !b)}
+          aria-label={big ? 'Жижигрүүлэх' : 'Томруулах'}
+          title={big ? 'Жижигрүүлэх (Esc)' : 'Томруулах'}
+          className="focus-ring grid size-8 place-items-center rounded-card text-body transition-colors hover:bg-fill hover:text-ink"
+        >
+          <Toggle size={16} />
+        </button>
       </div>
-      <div className="aspect-video overflow-hidden rounded-card border border-hairline bg-canvas">
+      <div
+        className={`overflow-hidden rounded-card border border-hairline bg-canvas ${big ? 'min-h-0 flex-1' : 'aspect-video'}`}
+      >
         <HallPreview
           seats={seats}
           screenW={screenW}
@@ -60,12 +93,15 @@ export function PreviewSection({
           selectedKey={selectedKey}
           eyeSeat={eyeSeat}
           mode={mode}
+          freeWheel={big}
           ariaLabel="Заалны 3D харагдац"
         />
       </div>
       <p className="mt-2 text-xs text-muted">
         {mode === 'overview'
-          ? 'Чирж эргүүлнэ, гүйлгэж ойртуулна.'
+          ? big
+            ? 'Чирж эргүүлнэ, гүйлгэж ойртуулна.'
+            : 'Чирж эргүүлнэ, Ctrl/⌘ дарж гүйлгэвэл ойртуулна.'
           : 'Суудал дээр дарж тэр суудлаас харна.'}
       </p>
     </section>

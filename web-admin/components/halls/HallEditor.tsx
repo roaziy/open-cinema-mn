@@ -111,7 +111,8 @@ export function HallEditor({
 
   return (
     <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
-      <div className="space-y-4">
+      {/* The settings stay in reach while the plan and views scroll; a tall column scrolls itself. */}
+      <div className="space-y-4 [scrollbar-width:thin] xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:overscroll-contain">
         {!hall && (
           <TemplatePicker
             onPick={edited((t: HallTemplate) => {
