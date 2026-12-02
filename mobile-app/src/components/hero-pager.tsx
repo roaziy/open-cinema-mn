@@ -4,6 +4,7 @@ import {
   FlatList,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Pressable as RNPressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -144,69 +145,68 @@ function Page({
   const artH = heroArtHeight(width);
   const blurb = blurbOf(movie);
   return (
+    // The whole page is one Link (its button keeps its own press), so the art itself is the zoom's
+    // source: UIKit lifts it and hides it while it flies into the movie page (iOS 18+). A stand-in
+    // left the real art showing behind the zoom, the picture twice when swiping back.
     <View style={{ width, height: heroHeight(width) }}>
-      {/* Clip each page's art to its own width (the stretch on pull-down also widens it, which
+      <Link href={`/movie/${movie.id}`} asChild>
+        <Link.Trigger>
+          <RNPressable
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel={movie.title}
+          >
+            {/* Clip each page's art to its own width (the stretch on pull-down also widens it, which
           would spill over the next page) while leaving room above for that stretch. */}
-      <View style={[styles.artClip, { height: STRETCH_ROOM + artH }]} pointerEvents="none">
-        <View style={[styles.artBox, { height: artH }]}>
-          <KeyArt
-            uri={movie.backdropUrl ?? movie.posterUrl}
-            pageColor={colors.canvas}
-            height={artH}
-            topInset={insets.top}
-            scrollY={scrollY}
-            fade={0.42}
-            solid={0.1}
-            scrim={0.85}
-            scrimDepth={170}
-          />
-          {/* Darkens the foot of bright posters so a white logo and the blurb stay readable. */}
-          <View style={[styles.footShade, { height: Math.round(artH * 0.62) }]}>
-            <Fade color={colors.canvas} strength={0.8} />
-          </View>
-        </View>
-      </View>
-      {/* A Link, so the art zooms into the movie page (iOS 18+), as a poster does. The zoom's
-          source is an empty stand-in the art's size: UIKit only needs where it flies from. */}
-      <View style={[styles.artTap, { height: artH }]}>
-        <Link href={`/movie/${movie.id}`} asChild>
-          <Link.Trigger>
-            <Pressable
-              style={StyleSheet.absoluteFill}
-              accessibilityRole="button"
-              accessibilityLabel={movie.title}
-            >
+            <View style={[styles.artClip, { height: STRETCH_ROOM + artH }]} pointerEvents="none">
+              <View style={{ height: STRETCH_ROOM }} />
               <Link.AppleZoom>
-                <View style={StyleSheet.absoluteFill} pointerEvents="none" />
+                <View style={{ height: artH }}>
+                  <KeyArt
+                    uri={movie.backdropUrl ?? movie.posterUrl}
+                    pageColor={colors.canvas}
+                    height={artH}
+                    topInset={insets.top}
+                    scrollY={scrollY}
+                    fade={0.42}
+                    solid={0.1}
+                    scrim={0.85}
+                    scrimDepth={170}
+                  />
+                  {/* Darkens the foot of bright posters so a white logo and the blurb stay readable. */}
+                  <View style={[styles.footShade, { height: Math.round(artH * 0.62) }]}>
+                    <Fade color={colors.canvas} strength={0.8} />
+                  </View>
+                </View>
               </Link.AppleZoom>
-            </Pressable>
-          </Link.Trigger>
-        </Link>
-      </View>
-      <View style={styles.foot} pointerEvents="box-none">
-        <View style={styles.headline} pointerEvents="none">
-          <MovieTitle
-            movie={movie}
-            width={Math.min(width - space.xxxl * 2, 280)}
-            height={88}
-            titleStyle={styles.title}
-          />
-          <MovieMeta movie={movie} />
-          {blurb ? (
-            <Text style={styles.blurb} numberOfLines={3}>
-              {blurb}
-            </Text>
-          ) : null}
-        </View>
-        <Pressable
-          style={styles.cta}
-          onPress={book}
-          accessibilityRole="button"
-          accessibilityLabel={`${movie.title} — ${t('home.book').toLowerCase()}`}
-        >
-          <Text style={styles.ctaText}>{t('home.book')}</Text>
-        </Pressable>
-      </View>
+            </View>
+            <View style={styles.foot} pointerEvents="box-none">
+              <View style={styles.headline} pointerEvents="none">
+                <MovieTitle
+                  movie={movie}
+                  width={Math.min(width - space.xxxl * 2, 280)}
+                  height={88}
+                  titleStyle={styles.title}
+                />
+                <MovieMeta movie={movie} />
+                {blurb ? (
+                  <Text style={styles.blurb} numberOfLines={3}>
+                    {blurb}
+                  </Text>
+                ) : null}
+              </View>
+              <Pressable
+                style={styles.cta}
+                onPress={book}
+                accessibilityRole="button"
+                accessibilityLabel={`${movie.title} — ${t('home.book').toLowerCase()}`}
+              >
+                <Text style={styles.ctaText}>{t('home.book')}</Text>
+              </Pressable>
+            </View>
+          </RNPressable>
+        </Link.Trigger>
+      </Link>
     </View>
   );
 }
@@ -219,8 +219,6 @@ const styles = StyleSheet.create({
     top: -STRETCH_ROOM,
     overflow: 'hidden',
   },
-  artBox: { position: 'absolute', left: 0, right: 0, top: STRETCH_ROOM },
-  artTap: { position: 'absolute', top: 0, left: 0, right: 0 },
   footShade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   // Logo, facts, blurb and the button, centred over the poster's foot; the dots sit under them.
   foot: {
