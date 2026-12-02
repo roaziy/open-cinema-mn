@@ -54,7 +54,7 @@ async function hallWithSeats(n: number) {
       })),
     )
     .returning();
-  return { hallId: one(h).id, seatIds: seatRows.map((s) => s.id) };
+  return { branchId: one(b).id, hallId: one(h).id, seatIds: seatRows.map((s) => s.id) };
 }
 
 async function show(movieId: string, hallId: string, startsAt: string, over = {}) {
@@ -150,6 +150,32 @@ describe('movie lists', () => {
     const list = MovieDetailSchema.array().parse(res.body);
     expect(list.map((m) => m.title)).toEqual(['Hot', 'Warm', 'Fresh']);
     expect(list[0]?.trailerUrl).toBe('https://youtu.be/Hotxxxx');
+  });
+
+  it("lists a cinema's films with a scheduled show still ahead, showing first", async () => {
+    const here = await hallWithSeats(1);
+    const there = await hallWithSeats(1);
+    const older = await film('Older', 'now', '2026-10-01');
+    const newer = await film('Newer', 'now', '2026-11-01');
+    const pre = await film('Pre', 'soon', '2026-12-01');
+    const elsewhere = await film('Elsewhere', 'now', '2026-11-02');
+    const past = await film('Past', 'now', '2026-11-03');
+    const cancelled = await film('Cancelled', 'now', '2026-11-04');
+    const gone = await film('Gone', 'archived', '2026-11-05');
+    await show(older.id, here.hallId, '2026-11-09T11:00:00Z');
+    await show(newer.id, here.hallId, '2026-11-08T11:00:00Z');
+    await show(pre.id, here.hallId, '2026-12-01T11:00:00Z');
+    await show(elsewhere.id, there.hallId, '2026-11-09T11:00:00Z');
+    await show(past.id, here.hallId, '2026-11-08T02:00:00Z'); // already started
+    await show(cancelled.id, here.hallId, '2026-11-09T12:00:00Z', { status: 'cancelled' });
+    await show(gone.id, here.hallId, '2026-11-09T13:00:00Z');
+    const { branchId } = here;
+
+    const app = makeTestApp({ clock });
+    const res = await request(app).get(`/v1/branches/${branchId}/movies`).expect(200);
+    expect(res.body.map((m: { title: string }) => m.title)).toEqual(['Newer', 'Older', 'Pre']);
+    await request(app).get('/v1/branches/not-a-uuid/movies').expect(404);
+    await request(app).get('/v1/branches/00000000-0000-4000-8000-000000000000/movies').expect(404);
   });
 
   it('trends nothing when there are no films', async () => {

@@ -42,6 +42,37 @@ export function createCatalogRouter(deps: AppDeps, limiters: Limiters): Router {
     res.json(rows.map(toBranch));
   });
 
+  // The films a cinema has a scheduled show of still ahead: showing first, then not yet open,
+  // each in release order (newest showing first, soonest opening first).
+  r.get('/branches/:id/movies', async (req, res) => {
+    const id = String(req.params.id);
+    if (!UUID.safeParse(id).success) throw notFound();
+    const [b] = await db.select({ id: branches.id }).from(branches).where(eq(branches.id, id));
+    if (!b) throw notFound();
+    const shown = db
+      .select({ one: sql`1` })
+      .from(showtimes)
+      .innerJoin(halls, eq(halls.id, showtimes.hallId))
+      .where(
+        and(
+          eq(showtimes.movieId, movies.id),
+          eq(halls.branchId, id),
+          eq(showtimes.status, 'scheduled'),
+          gt(showtimes.startsAt, clock()),
+        ),
+      );
+    const rows = await db
+      .select()
+      .from(movies)
+      .where(and(inArray(movies.status, ['now', 'soon']), exists(shown)))
+      .orderBy(
+        desc(sql`${movies.status} = 'now'`),
+        sql`case when ${movies.status} = 'now' then ${movies.releaseDate} end desc nulls last`,
+        asc(movies.releaseDate),
+      );
+    res.json(rows.map(toSummary));
+  });
+
   r.get('/movies', validate(MovieListQuery, 'query'), async (_req, res) => {
     const { status } = res.locals.query as z.infer<typeof MovieListQuery>;
     const bookable = exists(
