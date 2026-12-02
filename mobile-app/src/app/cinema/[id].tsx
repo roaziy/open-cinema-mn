@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { Map as MapIcon, MapPin, Navigation } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
@@ -23,6 +24,7 @@ import { EmptyState, ErrorState } from '@/components/state-views';
 import { useI18n } from '@/i18n';
 import { useBranchDay, useBranches, useBranchShowDays } from '@/lib/catalog';
 import { nextUbDays } from '@/lib/format';
+import { mediaUrl } from '@/lib/http';
 import type { Branch, MovieShowtimes } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { fonts, type } from '@/theme/type';
@@ -189,6 +191,20 @@ function FilmDay({ day, branchId }: { day: MovieShowtimes; branchId: string }) {
       <Link href={`/movie/${m.id}?branch=${branchId}`} asChild>
         <Link.Trigger>
           <Pressable style={styles.filmTop} accessibilityRole="button" accessibilityLabel={m.title}>
+            {/* The film's own art, blurred and dimmed behind its head, melting into the card. */}
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              <Image
+                source={mediaUrl(m.backdropUrl ?? m.posterUrl)}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                blurRadius={60}
+                transition={200}
+              />
+              <View style={styles.filmDim} />
+              <View style={styles.filmFade}>
+                <Fade color={colors.surface} />
+              </View>
+            </View>
             <Link.AppleZoom>
               <View>
                 <Poster uri={m.posterUrl} width={76} radius={10} />
@@ -271,6 +287,8 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
+  filmDim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.5)' },
+  filmFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%' },
   filmTop: { flexDirection: 'row', gap: space.md, padding: space.md },
   filmText: { flex: 1, gap: space.sm, paddingTop: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
