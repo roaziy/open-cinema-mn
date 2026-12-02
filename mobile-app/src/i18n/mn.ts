@@ -312,6 +312,7 @@ export const mn = {
   'contact.email': 'Имэйл',
   'contact.facebook': 'Facebook',
   'contact.instagram': 'Instagram',
+  'contact.branches': 'Кино театрууд',
   'contact.empty': 'Холбоо барих мэдээлэл удахгүй нэмэгдэнэ.',
   'emailRequired.title': 'Имэйлээ баталгаажуулна уу',
   'emailRequired.body':

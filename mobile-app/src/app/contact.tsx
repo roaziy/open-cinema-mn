@@ -1,8 +1,10 @@
-import { Camera, Globe, Mail, Phone } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Camera, Globe, Mail, MapPin, Phone } from 'lucide-react-native';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SettingsRow, SettingsSection } from '@/components/settings-list';
 import { EmptyState } from '@/components/state-views';
 import { useI18n } from '@/i18n';
+import { useBranches } from '@/lib/catalog';
 import { contactItems } from '@/lib/contact';
 import { showToast } from '@/lib/toast';
 import { colors, space } from '@/theme/tokens';
@@ -21,6 +23,8 @@ const items = contactItems({
 
 export default function ContactScreen() {
   const { t } = useI18n();
+  // The cinemas are always there to reach, whatever contact lines this build was given.
+  const branches = useBranches().data ?? [];
   const open = (url: string) => {
     Linking.openURL(url).catch(() => showToast(t('error.generic'), 'error'));
   };
@@ -30,11 +34,12 @@ export default function ContactScreen() {
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
     >
-      {items.length === 0 ? (
+      {items.length === 0 && branches.length === 0 ? (
         <View>
           <EmptyState title={t('contact.empty')} />
         </View>
-      ) : (
+      ) : null}
+      {items.length > 0 ? (
         <SettingsSection>
           {items.map((i) => (
             <SettingsRow
@@ -46,12 +51,25 @@ export default function ContactScreen() {
             />
           ))}
         </SettingsSection>
-      )}
+      ) : null}
+      {branches.length > 0 ? (
+        <SettingsSection title={t('contact.branches')}>
+          {branches.map((b) => (
+            <SettingsRow
+              key={b.id}
+              icon={MapPin}
+              label={b.name}
+              detail={b.address}
+              onPress={() => router.push(`/cinema/${b.id}`)}
+            />
+          ))}
+        </SettingsSection>
+      ) : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg, paddingBottom: space.xxxl },
+  content: { padding: space.lg, paddingBottom: space.xxxl, gap: space.xl },
 });

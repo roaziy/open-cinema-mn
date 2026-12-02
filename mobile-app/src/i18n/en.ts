@@ -313,6 +313,7 @@ export const en: Record<TKey, string> = {
   'contact.email': 'Email',
   'contact.facebook': 'Facebook',
   'contact.instagram': 'Instagram',
+  'contact.branches': 'Cinemas',
   'contact.empty': 'Contact details will be added soon.',
   'emailRequired.title': 'Verify your email',
   'emailRequired.body':

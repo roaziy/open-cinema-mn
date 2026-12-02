@@ -30,19 +30,32 @@ type RowProps = {
   icon: LucideIcon;
   label: string;
   value?: string;
+  /** A second, muted line under the label (an address); the row grows to fit it. */
+  detail?: string;
   onPress?: () => void;
   /** Hide the trailing chevron (a row that acts in place). */
   noChevron?: boolean;
 };
 
-/** Icon, label, optional muted value, chevron. 54 pt tall. */
-export function SettingsRow({ icon: Icon, label, value, onPress, noChevron }: RowProps) {
+/** Icon, label, optional muted value, chevron. 54 pt tall (taller with a detail line). */
+export function SettingsRow({ icon: Icon, label, value, detail, onPress, noChevron }: RowProps) {
   const body = (
     <>
       <Icon size={20} color={colors.muted} strokeWidth={ICON_STROKE} />
-      <Text style={styles.label} numberOfLines={1}>
-        {label}
-      </Text>
+      {detail ? (
+        <View style={styles.text}>
+          <Text style={styles.labelText} numberOfLines={1}>
+            {label}
+          </Text>
+          <Text style={styles.detail} numberOfLines={2}>
+            {detail}
+          </Text>
+        </View>
+      ) : (
+        <Text style={styles.label} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
       {value ? (
         <Text style={styles.value} numberOfLines={1}>
           {value}
@@ -53,9 +66,10 @@ export function SettingsRow({ icon: Icon, label, value, onPress, noChevron }: Ro
       ) : null}
     </>
   );
-  if (!onPress) return <View style={styles.row}>{body}</View>;
+  const row = detail ? [styles.row, styles.tall] : styles.row;
+  if (!onPress) return <View style={row}>{body}</View>;
   return (
-    <Pressable style={styles.row} onPress={onPress} accessibilityRole="button">
+    <Pressable style={row} onPress={onPress} accessibilityRole="button">
       {body}
     </Pressable>
   );
@@ -77,6 +91,10 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.lg,
   },
+  tall: { height: 'auto', minHeight: 54, paddingVertical: space.md },
   label: { ...type.body, color: colors.ink, flex: 1 },
+  text: { flex: 1, gap: 2 },
+  labelText: { ...type.body, color: colors.ink },
+  detail: { ...type.caption, color: colors.muted },
   value: { ...type.body, color: colors.muted, maxWidth: '50%', textAlign: 'right' },
 });
