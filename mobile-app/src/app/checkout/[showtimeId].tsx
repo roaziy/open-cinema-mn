@@ -469,7 +469,22 @@ export default function CheckoutScreen() {
             ) : null}
             <View style={styles.rule} />
             {isGuest ? (
-              <Text style={styles.rowHint}>{t('checkout.pointsGuest')}</Text>
+              // Same row as a member's; the switch stays off and says why in a toast.
+              <View style={styles.pointsRow}>
+                <View style={styles.rowText}>
+                  <Text style={styles.rowTitle}>{t('checkout.points')}</Text>
+                  <Text style={styles.rowHint}>{t('checkout.pointsRule')}</Text>
+                </View>
+                <Switch
+                  value={false}
+                  onValueChange={() => {
+                    haptic.error();
+                    showToast(t('checkout.pointsGuest'));
+                  }}
+                  trackColor={{ false: colors.track, true: colors.action }}
+                  accessibilityLabel={t('checkout.points')}
+                />
+              </View>
             ) : q?.points ? (
               <View style={styles.pointsRow}>
                 <View style={styles.rowText}>
