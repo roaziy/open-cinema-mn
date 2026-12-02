@@ -1,4 +1,4 @@
-import { Clock, Eye } from 'lucide-react-native';
+import { Clock, Eye, X } from 'lucide-react-native';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { useTween } from '@/lib/use-tween';
 import { formatMnt, type SeatState, seatPrice } from '@/shared';
 import { colors, hues, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
+import { Button } from './button';
 import { Pressable } from './pressable';
 
 type Props = {
@@ -81,7 +82,7 @@ export function SeatFooter({
                     >
                       {s.kind === 'premium' ? <View style={styles.premiumDot} /> : null}
                       <Text style={styles.chipText}>{seatLabel(s)}</Text>
-                      <Text style={styles.chipX}>×</Text>
+                      <X size={14} color={colors.muted} strokeWidth={2.25} />
                     </Pressable>
                   </Animated.View>
                 ))}
@@ -117,23 +118,20 @@ export function SeatFooter({
         )}
       </View>
       <View style={styles.actions}>
-        <Pressable
-          style={[styles.secondary, empty && styles.disabled]}
+        <Button
+          variant="secondary"
+          icon={Eye}
+          label={t('seats.fromSeat')}
           disabled={empty}
           onPress={onViewFromSeat}
-          accessibilityRole="button"
-        >
-          <Eye size={18} strokeWidth={1.75} color={colors.ink} />
-          <Text style={styles.secondaryText}>{t('seats.fromSeat')}</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.primary, (empty || lapsed) && styles.disabled]}
+          style={styles.action}
+        />
+        <Button
+          label={t('seats.continue')}
           disabled={empty || lapsed}
           onPress={onContinue}
-          accessibilityRole="button"
-        >
-          <Text style={styles.primaryText}>{t('seats.continue')}</Text>
-        </Pressable>
+          style={styles.action}
+        />
       </View>
     </View>
   );
@@ -142,7 +140,7 @@ export function SeatFooter({
 const styles = StyleSheet.create({
   sheet: {
     borderCurve: 'continuous',
-    backgroundColor: colors.raised,
+    backgroundColor: colors.surface,
     borderTopLeftRadius: radius.panel,
     borderTopRightRadius: radius.panel,
     borderBottomWidth: 0,
@@ -168,7 +166,6 @@ const styles = StyleSheet.create({
   },
   premiumDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: hues.indigo },
   chipText: { ...type.bodyMedium, color: colors.ink, fontVariant: ['tabular-nums'] },
-  chipX: { ...type.bodyMedium, color: colors.muted },
   totalRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -191,26 +188,5 @@ const styles = StyleSheet.create({
   timerText: { ...type.footnote, color: colors.body, fontVariant: ['tabular-nums'] },
   total: { ...type.title, color: colors.ink, fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg },
-  secondary: {
-    borderCurve: 'continuous',
-    flex: 1,
-    height: 50,
-    flexDirection: 'row',
-    gap: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.card,
-    backgroundColor: colors.fill,
-  },
-  secondaryText: { ...type.bodyMedium, color: colors.ink },
-  primary: {
-    flex: 1,
-    height: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.card,
-    backgroundColor: colors.action,
-  },
-  primaryText: { ...type.headline, color: colors.onAction },
-  disabled: { opacity: 0.4 },
+  action: { flex: 1 },
 });

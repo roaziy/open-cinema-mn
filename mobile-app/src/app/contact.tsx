@@ -1,18 +1,25 @@
 import { router } from 'expo-router';
-import { Camera, Globe, Mail, MapPin, Phone } from 'lucide-react-native';
+import { Mail, MapPin, Phone } from 'lucide-react-native';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SettingsRow, SettingsSection } from '@/components/settings-list';
+import { FacebookMark, InstagramMark } from '@/components/social-mark';
 import { EmptyState } from '@/components/state-views';
 import { useI18n } from '@/i18n';
 import { useBranches } from '@/lib/catalog';
 import { contactItems } from '@/lib/contact';
+import { prettyPhone } from '@/lib/format';
 import { showToast } from '@/lib/toast';
 import { colors, space } from '@/theme/tokens';
 
 export { ScreenError as ErrorBoundary } from '@/components/state-views';
 
 // Expo inlines each EXPO_PUBLIC_ variable only when it is read by its full name.
-const icons = { phone: Phone, email: Mail, facebook: Globe, instagram: Camera } as const;
+const icons = {
+  phone: Phone,
+  email: Mail,
+  facebook: FacebookMark,
+  instagram: InstagramMark,
+} as const;
 
 const items = contactItems({
   EXPO_PUBLIC_CONTACT_PHONE: process.env.EXPO_PUBLIC_CONTACT_PHONE,
@@ -46,7 +53,7 @@ export default function ContactScreen() {
               key={i.key}
               icon={icons[i.key]}
               label={t(i.label)}
-              value={i.value}
+              value={i.key === 'phone' ? prettyPhone(i.value) : i.value}
               onPress={() => open(i.url)}
             />
           ))}

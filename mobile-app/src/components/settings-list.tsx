@@ -1,5 +1,5 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
-import { Children, type ReactNode } from 'react';
+import { Children, type ComponentType, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, hairlineWidth, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
@@ -26,8 +26,10 @@ export function SettingsSection({ title, children }: { title?: string; children:
   );
 }
 
+type RowIcon = LucideIcon | ComponentType<{ size?: number; color?: string }>;
+
 type RowProps = {
-  icon: LucideIcon;
+  icon: RowIcon;
   label: string;
   value?: string;
   /** A second, muted line under the label (an address); the row grows to fit it. */
@@ -37,6 +39,10 @@ type RowProps = {
   onPress?: () => void;
   /** Hide the trailing chevron (a row that acts in place). */
   noChevron?: boolean;
+  /** `danger` colors the label and icon red and drops the chevron. */
+  tone?: 'default' | 'danger';
+  /** `center` centres the label and hides the icon (iOS Settings "Sign Out"). */
+  align?: 'start' | 'center';
 };
 
 /** Icon, label, optional muted value, chevron. 54 pt tall (taller with a detail line). */
@@ -48,10 +54,16 @@ export function SettingsRow({
   trailing,
   onPress,
   noChevron,
+  tone = 'default',
+  align = 'start',
 }: RowProps) {
+  const danger = tone === 'danger';
+  const center = align === 'center';
   const body = (
     <>
-      <Icon size={20} color={colors.muted} strokeWidth={ICON_STROKE} />
+      {center ? null : (
+        <Icon size={20} color={danger ? colors.danger : colors.muted} strokeWidth={ICON_STROKE} />
+      )}
       {detail ? (
         <View style={styles.text}>
           <Text style={styles.labelText} numberOfLines={1}>
@@ -62,7 +74,14 @@ export function SettingsRow({
           </Text>
         </View>
       ) : (
-        <Text style={styles.label} numberOfLines={1}>
+        <Text
+          style={[
+            styles.label,
+            danger && { color: colors.danger },
+            center && { textAlign: 'center' },
+          ]}
+          numberOfLines={1}
+        >
           {label}
         </Text>
       )}
@@ -72,7 +91,7 @@ export function SettingsRow({
         </Text>
       ) : null}
       {trailing}
-      {onPress && !noChevron ? (
+      {onPress && !noChevron && !danger ? (
         <ChevronRight size={18} color={colors.muted} strokeWidth={ICON_STROKE} />
       ) : null}
     </>
@@ -89,7 +108,12 @@ export function SettingsRow({
 const styles = StyleSheet.create({
   section: { gap: space.sm },
   title: { ...type.footnote, color: colors.muted, marginLeft: space.xs },
-  surface: { backgroundColor: colors.raised, borderRadius: radius.card, overflow: 'hidden' },
+  surface: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   divider: {
     height: hairlineWidth,
     backgroundColor: colors.hairline,

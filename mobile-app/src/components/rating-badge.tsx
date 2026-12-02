@@ -1,12 +1,10 @@
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useI18n } from '@/i18n';
 import type { AgeRating } from '@/shared';
 import { colors } from '@/theme/tokens';
+import { fonts } from '@/theme/type';
 
-/**
- * An MPA rating the way posters print it: the letters in a heavy serif inside a rounded, outlined
- * box. Drawn in type, no rating-board artwork.
- */
+/** An MPA rating in an outlined chip, set in the app's own face. */
 export function RatingBadge({ rating }: { rating: AgeRating }) {
   const { t } = useI18n();
   return (
@@ -27,19 +25,16 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     borderCurve: 'continuous',
     borderWidth: 1.25,
-    borderColor: 'rgba(255,255,255,0.3)',
-    backgroundColor: 'rgba(0,0,0,0.24)',
+    borderColor: colors.chipBorder,
+    backgroundColor: colors.scrim,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // The system serif (New York on iOS) has real heavy weights, so fontWeight is safe here, unlike
-  // the app's own fonts.
   text: {
-    fontFamily: Platform.select({ ios: 'ui-serif', default: 'serif' }),
-    fontWeight: Platform.select({ ios: '900', default: '700' }),
-    fontSize: 11.5,
-    lineHeight: 14,
-    letterSpacing: 0.2,
+    fontFamily: fonts.semibold,
+    fontSize: 11,
+    lineHeight: 13,
+    letterSpacing: 0.4,
     color: colors.ink,
     includeFontPadding: false,
   },

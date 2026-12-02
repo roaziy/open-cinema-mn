@@ -70,6 +70,6 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: space.lg, gap: space.md, flexDirection: 'row' },
   card: { width: CARD_WIDTH },
   cardInner: { width: CARD_WIDTH, gap: space.xs },
-  name: { ...type.bodyMedium, color: colors.ink, marginTop: space.sm },
+  name: { ...type.bodyMedium, color: colors.ink, marginTop: space.sm, minHeight: 42 },
   caption: { ...type.caption, color: colors.muted },
 });

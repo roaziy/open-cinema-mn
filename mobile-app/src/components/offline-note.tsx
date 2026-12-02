@@ -1,8 +1,9 @@
-import { StyleSheet, Text } from 'react-native';
+import { WifiOff } from 'lucide-react-native';
+import { StyleSheet } from 'react-native';
 import { useI18n } from '@/i18n';
 import { formatUbTime, ubDate } from '@/shared';
-import { colors, space } from '@/theme/tokens';
-import { type } from '@/theme/type';
+import { space } from '@/theme/tokens';
+import { StatusPill } from './status-pill';
 
 /** "14:05", or "11.06 14:05" when it was saved on another Ulaanbaatar day. */
 function stamp(since: string): string {
@@ -16,12 +17,15 @@ export function OfflineNote({ since }: { since: string | null }) {
   const { t } = useI18n();
   if (!since) return null;
   return (
-    <Text style={styles.note} accessibilityRole="text">
-      {t('tickets.offline', { time: stamp(since) })}
-    </Text>
+    <StatusPill
+      tone="neutral"
+      icon={WifiOff}
+      label={t('tickets.offline', { time: stamp(since) })}
+      style={styles.note}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  note: { ...type.caption, color: colors.muted, textAlign: 'center', paddingVertical: space.sm },
+  note: { alignSelf: 'center', marginVertical: space.sm },
 });

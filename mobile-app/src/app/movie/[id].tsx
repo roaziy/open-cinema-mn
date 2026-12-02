@@ -1,15 +1,7 @@
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { Play } from 'lucide-react-native';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Easing,
-  Linking,
-  Platform,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Easing, Linking, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   type SharedValue,
   useAnimatedReaction,
@@ -19,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+import { Button } from '@/components/button';
 import { KeyArt, keyArtHeight } from '@/components/key-art';
 import { MovieMeta, MovieTitle } from '@/components/movie-headline';
 import { PosterRow } from '@/components/poster-row';
@@ -31,8 +24,8 @@ import { ErrorState } from '@/components/state-views';
 import { TrailerBanner } from '@/components/trailer-banner';
 import { useI18n } from '@/i18n';
 import { useBranchId } from '@/lib/branch';
-import { useFromPrice, useMovie, useMovies, useShowDays, useShowtimes } from '@/lib/catalog';
-import { formatDuration, formatMonthDay, nextUbDays } from '@/lib/format';
+import { useFromPrice, useMovie, useMovies, useShowtimes, useShowWeek } from '@/lib/catalog';
+import { formatMonthDay, nextUbDays } from '@/lib/format';
 import { genreNames, mainGenre } from '@/lib/genres';
 import { groupByBranch } from '@/lib/showtime-groups';
 import { similarMovies } from '@/lib/similar';
@@ -45,8 +38,6 @@ export { ScreenError as ErrorBoundary } from '@/components/state-views';
 const PULL_UP = 64;
 /** A title logo sits on the art's fade, like a poster's; the facts start where the art ends. */
 const LOGO_PULL_UP = 120;
-/** iOS 26+: the system draws its own glass under a bar with a title. */
-const LIQUID_GLASS = Platform.OS === 'ios' && Number.parseInt(String(Platform.Version), 10) >= 26;
 const PILL = 40;
 /** Lines of the story shown before "read more". */
 const STORY_LINES = 4;
@@ -72,7 +63,7 @@ export default function MovieScreen() {
   const days = useMemo(() => nextUbDays(7), []);
   // Open on the first day that has showings, until the viewer picks one.
   const [picked, setPicked] = useState<string | null>(null);
-  const showDays = useShowDays(id, days, movie.isSuccess);
+  const { days: showDays, settled: weekSettled } = useShowWeek(id, days, movie.isSuccess);
   const date = picked ?? showDays[0] ?? (days[0] as string);
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState(0);
@@ -121,6 +112,7 @@ export default function MovieScreen() {
   const page = colors.canvas;
   const soon = m.status === 'soon';
   const noTickets = soon && fromPrice === null;
+  const noShows = !soon && weekSettled && showDays.length === 0;
   const trailerUrl = m.trailerUrl;
   // The story, in its own card under the header: the full synopsis, else the admin's short one.
   const story = m.synopsis.trim() || m.shortSynopsis.trim();
@@ -170,29 +162,37 @@ export default function MovieScreen() {
           <MovieMeta movie={m} />
           {soon ? <Text style={styles.opens}>{opens}</Text> : null}
 
-          {noTickets ? (
+          {noTickets || noShows ? (
             <View style={styles.openChip}>
-              <Text style={styles.openChipText}>{opens}</Text>
+              <Text style={styles.openChipText}>{noTickets ? opens : t('movie.noShows')}</Text>
             </View>
           ) : (
-            <Pressable
+            <Button
+              shape="pill"
+              label={t('movie.buy')}
               style={styles.cta}
               // A JS-side press: Reanimated's scrollTo is UI-thread only and did nothing here.
               onPress={() =>
                 scrollRef.current?.scrollTo({ y: scheduleY.current, animated: !still })
               }
-              accessibilityRole="button"
-            >
-              <Text style={styles.ctaText}>{t('movie.buy')}</Text>
-            </Pressable>
+            />
           )}
         </View>
 
         {/* The film's facts as one card of rows, its story at the foot. */}
         <View style={styles.details}>
-          <Fact label={t('movie.duration')} value={formatDuration(m.durationMin, t)} first />
-          <Fact label={t('movie.release')} value={formatMonthDay(m.releaseDate, locale)} />
-          <Fact label={<RatingBadge rating={m.ageRating} />} value={AGE_RATING_NOTE[m.ageRating]} />
+          <Fact
+            label={t('movie.age')}
+            value={
+              <>
+                <RatingBadge rating={m.ageRating} />
+                <Text style={styles.factValue} numberOfLines={2}>
+                  {AGE_RATING_NOTE[m.ageRating]}
+                </Text>
+              </>
+            }
+            first
+          />
           <Fact label={t('movie.genre')} value={genreNames(m, locale).join(', ') || '-'} />
           {story ? (
             <View style={styles.story}>
@@ -246,6 +246,7 @@ export default function MovieScreen() {
               onRetry={() => shows.refetch()}
               onPick={(slot) => router.push(`/showtime/${slot.id}`)}
               initialBranch={branch ?? null}
+              weekEmpty={weekSettled && showDays.length === 0}
             />
           </View>
         )}
@@ -254,7 +255,7 @@ export default function MovieScreen() {
           <PosterRow
             title={t('movie.similar')}
             movies={similar}
-            caption={(x) => [x.ageRating, mainGenre(x, locale)].filter(Boolean).join(' · ')}
+            caption={(x) => mainGenre(x, locale) ?? ''}
           />
         ) : null}
       </Animated.ScrollView>
@@ -312,29 +313,33 @@ function Bar({ scrollY, at, title }: { scrollY: SharedValue<number>; at: number;
       options={{
         title: showing ? title : '',
         headerTitleStyle: { fontFamily: fonts.medium, color: `${colors.ink}${alpha}` },
-        // Before iOS 26 there is no glass band under a titled bar: the system blur stands in.
-        headerBlurEffect: !LIQUID_GLASS && showing ? 'systemChromeMaterialDark' : 'none',
+        // The bar is transparent over the art; once titled, a blur keeps content from showing through.
+        headerBlurEffect: showing ? 'systemChromeMaterialDark' : 'none',
       }}
     />
   );
 }
 
-/** One row of the facts card: what on the left, its value on the right; rows split by hairlines. */
+/** One row of the facts card, iOS Settings style: label on the left, value on the right. */
 function Fact({
   label,
   value,
   first = false,
 }: {
-  label: ReactNode;
-  value: string;
+  label: string;
+  value: ReactNode;
   first?: boolean;
 }) {
   return (
     <View style={[styles.fact, !first && styles.factRule]}>
-      <View style={styles.factLabel}>
-        {typeof label === 'string' ? <Text style={styles.factLabelText}>{label}</Text> : label}
-      </View>
-      <Text style={styles.factValue}>{value}</Text>
+      <Text style={styles.factLabelText}>{label}</Text>
+      {typeof value === 'string' ? (
+        <Text style={styles.factValue} numberOfLines={2}>
+          {value}
+        </Text>
+      ) : (
+        <View style={styles.factValueRow}>{value}</View>
+      )}
     </View>
   );
 }
@@ -362,18 +367,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   opens: { ...type.bodyMedium, color: colors.body, textAlign: 'center' },
-  cta: {
-    height: 54,
-    marginTop: space.xs,
-    alignSelf: 'stretch',
-    paddingHorizontal: space.xl,
-    borderRadius: radius.pill,
-    backgroundColor: colors.action,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: { ...type.headline, color: colors.onAction },
+  cta: { marginTop: space.xs, alignSelf: 'stretch' },
   openChip: {
     alignSelf: 'center',
     height: 40,
@@ -395,11 +389,23 @@ const styles = StyleSheet.create({
     borderRadius: radius.panel,
     borderCurve: 'continuous',
   },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
+  fact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.md,
+    paddingVertical: 14,
+  },
   factRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-  factLabel: { width: '38%', alignItems: 'flex-start' },
-  factLabelText: { ...type.bodyMedium, color: colors.ink },
-  factValue: { ...type.body, color: colors.body, flex: 1 },
+  factLabelText: { ...type.body, color: colors.ink },
+  factValue: { ...type.body, color: colors.muted, flex: 1, textAlign: 'right' },
+  factValueRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 6,
+  },
   story: {
     gap: space.sm,
     paddingTop: space.md,
@@ -410,7 +416,7 @@ const styles = StyleSheet.create({
   storyText: { ...type.body, color: colors.muted },
   measure: { position: 'absolute', left: 0, right: 0, opacity: 0 },
   more: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' },
-  moreText: { ...type.bodyMedium, color: colors.ink },
+  moreText: { ...type.bodyMedium, color: colors.action },
   schedule: { marginTop: space.xxl, paddingHorizontal: space.lg, gap: space.lg },
   heading: { ...type.title, color: colors.ink },
   // The day chips scroll edge to edge: cancel the section gutter (they pad themselves).

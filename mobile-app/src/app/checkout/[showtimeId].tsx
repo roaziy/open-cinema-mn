@@ -1,15 +1,19 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { Clock, X } from 'lucide-react-native';
+import { Check, Clock, Coins, LogIn, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button } from '@/components/button';
 import { Field } from '@/components/field';
 import { Poster } from '@/components/poster';
 import { Pressable } from '@/components/pressable';
+import { QpayLogo } from '@/components/qpay-logo';
+import { SettingsRow } from '@/components/settings-list';
 import { Skeleton } from '@/components/skeleton';
 import { ErrorState } from '@/components/state-views';
+import { StatusPill } from '@/components/status-pill';
 import { type TKey, useI18n } from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -20,6 +24,7 @@ import {
   setAttemptBooking,
   setContact,
 } from '@/lib/checkout-store';
+import { formatMonthDay } from '@/lib/format';
 import { confirmGuestLogin } from '@/lib/guest-login';
 import { haptic } from '@/lib/haptics';
 import { localPhone } from '@/lib/local-phone';
@@ -33,7 +38,6 @@ import {
   useMyHolds,
   useSeatMap,
 } from '@/lib/seats';
-import { QpayLogo } from '@/components/qpay-logo';
 import { showToast } from '@/lib/toast';
 import {
   type BookingView,
@@ -44,6 +48,7 @@ import {
   normalizeEmail,
   normalizePhone,
   seatPrice,
+  ubDate,
 } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
@@ -71,7 +76,7 @@ const isCouponError = (c: string): c is CouponError =>
   (COUPON_ERRORS as readonly string[]).includes(c);
 
 export default function CheckoutScreen() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const qc = useQueryClient();
@@ -279,6 +284,7 @@ export default function CheckoutScreen() {
           headerBackButtonDisplayMode: 'minimal',
           headerTintColor: colors.ink,
           headerTransparent: true,
+          headerBlurEffect: 'systemChromeMaterialDark',
         }}
       />
       {map.isError && !map.data ? (
@@ -299,15 +305,6 @@ export default function CheckoutScreen() {
             { paddingTop: headerHeight + space.lg, paddingBottom: 120 + insets.bottom },
           ]}
         >
-          {left !== null ? (
-            <View style={[styles.timer, urgent && styles.timerUrgent]}>
-              <Clock size={15} strokeWidth={2} color={urgent ? colors.danger : colors.body} />
-              <Text style={[styles.timerText, urgent && { color: colors.danger }]}>
-                {t('checkout.holdLeft', { time: formatCountdown(left) })}
-              </Text>
-            </View>
-          ) : null}
-
           <View style={styles.card}>
             <View style={styles.film}>
               <Poster uri={show.movie.posterUrl} width={64} radius={10} />
@@ -317,7 +314,10 @@ export default function CheckoutScreen() {
                 </Text>
                 <Text style={styles.meta}>{show.branch.name}</Text>
                 <Text style={styles.meta}>
-                  {[show.hallName, formatUbTime(show.startsAt), show.format].join('  ·  ')}
+                  {[
+                    `${formatMonthDay(ubDate(show.startsAt), locale)}, ${formatUbTime(show.startsAt)}`,
+                    show.hallName,
+                  ].join('  ·  ')}
                 </Text>
               </View>
             </View>
@@ -362,15 +362,20 @@ export default function CheckoutScreen() {
             </View>
           </View>
 
-          <View style={styles.groupHead}>
-            <Text style={[styles.group, styles.groupText]}>{t('checkout.contact')}</Text>
+          <Text style={styles.group}>{t('checkout.contact')}</Text>
+          <View style={styles.card}>
             {isGuest ? (
-              <Pressable onPress={login} hitSlop={8} accessibilityRole="button">
-                <Text style={styles.loginLink}>{t('checkout.login')}</Text>
-              </Pressable>
+              // Flush with the card's edges: the row brings its own inset.
+              <View style={styles.flush}>
+                <SettingsRow
+                  icon={LogIn}
+                  label={t('checkout.login')}
+                  detail={t('checkout.loginHint')}
+                  onPress={login}
+                />
+                <View style={styles.flushRule} />
+              </View>
             ) : null}
-          </View>
-          <View style={styles.discountCard}>
             <Field
               error={wrong.name}
               value={contact.name}
@@ -419,7 +424,7 @@ export default function CheckoutScreen() {
           </View>
 
           <Text style={styles.group}>{t('checkout.discounts')}</Text>
-          <View style={styles.discountCard}>
+          <View style={styles.card}>
             {quoteCoupon ? (
               <View style={styles.couponOn}>
                 <Text style={[styles.rowTitle, styles.rowText]} numberOfLines={1}>
@@ -438,7 +443,6 @@ export default function CheckoutScreen() {
             ) : (
               <View style={styles.couponRow}>
                 <Field
-                  onCanvas
                   containerStyle={styles.couponField}
                   error={quoteError !== null}
                   value={draft}
@@ -454,15 +458,12 @@ export default function CheckoutScreen() {
                   onSubmitEditing={applyCoupon}
                   accessibilityLabel={t('coupon.placeholder')}
                 />
-                <Pressable
-                  style={[styles.applyBtn, !draft.trim() && styles.disabled]}
+                <Button
+                  variant="secondary"
+                  label={t('coupon.apply')}
                   disabled={!draft.trim()}
                   onPress={applyCoupon}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('coupon.apply')}
-                >
-                  <Text style={styles.applyText}>{t('coupon.apply')}</Text>
-                </Pressable>
+                />
               </View>
             )}
             {quoteError ? (
@@ -470,20 +471,12 @@ export default function CheckoutScreen() {
             ) : null}
             <View style={styles.rule} />
             {isGuest ? (
-              // Same row as a member's; the switch stays off and says why in a toast.
-              <View style={styles.pointsRow}>
-                <View style={styles.rowText}>
-                  <Text style={styles.rowTitle}>{t('checkout.points')}</Text>
-                  <Text style={styles.rowHint}>{t('checkout.pointsRule')}</Text>
-                </View>
-                <Switch
-                  value={false}
-                  onValueChange={() => {
-                    haptic.error();
-                    showToast(t('checkout.pointsGuest'));
-                  }}
-                  trackColor={{ false: colors.track, true: colors.action }}
-                  accessibilityLabel={t('checkout.points')}
+              <View style={styles.flush}>
+                <SettingsRow
+                  icon={Coins}
+                  label={t('checkout.points')}
+                  detail={t('checkout.pointsGuest')}
+                  onPress={login}
                 />
               </View>
             ) : q?.points ? (
@@ -513,36 +506,33 @@ export default function CheckoutScreen() {
           </View>
 
           <Text style={styles.group}>{t('checkout.method')}</Text>
-          <View style={styles.row}>
+          <View style={[styles.card, styles.payRow]}>
             <View style={[styles.rowText, styles.qpay]}>
               <QpayLogo />
               <Text style={styles.rowHint}>{t('checkout.qpayHint')}</Text>
             </View>
-            <View style={styles.radio}>
-              <View style={styles.radioDot} />
-            </View>
+            <Check size={20} color={colors.action} strokeWidth={2.25} />
           </View>
         </ScrollView>
       )}
 
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
-        <Pressable
-          style={[styles.cta, (!ready || busy || quoting || left === 0) && styles.disabled]}
-          disabled={!ready || busy || quoting || left === 0}
+        {ready && left !== null ? (
+          <StatusPill
+            tone={urgent ? 'danger' : 'neutral'}
+            icon={Clock}
+            label={formatCountdown(left)}
+            style={styles.timer}
+          />
+        ) : null}
+        <Button
+          label={
+            total === 0 ? t('checkout.confirmFree') : t('checkout.pay', { total: formatMnt(total) })
+          }
+          loading={busy}
+          disabled={!ready || quoting || left === 0}
           onPress={pay}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !ready || busy || quoting || left === 0, busy }}
-        >
-          {busy ? (
-            <ActivityIndicator color={colors.onAction} />
-          ) : (
-            <Text style={styles.ctaText}>
-              {total === 0
-                ? t('checkout.confirmFree')
-                : t('checkout.pay', { total: formatMnt(total) })}
-            </Text>
-          )}
-        </Pressable>
+        />
       </View>
     </View>
   );
@@ -552,24 +542,18 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   center: { flex: 1, justifyContent: 'center' },
   pad: { paddingHorizontal: space.lg, gap: space.md },
-  timer: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 30,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.fill,
-  },
-  timerUrgent: { backgroundColor: colors.dangerFill },
-  timerText: { ...type.footnote, color: colors.body, fontVariant: ['tabular-nums'] },
+  timer: { alignSelf: 'center', marginBottom: space.sm },
+  // One card for every block: summary, contact, discounts, payment.
   card: {
-    backgroundColor: colors.raised,
-    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    borderRadius: radius.panel,
+    borderCurve: 'continuous',
     padding: space.lg,
-    gap: space.sm,
+    gap: space.md,
   },
+  payRow: { flexDirection: 'row', alignItems: 'center' },
+  flush: { marginHorizontal: -space.lg, marginTop: -space.sm },
+  flushRule: { height: 1, backgroundColor: colors.hairline, marginTop: space.xs },
   film: { flexDirection: 'row', gap: space.md },
   filmText: { flex: 1, gap: 3, justifyContent: 'center' },
   filmTitle: { ...type.headline, color: colors.ink },
@@ -583,52 +567,14 @@ const styles = StyleSheet.create({
   totalLabel: { ...type.bodyMedium, color: colors.body, flex: 1 },
   total: { ...type.number, fontSize: 20, lineHeight: 26, color: colors.ink },
   group: { ...type.footnote, color: colors.muted, marginTop: space.sm, marginLeft: space.xs },
-  groupHead: { flexDirection: 'row', alignItems: 'flex-end' },
-  groupText: { flex: 1 },
-  loginLink: { ...type.footnote, color: colors.action, marginRight: space.xs },
-  row: {
-    borderCurve: 'continuous',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
-    borderRadius: radius.panel,
-    backgroundColor: colors.raised,
-  },
   rowText: { flex: 1, gap: 1 },
   // The logo stands in for the title, so it needs room above the hint.
   qpay: { gap: space.sm, alignItems: 'flex-start' },
   rowTitle: { ...type.bodyMedium, color: colors.ink },
   rowHint: { ...type.caption, color: colors.muted },
-  radio: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: colors.action,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.action },
   discount: { ...type.number, color: colors.success },
-  discountCard: {
-    borderCurve: 'continuous',
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radius.panel,
-    backgroundColor: colors.raised,
-  },
   couponRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   couponField: { flex: 1 },
-  applyBtn: {
-    height: 52,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.card,
-    backgroundColor: colors.action,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  applyText: { ...type.bodyMedium, color: colors.onAction },
   couponOn: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   couponErr: { ...type.caption, color: colors.danger },
   pointsRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
@@ -643,13 +589,4 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.hairline,
   },
-  cta: {
-    height: 52,
-    borderRadius: radius.card,
-    backgroundColor: colors.action,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: { ...type.headline, color: colors.onAction },
-  disabled: { opacity: 0.4 },
 });

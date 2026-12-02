@@ -99,7 +99,13 @@ export function OtpEntry({ sentTo, onVerify, onResend, onChange, mapError }: Pro
 
   return (
     <View style={styles.stack}>
-      <Text style={styles.sub}>{t('login.codeSent', { target: sentTo })}</Text>
+      <Text style={styles.sub}>
+        {t('login.codeSent', { target: sentTo })}
+        {'  ·  '}
+        <Text style={styles.link} onPress={onChange} accessibilityRole="button">
+          {t('login.change')}
+        </Text>
+      </Text>
 
       <View style={styles.boxes}>
         {CODE_SLOTS.map((slot, i) => {
@@ -142,9 +148,6 @@ export function OtpEntry({ sentTo, onVerify, onResend, onChange, mapError }: Pro
             {resendLeft > 0 ? t('login.resendIn', { s: resendLeft }) : t('login.resend')}
           </Text>
         </Pressable>
-        <Pressable onPress={onChange} accessibilityRole="button">
-          <Text style={styles.link}>{t('login.change')}</Text>
-        </Pressable>
       </View>
     </View>
   );
@@ -161,7 +164,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.card,
-    backgroundColor: colors.raised,
+    backgroundColor: colors.fill,
   },
   boxActive: { borderColor: colors.action, borderWidth: 1.5 },
   boxError: { borderColor: colors.dangerEdge, borderWidth: 1.5 },
@@ -178,7 +181,7 @@ const styles = StyleSheet.create({
   error: { ...type.caption, color: colors.danger },
   checking: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   checkingText: { ...type.caption, color: colors.muted },
-  links: { flexDirection: 'row', justifyContent: 'space-between' },
-  link: { ...type.bodyMedium, color: colors.ink },
+  links: { flexDirection: 'row', justifyContent: 'flex-start' },
+  link: { ...type.bodyMedium, color: colors.action },
   linkOff: { color: colors.muted },
 });

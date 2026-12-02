@@ -118,6 +118,15 @@ export function useShowtimes(id: string, date: string) {
  */
 /** Days (of `days`) that have at least one showing; shares the cache with useFromPrice. */
 export function useShowDays(id: string, days: string[], enabled: boolean): string[] {
+  return useShowWeek(id, days, enabled).days;
+}
+
+/** The days with showings, plus whether every day of the week has finished loading. */
+export function useShowWeek(
+  id: string,
+  days: string[],
+  enabled: boolean,
+): { days: string[]; settled: boolean } {
   const results = useQueries({
     queries: days.map((date) => ({
       queryKey: catalogKeys.showtimes(id, date),
@@ -125,7 +134,10 @@ export function useShowDays(id: string, days: string[], enabled: boolean): strin
       enabled,
     })),
   });
-  return days.filter((_, i) => (results[i]?.data ?? []).some((b) => b.showtimes.length > 0));
+  return {
+    days: days.filter((_, i) => (results[i]?.data ?? []).some((b) => b.showtimes.length > 0)),
+    settled: enabled && results.every((r) => !r.isPending),
+  };
 }
 
 export function useFromPrice(id: string, days: string[], enabled: boolean): number | null {

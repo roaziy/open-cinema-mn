@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
     borderBottomLeftRadius: 10,
     borderBottomRightRadius: 10,
-    backgroundColor: colors.action,
+    backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'flex-end',
   },
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     fontSize: 17,
     lineHeight: 22,
-    color: colors.onAction,
+    color: colors.canvas,
     fontVariant: ['tabular-nums'],
   },
   where: {

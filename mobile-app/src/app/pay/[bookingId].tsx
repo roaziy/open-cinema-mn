@@ -2,22 +2,24 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import * as WebBrowser from 'expo-web-browser';
-import { FlaskConical } from 'lucide-react-native';
+import { CircleCheck, FlaskConical, TimerOff, XCircle } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Pressable } from '@/components/pressable';
+import { Button } from '@/components/button';
 import { Skeleton } from '@/components/skeleton';
-import { ErrorState } from '@/components/state-views';
+import { EmptyState, ErrorState } from '@/components/state-views';
+import { StatusPill } from '@/components/status-pill';
 import { type TKey, useI18n } from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { clearAttempts } from '@/lib/checkout-store';
+import { formatMonthDay } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { cancelBooking, mockFail, mockPay, orderKeys, useBooking } from '@/lib/orders';
 import { formatCountdown, useCountdown } from '@/lib/seats';
 import { showToast } from '@/lib/toast';
-import { formatMnt, type Hold } from '@/shared';
+import { formatMnt, formatUbTime, type Hold, ubDate } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
@@ -57,7 +59,7 @@ function PayLine({ label, value }: { label: string; value: string }) {
 }
 
 export default function PayScreen() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const qc = useQueryClient();
@@ -189,6 +191,7 @@ export default function PayScreen() {
           headerBackButtonDisplayMode: 'minimal',
           headerTintColor: colors.ink,
           headerTransparent: true,
+          headerBlurEffect: 'systemChromeMaterialDark',
         }}
       />
       {booking.isError && !data ? (
@@ -200,29 +203,31 @@ export default function PayScreen() {
           <Skeleton height={300} radius={radius.card} />
         </View>
       ) : data.status === 'paid' ? (
-        <View style={[styles.center, styles.pad, { paddingTop: headerHeight }]}>
-          <ActivityIndicator color={colors.ink} />
-          <Text style={styles.deadTitle}>{t('pay.confirmed')}</Text>
+        <View style={[styles.center, { paddingTop: headerHeight }]}>
+          <EmptyState
+            icon={CircleCheck}
+            iconColor={colors.success}
+            title={t('pay.confirmed')}
+            hint={t('pay.issuing')}
+          />
         </View>
       ) : dead ? (
-        <View style={[styles.center, styles.pad, { paddingTop: headerHeight }]}>
-          <Text style={styles.deadTitle}>
-            {t(
+        <View style={[styles.center, { paddingTop: headerHeight }]}>
+          <EmptyState
+            icon={data.status === 'expired' ? TimerOff : XCircle}
+            title={t(
               data.status === 'failed'
                 ? 'pay.failed'
                 : data.status === 'cancelled'
                   ? 'pay.cancelled'
                   : 'pay.expired',
             )}
-          </Text>
-          {data.seatsLost ? <Text style={styles.sub}>{t('pay.seatsLost')}</Text> : null}
-          <Pressable
-            style={styles.secondary}
-            onPress={() => router.dismissTo(`/showtime/${data.showtime.id}`)}
-            accessibilityRole="button"
-          >
-            <Text style={styles.secondaryText}>{t('pay.back')}</Text>
-          </Pressable>
+            hint={data.seatsLost ? t('pay.seatsLost') : undefined}
+            action={{
+              label: t('pay.back'),
+              onPress: () => router.dismissTo(`/showtime/${data.showtime.id}`),
+            }}
+          />
         </View>
       ) : (
         <ScrollView
@@ -231,15 +236,22 @@ export default function PayScreen() {
             { paddingTop: headerHeight + space.lg, paddingBottom: 190 + insets.bottom },
           ]}
         >
-          {mock ? (
-            <View style={styles.testBadge}>
-              <FlaskConical size={16} strokeWidth={1.75} color={colors.warning} />
-              <Text style={styles.testBadgeText}>{t('pay.test')}</Text>
-            </View>
-          ) : null}
+          {mock ? <StatusPill tone="accent" icon={FlaskConical} label={t('pay.test')} /> : null}
 
           <View style={styles.panel}>
             <View style={styles.qrCard}>
+              <View style={styles.qrHead}>
+                <Text style={styles.qrTitle} numberOfLines={2}>
+                  {data.showtime.movie.title}
+                </Text>
+                <Text style={styles.qrSub} numberOfLines={2}>
+                  {[
+                    `${formatMonthDay(ubDate(data.showtime.startsAt), locale)}, ${formatUbTime(data.showtime.startsAt)}`,
+                    data.showtime.branch.name,
+                  ].join('  ·  ')}
+                </Text>
+              </View>
+              <View style={styles.qrRule} />
               {mock ? (
                 <>
                   <Text style={styles.qrHint}>{t('pay.scan')}</Text>
@@ -273,6 +285,7 @@ export default function PayScreen() {
                   ) : null}
                 </View>
               ) : null}
+              <Text style={styles.amountLabel}>{t('pay.amount')}</Text>
               <Text style={styles.amount}>{formatMnt(data.total)}</Text>
               <View style={styles.waiting}>
                 <ActivityIndicator size="small" color={colors.paperMuted} />
@@ -282,12 +295,11 @@ export default function PayScreen() {
                     : t('pay.waiting')}
                 </Text>
               </View>
+              {payLink ? <Text style={styles.cardHint}>{t('pay.bylHint')}</Text> : null}
             </View>
           </View>
 
-          {payLink ? (
-            <Text style={styles.sub}>{t('pay.bylHint')}</Text>
-          ) : mock ? (
+          {payLink ? null : mock ? (
             <>
               {/* A plain list of supported banks, not buttons: nothing here is tappable in the mock. */}
               <Text style={styles.group}>{t('pay.banks')}</Text>
@@ -311,39 +323,30 @@ export default function PayScreen() {
       {data?.status === 'pending' && (payLink || mock) ? (
         <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
           {mock ? <Text style={styles.barHint}>{t('pay.testHint')}</Text> : null}
-          <Pressable
-            style={[styles.cta, (paying || changing) && styles.disabled]}
-            disabled={paying || changing}
+          <Button
+            label={t(payLink ? 'pay.open' : 'pay.markPaid')}
+            loading={paying}
+            disabled={changing}
             onPress={payLink ? openPay : markPaid}
-            accessibilityRole="button"
-            accessibilityState={{ busy: paying, disabled: paying }}
-          >
-            {paying ? (
-              <ActivityIndicator color={colors.onAction} />
-            ) : (
-              <Text style={styles.ctaText}>{t(payLink ? 'pay.open' : 'pay.markPaid')}</Text>
-            )}
-          </Pressable>
+          />
           <View style={styles.links}>
-            <Pressable
+            <Button
+              variant="secondary"
+              size="md"
+              label={t('pay.change')}
               disabled={paying || changing}
               onPress={change}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityState={{ busy: changing, disabled: paying || changing }}
-            >
-              <Text style={styles.linkText}>{t('pay.change')}</Text>
-            </Pressable>
+              style={styles.link}
+            />
             {mock ? (
-              <Pressable
+              <Button
+                variant="secondary"
+                size="md"
+                label={t('pay.mockFail')}
                 disabled={paying || changing}
                 onPress={markFailed}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: paying || changing }}
-              >
-                <Text style={styles.linkText}>{t('pay.mockFail')}</Text>
-              </Pressable>
+                style={styles.link}
+              />
             ) : null}
           </View>
         </View>
@@ -356,19 +359,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.md },
   pad: { paddingHorizontal: space.lg, gap: space.md },
-  testBadge: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 30,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.fill,
-    borderWidth: 1,
-    borderColor: colors.warningTint,
-  },
-  testBadgeText: { ...type.footnote, color: colors.warning },
   panel: {
     borderCurve: 'continuous',
     backgroundColor: colors.surface,
@@ -383,6 +373,17 @@ const styles = StyleSheet.create({
     paddingVertical: space.xl,
     paddingHorizontal: space.lg,
   },
+  qrHead: { alignSelf: 'stretch', alignItems: 'center', gap: 2 },
+  qrTitle: { ...type.bodyMedium, color: colors.paperInk, textAlign: 'center' },
+  qrSub: { ...type.caption, color: colors.paperMuted, textAlign: 'center' },
+  qrRule: {
+    alignSelf: 'stretch',
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.paperRule,
+  },
+  amountLabel: { ...type.footnote, color: colors.paperMuted },
+  cardHint: { ...type.caption, color: colors.paperMuted, textAlign: 'center' },
   qrHint: { ...type.bodyMedium, color: colors.paperMuted },
   qr: { padding: space.xs },
   amount: { ...type.number, fontSize: 26, lineHeight: 32, color: colors.paperInk },
@@ -402,19 +403,7 @@ const styles = StyleSheet.create({
   },
   bankInitials: { ...type.bodyMedium, color: colors.muted },
   bankName: { ...type.footnote, color: colors.muted, textAlign: 'center' },
-  deadTitle: { ...type.title, color: colors.ink, textAlign: 'center' },
   sub: { ...type.body, color: colors.muted, textAlign: 'center' },
-  secondary: {
-    borderCurve: 'continuous',
-    marginTop: space.md,
-    height: 50,
-    paddingHorizontal: space.xxl,
-    borderRadius: radius.card,
-    backgroundColor: colors.fill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryText: { ...type.headline, color: colors.ink },
   bar: {
     position: 'absolute',
     left: 0,
@@ -430,16 +419,7 @@ const styles = StyleSheet.create({
   breakdown: { alignSelf: 'stretch', gap: 2 },
   payLine: { flexDirection: 'row', justifyContent: 'space-between' },
   payLineText: { ...type.caption, color: colors.paperMuted, fontVariant: ['tabular-nums'] },
-  links: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: space.xs },
-  linkText: { ...type.bodyMedium, color: colors.muted },
+  links: { flexDirection: 'row', gap: space.sm },
+  link: { flex: 1 },
   barHint: { ...type.caption, color: colors.muted, textAlign: 'center' },
-  cta: {
-    height: 52,
-    borderRadius: radius.card,
-    backgroundColor: colors.action,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: { ...type.headline, color: colors.onAction },
-  disabled: { opacity: 0.4 },
 });

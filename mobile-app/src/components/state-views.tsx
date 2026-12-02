@@ -6,22 +6,36 @@ import { useI18n } from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
+import { Button } from './button';
 import { Pressable } from './pressable';
 
 type EmptyProps = {
   title: string;
   hint?: string;
   icon?: LucideIcon;
+  iconColor?: string;
   action?: { label: string; onPress: () => void };
 };
 
-export function EmptyState({ title, hint, icon: Icon = Film, action }: EmptyProps) {
+export function EmptyState({
+  title,
+  hint,
+  icon: Icon = Film,
+  iconColor = colors.body,
+  action,
+}: EmptyProps) {
   return (
     <View style={styles.wrap}>
-      <Icon size={40} color={colors.muted} strokeWidth={1.5} />
+      <View style={styles.tile}>
+        <Icon size={28} color={iconColor} strokeWidth={1.75} />
+      </View>
       <Text style={styles.title}>{title}</Text>
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
-      {action ? <Pill label={action.label} onPress={action.onPress} /> : null}
+      {action ? (
+        <View style={styles.action}>
+          <Button variant="secondary" size="md" label={action.label} onPress={action.onPress} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -33,9 +47,16 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => 
   const Icon = offline ? WifiOff : CircleAlert;
   return (
     <View style={styles.wrap}>
-      <Icon size={40} color={colors.muted} strokeWidth={1.5} />
+      <View style={styles.tile}>
+        <Icon size={28} color={colors.body} strokeWidth={1.75} />
+      </View>
+      <Text style={styles.title}>
+        {offline ? t('error.networkTitle') : t('error.genericTitle')}
+      </Text>
       <Text style={styles.hint}>{offline ? t('error.network') : t('error.generic')}</Text>
-      <Pill label={t('common.retry')} onPress={onRetry} />
+      <View style={styles.action}>
+        <Button variant="secondary" size="md" label={t('common.retry')} onPress={onRetry} />
+      </View>
     </View>
   );
 }
@@ -64,32 +85,28 @@ export function ScreenError({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-function Pill({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable style={styles.pill} onPress={onPress} accessibilityRole="button">
-      <Text style={styles.pillText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: 'center', backgroundColor: colors.canvas },
   wrap: {
     alignItems: 'center',
-    gap: space.md,
+    justifyContent: 'center',
+    minHeight: 320,
+    gap: 6,
     paddingVertical: space.xxxl,
     paddingHorizontal: space.xl,
   },
-  title: { ...type.headline, color: colors.ink, textAlign: 'center' },
-  hint: { ...type.body, color: colors.muted, textAlign: 'center' },
-  pill: {
-    borderCurve: 'continuous',
-    backgroundColor: colors.fill,
+  tile: {
+    width: 64,
+    height: 64,
     borderRadius: radius.pill,
-    paddingHorizontal: space.xl,
-    paddingVertical: space.md,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.sm,
   },
-  pillText: { ...type.bodyMedium, color: colors.ink },
+  title: { ...type.title, color: colors.ink, textAlign: 'center' },
+  hint: { ...type.body, color: colors.muted, textAlign: 'center', maxWidth: 300 },
+  action: { marginTop: space.md },
   back: { alignSelf: 'center', paddingHorizontal: space.lg, paddingVertical: space.sm },
   backText: { ...type.body, color: colors.muted },
 });

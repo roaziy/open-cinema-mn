@@ -1,17 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { Film } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MovieMeta } from '@/components/movie-headline';
 import { Poster } from '@/components/poster';
 import { PosterBackdrop } from '@/components/poster-backdrop';
 import { ShowtimeDays } from '@/components/showtime-days';
 import { ShowtimeGroups } from '@/components/showtime-groups';
+import { Skeleton } from '@/components/skeleton';
+import { CenteredScreen, EmptyState } from '@/components/state-views';
 import { useI18n } from '@/i18n';
+import { ApiError } from '@/lib/api';
 import { useBranchId } from '@/lib/branch';
-import { useMovie, useShowDays, useShowtimes } from '@/lib/catalog';
-import { formatDuration, nextUbDays } from '@/lib/format';
+import { useMovie, useShowtimes, useShowWeek } from '@/lib/catalog';
+import { nextUbDays } from '@/lib/format';
 import { groupByBranch } from '@/lib/showtime-groups';
 import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
@@ -27,7 +32,7 @@ export default function ShowtimesScreen() {
   const days = useMemo(() => nextUbDays(7), []);
   // Open on the first day that has showings, until the viewer picks one.
   const [picked, setPicked] = useState<string | null>(null);
-  const showDays = useShowDays(id, days, true);
+  const { days: showDays, settled: weekSettled } = useShowWeek(id, days, true);
   const date = picked ?? showDays[0] ?? (days[0] as string);
   const preferred = useBranchId();
   const movie = useMovie(id);
@@ -41,6 +46,19 @@ export default function ShowtimesScreen() {
     () => groupByBranch(shows.data ?? [], preferred),
     [shows.data, preferred],
   );
+
+  if (movie.isError && movie.error instanceof ApiError && movie.error.status === 404) {
+    return (
+      <CenteredScreen>
+        <EmptyState
+          icon={Film}
+          title={t('notFound.title')}
+          hint={t('notFound.hint')}
+          action={{ label: t('common.back'), onPress: () => router.back() }}
+        />
+      </CenteredScreen>
+    );
+  }
 
   return (
     <Animated.ScrollView
@@ -68,9 +86,9 @@ export default function ShowtimesScreen() {
             <Text style={styles.filmTitle} numberOfLines={2}>
               {movie.data.title}
             </Text>
-            <Text style={styles.filmMeta}>
-              {[movie.data.ageRating, formatDuration(movie.data.durationMin, t)].join('  ·  ')}
-            </Text>
+            <View style={styles.filmMeta}>
+              <MovieMeta movie={movie.data} />
+            </View>
           </View>
         </View>
       ) : (
@@ -79,7 +97,17 @@ export default function ShowtimesScreen() {
             styles.film,
             { paddingTop: headerHeight + space.lg, minHeight: headerHeight + 112 },
           ]}
-        />
+        >
+          {movie.isPending ? (
+            <>
+              <Skeleton width={60} height={90} radius={10} />
+              <View style={styles.filmText}>
+                <Skeleton width={180} height={22} />
+                <Skeleton width={120} height={14} />
+              </View>
+            </>
+          ) : null}
+        </View>
       )}
 
       <ShowtimeDays days={days} value={date} onChange={setPicked} open={showDays} />
@@ -92,6 +120,7 @@ export default function ShowtimesScreen() {
           error={shows.isError ? shows.error : null}
           onRetry={() => shows.refetch()}
           onPick={(slot) => router.push(`/showtime/${slot.id}`)}
+          weekEmpty={weekSettled && showDays.length === 0}
         />
       </View>
     </Animated.ScrollView>
@@ -108,6 +137,6 @@ const styles = StyleSheet.create({
   },
   filmText: { flex: 1, gap: 2 },
   filmTitle: { ...type.title, color: colors.ink },
-  filmMeta: { ...type.caption, color: colors.body },
+  filmMeta: { alignItems: 'flex-start' },
   list: { paddingHorizontal: space.lg, gap: space.lg, marginTop: space.lg },
 });

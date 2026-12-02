@@ -71,14 +71,22 @@ const noop = () => {};
 function RowLetters({ layout }: { layout: SeatLayout }) {
   return (
     <>
-      {layout.rows.map((r) => (
-        <View key={r.label} pointerEvents="none">
-          <View style={[styles.letter, { top: r.top, left: -GUTTER, height: layout.rowStep }]}>
-            <Text style={styles.rowLetter}>{r.label}</Text>
-          </View>
-          <View style={[styles.letter, { top: r.top, left: layout.width, height: layout.rowStep }]}>
-            <Text style={styles.rowLetter}>{r.label}</Text>
-          </View>
+      {[-GUTTER, layout.width].map((left) => (
+        <View
+          key={left}
+          pointerEvents="none"
+          collapsable={false}
+          style={{ position: 'absolute', left, top: 0, width: GUTTER, height: layout.height }}
+        >
+          {layout.rows.map((r) => (
+            <View
+              key={r.label}
+              collapsable={false}
+              style={[styles.letter, { top: r.top, left: 0, height: layout.rowStep }]}
+            >
+              <Text style={styles.rowLetter}>{r.label}</Text>
+            </View>
+          ))}
         </View>
       ))}
     </>
@@ -206,7 +214,7 @@ const styles = StyleSheet.create({
   viewport: { flex: 1, overflow: 'hidden' },
   canvas: { position: 'absolute' },
   letter: { position: 'absolute', width: GUTTER, justifyContent: 'center', alignItems: 'center' },
-  rowLetter: { ...type.footnote, fontSize: 10, color: colors.muted },
+  rowLetter: { ...type.footnote, fontSize: 11, lineHeight: 14, color: colors.body },
 });
 
 type LandmarkProps = {

@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OfflineNote } from '@/components/offline-note';
 import { Pressable } from '@/components/pressable';
 import { ReceiptPrinter } from '@/components/receipt-printer';
+import { SettingsRow, SettingsSection } from '@/components/settings-list';
 import { Skeleton } from '@/components/skeleton';
 import { ErrorState } from '@/components/state-views';
 import { TicketStub } from '@/components/ticket-stub';
@@ -50,6 +51,7 @@ export default function TicketScreen() {
           headerBackButtonDisplayMode: 'minimal',
           headerTintColor: colors.ink,
           headerTransparent: true,
+          headerBlurEffect: 'systemChromeMaterialDark',
           // After paying, back goes to the film list rather than the finished checkout.
           headerBackVisible: !booking,
           // iOS's own Done: a checkmark in the accent glass (iOS 26), not a word.
@@ -229,11 +231,10 @@ function CalendarButton({ ticket }: { ticket: TicketView }) {
   };
 
   return (
-    // A quiet link under Apple's button: a second filled button beside it read as a copy of Apple's.
-    <Pressable style={styles.calendar} onPress={calendar} accessibilityRole="button">
-      <CalendarPlus size={19} strokeWidth={2} color={colors.action} />
-      <Text style={styles.calendarLabel}>{t('ticket.calendar')}</Text>
-    </Pressable>
+    // A settings row under Apple's button: a second filled button beside it read as a copy of Apple's.
+    <SettingsSection>
+      <SettingsRow icon={CalendarPlus} label={t('ticket.calendar')} onPress={calendar} noChevron />
+    </SettingsSection>
   );
 }
 
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   pad: { paddingHorizontal: space.lg, gap: space.xxl },
   block: { gap: space.md },
-  actions: { gap: space.xs },
+  actions: { gap: space.md },
   wallet: { height: 50 },
   // Only when this build lacks the native button: the app's own card button.
   walletFallback: {
@@ -262,18 +263,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
-    borderRadius: 12,
+    borderRadius: radius.inner,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,
-    backgroundColor: '#000',
+    backgroundColor: colors.shade,
   },
   busy: { opacity: 0.6 },
-  calendar: {
-    height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.sm,
-  },
-  calendarLabel: { ...type.bodyMedium, color: colors.action },
 });

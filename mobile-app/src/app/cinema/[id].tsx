@@ -12,6 +12,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { BranchPhoto } from '@/components/branch-photo';
+import { Button } from '@/components/button';
 import { CinemaMap } from '@/components/cinema-map';
 import { Fade } from '@/components/fade';
 import { Poster } from '@/components/poster';
@@ -79,7 +80,7 @@ export default function CinemaScreen() {
   // Once the photo has scrolled away the bar takes the cinema's name (and iOS its glass).
   const [scrolled, setScrolled] = useState(false);
   useAnimatedReaction(
-    () => scrollY.get() > photoH - insets.top - 100,
+    () => scrollY.get() > photoH - insets.top - 44,
     (now, before) => {
       if (now !== before) scheduleOnRN(setScrolled, now);
     },
@@ -92,6 +93,7 @@ export default function CinemaScreen() {
         options={{
           title: scrolled && branch ? branch.name : '',
           headerTitleStyle: { fontFamily: fonts.medium, color: colors.ink },
+          headerBlurEffect: scrolled ? 'systemChromeMaterialDark' : 'none',
         }}
       />
       <Animated.ScrollView
@@ -140,24 +142,21 @@ export default function CinemaScreen() {
               onPress={() => openMap(branch)}
             />
             <View style={styles.mapActions}>
-              <Pressable
-                style={[styles.mapBtn, styles.mapBtnQuiet]}
+              <Button
+                variant="secondary"
+                size="md"
+                icon={MapIcon}
+                label={t('cinema.map')}
                 onPress={() => openMap(branch)}
-                accessibilityRole="link"
-              >
-                <MapIcon size={16} color={colors.ink} strokeWidth={2} />
-                <Text style={styles.mapBtnText}>{t('cinema.map')}</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.mapBtn, styles.mapBtnMain]}
+                style={styles.mapBtn}
+              />
+              <Button
+                size="md"
+                icon={Navigation}
+                label={t('cinema.directions')}
                 onPress={() => openDirections(branch)}
-                accessibilityRole="link"
-              >
-                <Navigation size={16} color={colors.onAction} strokeWidth={2} />
-                <Text style={[styles.mapBtnText, { color: colors.onAction }]}>
-                  {t('cinema.directions')}
-                </Text>
-              </Pressable>
+                style={styles.mapBtn}
+              />
             </View>
           </View>
         ) : null}
@@ -173,7 +172,10 @@ export default function CinemaScreen() {
           ) : day.isError ? (
             <ErrorState error={day.error} onRetry={() => day.refetch()} />
           ) : day.data.length === 0 ? (
-            <EmptyState title={t('showtimes.empty')} hint={t('showtimes.emptyHint')} />
+            <EmptyState
+              title={open.length === 0 ? t('showtimes.emptyWeek') : t('showtimes.empty')}
+              hint={open.length === 0 ? t('showtimes.emptyWeekHint') : t('showtimes.emptyHint')}
+            />
           ) : (
             day.data.map((d) => <FilmDay key={d.movie.id} day={d} branchId={id} />)
           )}
@@ -267,19 +269,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   mapActions: { flexDirection: 'row', gap: space.sm, padding: space.md },
-  mapBtn: {
-    flex: 1,
-    height: 46,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  mapBtnQuiet: { backgroundColor: colors.fill },
-  mapBtnMain: { backgroundColor: colors.action },
-  mapBtnText: { ...type.bodyMedium, color: colors.ink },
+  mapBtn: { flex: 1 },
   days: { marginTop: space.xxl },
   body: { paddingHorizontal: space.lg, marginTop: space.xl, gap: space.md },
   label: { ...type.footnote, fontSize: 13, color: colors.muted },

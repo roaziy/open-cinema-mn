@@ -12,7 +12,7 @@ type Props = {
   phone: string | null;
   memberNo: number | null;
   points: number | null;
-  onPress: () => void;
+  onPress?: () => void;
 };
 
 /** The signed-in customer's card: who they are, member number, bonus points. Opens the history. */
@@ -22,14 +22,15 @@ export function MemberCard({ name, phone, memberNo, points, onPress }: Props) {
     <Pressable
       style={styles.card}
       onPress={onPress}
-      accessibilityRole="button"
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityLabel={t('points.title')}
     >
       <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="member" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#2E6BF0" stopOpacity={0.55} />
-            <Stop offset="1" stopColor="#0E1A3A" stopOpacity={1} />
+            <Stop offset="0" stopColor={colors.memberFrom} stopOpacity={0.55} />
+            <Stop offset="1" stopColor={colors.memberTo} stopOpacity={1} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#member)" />
@@ -41,7 +42,9 @@ export function MemberCard({ name, phone, memberNo, points, onPress }: Props) {
           </Text>
           {phone ? <Text style={styles.phone}>{phone}</Text> : null}
         </View>
-        <ChevronRight size={20} color={colors.onActionMuted} strokeWidth={1.75} />
+        {onPress ? (
+          <ChevronRight size={20} color={colors.onActionMuted} strokeWidth={1.75} />
+        ) : null}
       </View>
       <View style={styles.bottom}>
         <View>
@@ -64,8 +67,7 @@ const styles = StyleSheet.create({
     padding: space.xl,
     gap: space.xxl,
     borderRadius: radius.panel,
-    backgroundColor: colors.raised,
-    borderTopColor: colors.scrimBorder,
+    backgroundColor: colors.surface,
   },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   who: { flex: 1, gap: 2 },

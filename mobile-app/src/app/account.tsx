@@ -1,12 +1,15 @@
-import { BadgeCheck, Mail, PenLine, Phone } from 'lucide-react-native';
+import { Stack } from 'expo-router';
+import { BadgeCheck, Mail, Phone } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EmailEditor } from '@/components/email-editor';
 import { Field } from '@/components/field';
 import { Pressable } from '@/components/pressable';
 import { SettingsRow, SettingsSection } from '@/components/settings-list';
+import { StatusPill } from '@/components/status-pill';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
+import { prettyPhone } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { saveName } from '@/lib/profile';
 import { showToast } from '@/lib/toast';
@@ -48,66 +51,57 @@ export default function AccountScreen() {
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
     >
+      <Stack.Screen
+        options={{
+          headerRight: () =>
+            busy ? (
+              <ActivityIndicator color={colors.action} />
+            ) : dirty ? (
+              <Pressable
+                onPress={save}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('account.save')}
+              >
+                <Text style={styles.headerSave}>{t('account.save')}</Text>
+              </Pressable>
+            ) : null,
+        }}
+      />
       <View style={styles.block}>
         <Text style={styles.group}>{t('account.name')}</Text>
-        <Field
-          onCanvas
-          value={name}
-          onChangeText={setName}
-          placeholder={t('account.namePlaceholder')}
-          maxLength={80}
-          autoCapitalize="words"
-          textContentType="name"
-          returnKeyType="done"
-          onSubmitEditing={save}
-        />
-        {dirty ? (
-          <Pressable
-            style={[styles.primary, busy && styles.disabled]}
-            disabled={busy}
-            onPress={save}
-            accessibilityRole="button"
-            accessibilityState={{ busy, disabled: busy }}
-          >
-            {busy ? (
-              <ActivityIndicator color={colors.onAction} />
-            ) : (
-              <Text style={styles.primaryText}>{t('account.save')}</Text>
-            )}
-          </Pressable>
-        ) : null}
+        <View style={styles.card}>
+          <Field
+            value={name}
+            onChangeText={setName}
+            placeholder={t('account.namePlaceholder')}
+            maxLength={80}
+            autoCapitalize="words"
+            textContentType="name"
+            returnKeyType="done"
+            onSubmitEditing={save}
+          />
+        </View>
       </View>
 
       <SettingsSection>
         {user.phone ? (
-          <SettingsRow icon={Phone} label={t('profile.phone')} value={user.phone} />
+          <SettingsRow icon={Phone} label={t('profile.phone')} value={prettyPhone(user.phone)} />
         ) : null}
         <SettingsRow
           icon={Mail}
           label={t('profile.email')}
-          detail={user.email ?? t('account.emailMissing')}
+          value={user.email ?? t('account.emailNone')}
           trailing={
             user.email && user.emailVerified ? (
-              // The status sits on the row it describes, not as loose text under the card.
-              <View style={styles.verified}>
-                <BadgeCheck size={14} color={colors.success} strokeWidth={2} />
-                <Text style={styles.verifiedText}>{t('profile.verified')}</Text>
-              </View>
+              <StatusPill tone="success" icon={BadgeCheck} label={t('profile.verified')} />
             ) : undefined
           }
-        />
-        <SettingsRow
-          icon={PenLine}
-          label={t(user.email ? 'profile.emailChange' : 'profile.emailAdd')}
           onPress={() => setEditingEmail(true)}
         />
       </SettingsSection>
 
-      <EmailEditor
-        hasEmail={!!user.email}
-        open={editingEmail}
-        onOpenChange={setEditingEmail}
-      />
+      <EmailEditor hasEmail={!!user.email} open={editingEmail} onOpenChange={setEditingEmail} />
     </ScrollView>
   );
 }
@@ -117,23 +111,11 @@ const styles = StyleSheet.create({
   content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxxl },
   block: { gap: space.sm },
   group: { ...type.footnote, color: colors.muted, marginLeft: space.xs },
-  primary: {
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
+  card: {
+    padding: space.md,
     borderRadius: radius.card,
-    backgroundColor: colors.action,
+    borderCurve: 'continuous',
+    backgroundColor: colors.surface,
   },
-  primaryText: { ...type.headline, color: colors.onAction },
-  disabled: { opacity: 0.4 },
-  verified: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 4,
-    paddingHorizontal: space.sm,
-    borderRadius: radius.pill,
-    backgroundColor: `${colors.success}1F`,
-  },
-  verifiedText: { ...type.footnote, color: colors.success },
+  headerSave: { ...type.headline, color: colors.action },
 });

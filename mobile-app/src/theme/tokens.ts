@@ -40,7 +40,16 @@ export const colors = {
   onActionMuted: 'rgba(255,255,255,0.85)',
   warningTint: 'rgba(251,191,36,0.45)',
   dangerFill: 'rgba(248,113,113,0.16)',
+  successFill: 'rgba(52,211,153,0.14)',
+  actionFill: 'rgba(43,127,255,0.16)',
   dangerEdge: 'rgba(248,113,113,0.4)',
+
+  /** Pure black: image fades and the wallet button's backing. */
+  shade: '#000000',
+
+  /** Member card gradient. */
+  memberFrom: '#2E6BF0',
+  memberTo: '#0E1A3A',
 
   /** The single light surface in the app (ticket stub / QR). */
   paper: '#F2EDE4',

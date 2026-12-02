@@ -1,19 +1,19 @@
 import { router } from 'expo-router';
 import {
   Building2,
-  CircleUserRound,
   Coins,
   FileText,
   Globe,
   Headset,
+  LogOut,
   Shield,
   UserRound,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button } from '@/components/button';
 import { MemberCard } from '@/components/member-card';
-import { Pressable } from '@/components/pressable';
 import { SettingsRow, SettingsSection } from '@/components/settings-list';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -75,15 +75,17 @@ export default function ProfileScreen() {
       ) : (
         <View style={styles.guest}>
           <View style={styles.guestHead}>
-            <CircleUserRound size={40} color={colors.muted} strokeWidth={1.5} />
+            <View style={styles.guestIcon}>
+              <UserRound size={24} color={colors.body} strokeWidth={1.75} />
+            </View>
             <View style={styles.guestText}>
               <Text style={styles.guestTitle}>{t('profile.guestTitle')}</Text>
               <Text style={styles.guestHint}>{t('profile.guestHint')}</Text>
             </View>
           </View>
-          <Pressable
-            style={[styles.primary, checkingLogin && styles.disabled]}
-            disabled={checkingLogin}
+          <Button
+            label={t('login.title')}
+            loading={checkingLogin}
             onPress={async () => {
               if (checkingLogin) return;
               setCheckingLogin(true);
@@ -93,15 +95,7 @@ export default function ProfileScreen() {
                 setCheckingLogin(false);
               }
             }}
-            accessibilityRole="button"
-            accessibilityState={{ busy: checkingLogin, disabled: checkingLogin }}
-          >
-            {checkingLogin ? (
-              <ActivityIndicator color={colors.onAction} />
-            ) : (
-              <Text style={styles.primaryText}>{t('login.title')}</Text>
-            )}
-          </Pressable>
+          />
         </View>
       )}
 
@@ -131,8 +125,13 @@ export default function ProfileScreen() {
           icon={Globe}
           label={t('profile.language')}
           value={t(locale === 'mn' ? 'lang.mn' : 'lang.en')}
-          onPress={() => setLocale(locale === 'mn' ? 'en' : 'mn')}
-          noChevron
+          onPress={() =>
+            Alert.alert(t('profile.language'), undefined, [
+              { text: t('lang.mn'), onPress: () => setLocale('mn') },
+              { text: t('lang.en'), onPress: () => setLocale('en') },
+              { text: t('common.cancel'), style: 'cancel' },
+            ])
+          }
         />
       </SettingsSection>
 
@@ -155,19 +154,16 @@ export default function ProfileScreen() {
       </SettingsSection>
 
       {signedIn ? (
-        <Pressable
-          style={[styles.logout, loggingOut && styles.disabled]}
-          disabled={loggingOut}
-          onPress={askLogout}
-          accessibilityRole="button"
-          accessibilityState={{ busy: loggingOut, disabled: loggingOut }}
-        >
-          {loggingOut ? (
-            <ActivityIndicator color={colors.danger} />
-          ) : (
-            <Text style={styles.logoutText}>{t('profile.logout')}</Text>
-          )}
-        </Pressable>
+        <SettingsSection>
+          <SettingsRow
+            icon={LogOut}
+            label={t('profile.logout')}
+            tone="danger"
+            align="center"
+            onPress={askLogout}
+            trailing={loggingOut ? <ActivityIndicator color={colors.danger} /> : undefined}
+          />
+        </SettingsSection>
       ) : null}
     </ScrollView>
   );
@@ -180,22 +176,20 @@ const styles = StyleSheet.create({
   guest: {
     gap: space.lg,
     padding: space.lg,
-    borderRadius: radius.card,
-    backgroundColor: colors.raised,
+    borderRadius: radius.panel,
+    borderCurve: 'continuous',
+    backgroundColor: colors.surface,
   },
   guestHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  guestIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   guestText: { flex: 1, gap: 2 },
   guestTitle: { ...type.headline, color: colors.ink },
   guestHint: { ...type.caption, color: colors.muted },
-  primary: {
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.inner + 2,
-    backgroundColor: colors.action,
-  },
-  primaryText: { ...type.headline, color: colors.onAction },
-  disabled: { opacity: 0.4 },
-  logout: { alignItems: 'center', justifyContent: 'center', height: 48 },
-  logoutText: { ...type.bodyMedium, color: colors.danger },
 });

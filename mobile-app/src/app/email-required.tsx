@@ -1,5 +1,5 @@
 import { router, useIsFocused } from 'expo-router';
-import { Mail } from 'lucide-react-native';
+import { LogOut, Mail } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmailEditor } from '@/components/email-editor';
-import { Pressable } from '@/components/pressable';
+import { SettingsRow, SettingsSection } from '@/components/settings-list';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { needsEmail } from '@/lib/member';
@@ -75,19 +75,16 @@ export default function EmailRequiredScreen() {
           <Text style={styles.text}>{t('emailRequired.body')}</Text>
         </View>
         <EmailEditor hasEmail={!!user?.email} defaultOpen />
-        <Pressable
-          style={styles.signOut}
-          disabled={leaving}
-          onPress={signOut}
-          accessibilityRole="button"
-          accessibilityState={{ busy: leaving, disabled: leaving }}
-        >
-          {leaving ? (
-            <ActivityIndicator color={colors.muted} />
-          ) : (
-            <Text style={styles.signOutText}>{t('profile.logout')}</Text>
-          )}
-        </Pressable>
+        <SettingsSection>
+          <SettingsRow
+            icon={LogOut}
+            label={t('profile.logout')}
+            tone="danger"
+            align="center"
+            onPress={signOut}
+            trailing={leaving ? <ActivityIndicator color={colors.danger} /> : undefined}
+          />
+        </SettingsSection>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -99,6 +96,4 @@ const styles = StyleSheet.create({
   head: { gap: space.sm },
   title: { ...type.title, color: colors.ink },
   text: { ...type.body, color: colors.muted },
-  signOut: { alignItems: 'center', paddingVertical: space.md },
-  signOutText: { ...type.bodyMedium, color: colors.muted },
 });

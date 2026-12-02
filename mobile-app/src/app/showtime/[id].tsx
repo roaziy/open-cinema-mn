@@ -19,19 +19,20 @@ import { ErrorState } from '@/components/state-views';
 import { SeatViewOverlay } from '@/features/seat-view/SeatViewOverlay';
 import { useSeatView } from '@/features/seat-view/use-seat-view';
 import { useI18n } from '@/i18n';
+import { formatMonthDay } from '@/lib/format';
 import { layoutSeats } from '@/lib/seat-layout';
 import { liveHolds, seatLabel, useMyHolds, useSeatActions, useSeatMap } from '@/lib/seats';
 import { useSeatStream } from '@/lib/sse';
 import { showToast } from '@/lib/toast';
 import type { Hold } from '@/shared';
-import { formatUbTime } from '@/shared';
+import { formatUbTime, ubDate } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
 export { ScreenError as ErrorBoundary } from '@/components/state-views';
 
 export default function SeatMapScreen() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   // `mode=2d` forces the 3D fallback and `hold=1` stays on the top-down start; both dev only.
   const { id, mode, hold } = useLocalSearchParams<{ id: string; mode?: string; hold?: string }>();
   const { width } = useWindowDimensions();
@@ -186,9 +187,8 @@ export default function SeatMapScreen() {
                 <Text style={styles.meta} numberOfLines={1}>
                   {[
                     show.branch.name,
+                    `${formatMonthDay(ubDate(show.startsAt), locale)}, ${formatUbTime(show.startsAt)}`,
                     show.hallName,
-                    `${formatUbTime(show.startsAt)}`,
-                    show.format,
                   ].join('  ·  ')}
                 </Text>
               </View>

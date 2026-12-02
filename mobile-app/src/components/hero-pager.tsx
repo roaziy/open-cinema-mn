@@ -15,12 +15,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import type { MovieSummary } from '@/shared';
-import { colors, radius, space } from '@/theme/tokens';
+import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
+import { Button } from './button';
 import { Fade } from './fade';
 import { KeyArt } from './key-art';
 import { blurbOf, MovieMeta, MovieTitle } from './movie-headline';
-import { Pressable } from './pressable';
 
 /** Room under the button for the page dots. */
 const DOTS_ROOM = 38;
@@ -195,14 +195,13 @@ function Page({
                   </Text>
                 ) : null}
               </View>
-              <Pressable
+              <Button
+                shape="pill"
                 style={styles.cta}
+                label={t('home.book')}
                 onPress={book}
-                accessibilityRole="button"
                 accessibilityLabel={`${movie.title} — ${t('home.book').toLowerCase()}`}
-              >
-                <Text style={styles.ctaText}>{t('home.book')}</Text>
-              </Pressable>
+              />
             </View>
           </RNPressable>
         </Link.Trigger>
@@ -233,16 +232,7 @@ const styles = StyleSheet.create({
   title: { ...type.largeTitle, fontSize: 30, lineHeight: 36 },
   blurb: { ...type.caption, color: colors.body, textAlign: 'center' },
   // Full width like the movie page's button.
-  cta: {
-    alignSelf: 'stretch',
-    marginHorizontal: space.lg,
-    backgroundColor: colors.action,
-    borderRadius: radius.pill,
-    height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: { ...type.headline, color: colors.onAction },
+  cta: { alignSelf: 'stretch', marginHorizontal: space.lg },
   dots: {
     position: 'absolute',
     bottom: space.sm,

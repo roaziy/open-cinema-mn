@@ -7,8 +7,9 @@ import { otpErrorKey } from '@/lib/otp-errors';
 import { requestEmailCode, verifyEmailCode } from '@/lib/profile';
 import { showToast } from '@/lib/toast';
 import { normalizeEmail } from '@/shared';
-import { colors, radius, space } from '@/theme/tokens';
+import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
+import { Button } from './button';
 import { Field } from './field';
 import { OtpEntry } from './otp-entry';
 import { Pressable } from './pressable';
@@ -100,19 +101,14 @@ export function EmailEditor({
             onSubmitEditing={send}
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Pressable
-            style={[styles.primary, (!normalized || busy) && styles.disabled]}
-            disabled={!normalized || busy}
+          <Button
+            label={t('profile.sendCode')}
+            loading={busy}
+            disabled={!normalized}
             onPress={send}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !normalized || busy }}
-          >
-            <Text style={styles.primaryText}>{t('profile.sendCode')}</Text>
-          </Pressable>
+          />
           {defaultOpen ? null : (
-            <Pressable onPress={close} accessibilityRole="button">
-              <Text style={styles.cancel}>{t('common.cancel')}</Text>
-            </Pressable>
+            <Button variant="secondary" size="md" label={t('common.cancel')} onPress={close} />
           )}
         </>
       ) : (
@@ -138,20 +134,5 @@ const styles = StyleSheet.create({
   linkRow: { paddingVertical: space.xs },
   link: { ...type.bodyMedium, color: colors.action },
   editor: { gap: space.md },
-  primary: {
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.inner + 2,
-    backgroundColor: colors.action,
-  },
-  primaryText: { ...type.headline, color: colors.onAction },
-  cancel: {
-    ...type.bodyMedium,
-    color: colors.body,
-    textAlign: 'center',
-    paddingVertical: space.xs,
-  },
-  disabled: { opacity: 0.4 },
   error: { ...type.caption, color: colors.danger },
 });

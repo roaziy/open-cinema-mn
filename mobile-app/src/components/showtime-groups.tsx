@@ -19,6 +19,7 @@ import { FormatMark } from './format-mark';
 import { Pressable } from './pressable';
 import { Skeleton } from './skeleton';
 import { EmptyState, ErrorState } from './state-views';
+import { StatusPill } from './status-pill';
 
 const FEW_LEFT = 10;
 /** Height of the building photo that heads each branch's card. */
@@ -35,6 +36,8 @@ type Props = {
   onPick: (slot: ShowtimeSlot) => void;
   /** The cinema picked when the screen opens (coming from that cinema's page). */
   initialBranch?: string | null;
+  /** No day of the week has any showing: say so, instead of asking for another day. */
+  weekEmpty?: boolean;
 };
 
 /**
@@ -51,6 +54,7 @@ export function ShowtimeGroups({
   onRetry,
   onPick,
   initialBranch = null,
+  weekEmpty = false,
 }: Props) {
   const { t } = useI18n();
   const branches = useBranches().data ?? [];
@@ -87,7 +91,10 @@ export function ShowtimeGroups({
       ) : error ? (
         <ErrorState error={error} onRetry={onRetry} />
       ) : shown.length === 0 ? (
-        <EmptyState title={t('showtimes.empty')} hint={t('showtimes.emptyHint')} />
+        <EmptyState
+          title={weekEmpty ? t('showtimes.emptyWeek') : t('showtimes.empty')}
+          hint={weekEmpty ? t('showtimes.emptyWeekHint') : t('showtimes.emptyHint')}
+        />
       ) : (
         shown.map(({ branch, showtimes }) => (
           <View key={branch.id} style={styles.card}>
@@ -151,13 +158,16 @@ function Chip({
 }) {
   return (
     <Pressable
-      style={[styles.chip, on && styles.chipOn, quiet && !on && styles.dim]}
+      style={[styles.chip, on && styles.chipOn]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
     >
       {on ? <Check size={15} color={colors.onAction} strokeWidth={2.25} /> : null}
-      <Text style={[styles.chipText, on && styles.chipTextOn]} numberOfLines={1}>
+      <Text
+        style={[styles.chipText, on && styles.chipTextOn, quiet && !on && styles.chipTextQuiet]}
+        numberOfLines={1}
+      >
         {label}
       </Text>
     </Pressable>
@@ -190,11 +200,7 @@ export function Slot({
   const price = formatMnt(slot.priceStandard);
   return (
     <RNPressable
-      style={({ pressed }) => [
-        styles.slot,
-        pressed && !soldOut && styles.slotPressed,
-        soldOut && styles.dim,
-      ]}
+      style={({ pressed }) => [styles.slot, pressed && !soldOut && styles.slotPressed]}
       onPress={() => {
         haptic.select();
         onPress();
@@ -217,11 +223,17 @@ export function Slot({
             <View style={styles.markRule} />
           </>
         ) : null}
-        <Text style={styles.start}>{start}</Text>
+        <Text style={[styles.start, soldOut && styles.startOff]}>{start}</Text>
       </View>
-      <Text style={[styles.seats, few && styles.few]} numberOfLines={1}>
-        {seats}
-      </Text>
+      {soldOut ? (
+        <StatusPill tone="neutral" label={seats} style={styles.seatPill} />
+      ) : few ? (
+        <StatusPill tone="warning" label={seats} style={styles.seatPill} />
+      ) : (
+        <Text style={styles.seats} numberOfLines={1}>
+          {seats}
+        </Text>
+      )}
     </RNPressable>
   );
 }
@@ -245,6 +257,7 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.action },
   chipText: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: colors.body },
   chipTextOn: { color: colors.onAction },
+  chipTextQuiet: { color: colors.hint },
   divider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.hairline,
@@ -278,7 +291,6 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   slotPressed: { backgroundColor: colors.hairline },
-  dim: { opacity: 0.4 },
   slotTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   marks: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   markRule: { width: StyleSheet.hairlineWidth, height: 16, backgroundColor: colors.muted },
@@ -290,5 +302,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   seats: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.muted },
-  few: { color: colors.warning },
+  startOff: { color: colors.muted },
+  seatPill: { height: 20, alignSelf: 'center' },
 });

@@ -1,6 +1,18 @@
 import type { TKey } from './mn';
 
 export const en: Record<TKey, string> = {
+  'error.networkTitle': 'No internet connection',
+  'error.genericTitle': "Couldn't load",
+  'checkout.loginHint': 'Your details fill in and you earn points',
+  'tickets.browse': 'Pick a film',
+  'tickets.guestHint': 'Log in and the tickets you bought earlier will show here.',
+  'movie.noShows': 'No showings this week',
+  'showtimes.emptyWeek': 'No showings this week',
+  'showtimes.emptyWeekHint': 'New showtimes will appear here as soon as they are added.',
+  'account.emailNone': 'Not added',
+  'ticket.cancelledShort': 'Cancelled',
+  'pay.amount': 'Amount due',
+  'pay.issuing': 'Preparing your ticket…',
   'tabs.movies': 'Movies',
   'tabs.tickets': 'Tickets',
   'tabs.profile': 'Profile',

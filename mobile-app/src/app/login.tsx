@@ -1,23 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button } from '@/components/button';
 import { EmailEditor } from '@/components/email-editor';
 import { Field } from '@/components/field';
 import { OtpEntry } from '@/components/otp-entry';
 import { Pressable } from '@/components/pressable';
+import { Segmented } from '@/components/segmented';
 import { useI18n } from '@/i18n';
 import { getUser, requestOtp } from '@/lib/auth';
 import { getContact } from '@/lib/checkout-store';
+import { prettyPhone } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { localPhone } from '@/lib/local-phone';
 import { loginKeepingHolds } from '@/lib/login-flow';
@@ -27,17 +23,12 @@ import { afterCode, afterLogin } from '@/lib/purchase-flow';
 import { seatKeys, seatLabel } from '@/lib/seats';
 import { showToast } from '@/lib/toast';
 import { normalizeEmail, normalizePhone, type OtpChannel, type SeatMap } from '@/shared';
-import { colors, radius, space } from '@/theme/tokens';
+import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
 export { ScreenError as ErrorBoundary } from '@/components/state-views';
 
 type Mode = 'phone' | 'email';
-
-/** "+97699112233" -> "+976 9911 2233" */
-function prettyPhone(e164: string): string {
-  return `+976 ${e164.slice(4, 8)} ${e164.slice(8)}`;
-}
 
 export default function LoginScreen() {
   const { t } = useI18n();
@@ -159,22 +150,15 @@ export default function LoginScreen() {
           </Animated.View>
         ) : step === 'contact' ? (
           <Animated.View entering={FadeIn.duration(160)} style={styles.stack}>
-            <View style={styles.segment} accessibilityRole="tablist">
-              {(['phone', 'email'] as const).map((m) => (
-                <Pressable
-                  key={m}
-                  feedback={false}
-                  style={[styles.segItem, mode === m && styles.segOn]}
-                  onPress={() => switchMode(m)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: mode === m }}
-                >
-                  <Text style={[styles.segText, mode === m && styles.segTextOn]}>
-                    {t(m === 'phone' ? 'login.phone' : 'login.email')}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+            <Segmented
+              feedback={false}
+              value={mode}
+              onChange={switchMode}
+              items={[
+                { key: 'phone', label: t('login.phone') },
+                { key: 'email', label: t('login.email') },
+              ]}
+            />
 
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>
@@ -198,25 +182,14 @@ export default function LoginScreen() {
                 placeholder={t(
                   mode === 'phone' ? 'login.phonePlaceholder' : 'login.emailPlaceholder',
                 )}
-                returnKeyType="next"
+                returnKeyType="go"
                 onSubmitEditing={send}
               />
             </View>
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
-            <Pressable
-              style={[styles.primary, (!normalized || busy) && styles.disabled]}
-              disabled={!normalized || busy}
-              onPress={send}
-              accessibilityRole="button"
-            >
-              {busy ? (
-                <ActivityIndicator color={colors.onAction} />
-              ) : (
-                <Text style={styles.primaryText}>{t('login.next')}</Text>
-              )}
-            </Pressable>
+            <Button label={t('login.next')} disabled={!normalized} loading={busy} onPress={send} />
           </Animated.View>
         ) : (
           <Animated.View entering={FadeIn.duration(160)}>
@@ -244,33 +217,7 @@ const styles = StyleSheet.create({
   close: { paddingVertical: space.xs, paddingLeft: space.md },
   closeText: { ...type.bodyMedium, color: colors.body },
   stack: { gap: space.lg },
-  // Shop.mn segmented control: a pill track with a raised thumb.
-  segment: {
-    flexDirection: 'row',
-    backgroundColor: colors.track,
-    borderRadius: radius.pill,
-    padding: 3,
-  },
-  segItem: {
-    flex: 1,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-  },
-  segOn: { backgroundColor: colors.thumb, boxShadow: '0 1px 2px rgba(0,0,0,0.3)' },
-  segText: { ...type.bodyMedium, color: colors.muted },
-  segTextOn: { color: colors.ink },
   field: { gap: space.sm },
   fieldLabel: { ...type.caption, color: colors.muted },
   error: { ...type.caption, color: colors.danger },
-  primary: {
-    height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.card,
-    backgroundColor: colors.action,
-  },
-  primaryText: { ...type.headline, color: colors.onAction },
-  disabled: { opacity: 0.4 },
 });

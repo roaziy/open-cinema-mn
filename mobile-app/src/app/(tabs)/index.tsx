@@ -5,12 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CinemaRow } from '@/components/cinema-row';
 import { HeroPager, heroHeight } from '@/components/hero-pager';
 import { PosterRow, PosterRowSkeleton } from '@/components/poster-row';
+import { ScreenEdge } from '@/components/screen-edge';
 import { Skeleton } from '@/components/skeleton';
 import { EmptyState, ErrorState } from '@/components/state-views';
 import { TrendingRow } from '@/components/trending-row';
 import { useI18n } from '@/i18n';
 import { useMovies, useTrending } from '@/lib/catalog';
-import { formatMonthDay } from '@/lib/format';
+import { shortDay } from '@/lib/format';
 import { mainGenre } from '@/lib/genres';
 import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
@@ -20,6 +21,7 @@ export { ScreenError as ErrorBoundary } from '@/components/state-views';
 export default function MoviesScreen() {
   const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const now = useMovies('now');
   const soon = useMovies('soon');
   // Both may be missing on an API from before them: their sections then simply do not show.
@@ -75,7 +77,7 @@ export default function MoviesScreen() {
           <PosterRow
             title={t('home.nowShowing')}
             movies={now.data}
-            caption={(m) => [m.ageRating, mainGenre(m, locale)].filter(Boolean).join(' · ')}
+            caption={(m) => mainGenre(m, locale) ?? ''}
           />
         ) : null}
 
@@ -87,7 +89,7 @@ export default function MoviesScreen() {
           <PosterRow
             title={t('home.presale')}
             movies={presale.data}
-            caption={(m) => t('home.opens', { date: formatMonthDay(m.releaseDate, locale) })}
+            caption={(m) => t('movie.opens', { date: shortDay(m.releaseDate) })}
           />
         ) : null}
 
@@ -96,7 +98,7 @@ export default function MoviesScreen() {
             <PosterRow
               title={t('home.comingSoon')}
               movies={later}
-              caption={(m) => t('home.opens', { date: formatMonthDay(m.releaseDate, locale) })}
+              caption={(m) => t('movie.opens', { date: shortDay(m.releaseDate) })}
             />
           ) : null
         ) : soon.isError ? (
@@ -117,6 +119,7 @@ export default function MoviesScreen() {
 
         <CinemaRow />
       </Animated.ScrollView>
+      <ScreenEdge scrollY={scrollY} from={heroHeight(width) - insets.top - 60} top={insets.top} />
     </View>
   );
 }

@@ -64,7 +64,7 @@ export default function BranchesSheet() {
                 iconInset={56}
               />
               <View style={styles.photoFade} pointerEvents="none">
-                <Fade color="#000000" strength={0.82} />
+                <Fade color={colors.shade} strength={0.82} />
               </View>
               <View style={styles.photoText}>
                 <Text style={styles.photoTitle} numberOfLines={1}>
@@ -113,7 +113,11 @@ function Row(props: {
           </Text>
         ) : null}
       </View>
-      {props.on ? <Check size={18} color={colors.action} strokeWidth={2.25} /> : null}
+      {props.on ? (
+        <View style={styles.rowTick}>
+          <Check size={16} color={colors.onAction} strokeWidth={2.75} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -124,7 +128,7 @@ const styles = StyleSheet.create({
   title: { ...type.title, color: colors.ink, marginTop: space.sm },
   card: {
     borderCurve: 'continuous',
-    backgroundColor: colors.raised,
+    backgroundColor: colors.fill,
     borderRadius: radius.panel,
     padding: space.sm,
     gap: space.xs,
@@ -143,7 +147,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.panel,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: colors.raised,
+    backgroundColor: colors.fill,
   },
   photoFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 96 },
   photoText: { position: 'absolute', left: space.lg, right: space.lg, bottom: space.md, gap: 2 },
@@ -154,6 +158,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: space.md,
     right: space.md,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.action,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowTick: {
     width: 28,
     height: 28,
     borderRadius: 14,
