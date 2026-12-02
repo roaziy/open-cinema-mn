@@ -77,7 +77,7 @@ export function trustedImageUrl(
   }
 }
 
-async function download(url: string): Promise<Buffer> {
+export async function download(url: string): Promise<Buffer> {
   if (!trustedImageUrl(url)) throw new Error('banner is not in this server’s storage');
   const res = await fetch(url, { signal: AbortSignal.timeout(8_000), redirect: 'error' });
   if (!res.ok) throw new Error(`banner ${res.status}`);

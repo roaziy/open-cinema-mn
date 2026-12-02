@@ -12,6 +12,7 @@ import { BACKEND_ROOT } from './lib/paths';
 import { createLimiters } from './lib/rate-limit';
 import { SeatHub } from './lib/seat-hub';
 import { createMessages, type Messages } from './messages';
+import { emailPoster } from './messages/poster';
 import { createPayments, type PaymentProvider } from './payments/provider';
 import { createAdminRouter } from './routes/admin';
 import { createAuthRouter } from './routes/auth';
@@ -75,6 +76,20 @@ export function createApp(over: Partial<AppDeps> = {}): Express {
     (_req, res) => {
       res.set('Cache-Control', 'public, max-age=86400');
       res.sendFile(EMAIL_LOGO);
+    },
+  );
+  // The film's poster for the order email, from this host for the same reason.
+  app.get(
+    '/email/poster/:file',
+    helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }),
+    async (req, res) => {
+      const id = req.params.file.replace(/\.jpg$/, '');
+      const jpg = /^[0-9a-f-]{36}$/i.test(id) ? await emailPoster(deps.db, id) : null;
+      if (!jpg) {
+        res.status(404).end();
+        return;
+      }
+      res.set('Cache-Control', 'public, max-age=604800').type('jpeg').send(jpg);
     },
   );
   app.use(helmet());
