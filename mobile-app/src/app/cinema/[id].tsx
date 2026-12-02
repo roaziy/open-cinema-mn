@@ -294,15 +294,17 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   filmTitle: { flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink },
   genres: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  // Filled, not outlined: a hairline alone washes out over the blurred art.
   genre: {
     height: 26,
     paddingHorizontal: 10,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.hairline,
+    backgroundColor: colors.chipFill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.chipBorder,
     justifyContent: 'center',
   },
-  genreText: { ...type.caption, fontSize: 12, color: colors.body },
+  genreText: { ...type.caption, fontSize: 12, color: colors.ink },
   grid: {
     padding: space.md,
     gap: space.sm,
