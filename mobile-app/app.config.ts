@@ -48,6 +48,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    // Apple's map view (expo-maps) needs iOS 17.
+    ['expo-build-properties', { ios: { deploymentTarget: '17.0' } }],
     'expo-asset',
     [
       'expo-splash-screen',

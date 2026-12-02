@@ -1,6 +1,9 @@
+import { requireOptionalNativeModule } from 'expo';
 import { Image } from 'expo-image';
+import type { AppleMaps as AppleMapsNs } from 'expo-maps';
 import { Film } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import type { ComponentType } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/type';
 import { Pressable } from './pressable';
@@ -11,6 +14,17 @@ const ZOOM = 16;
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas';
 /** The dark streets, then their names over them. */
 const LAYERS = ['World_Dark_Gray_Base', 'World_Dark_Gray_Reference'] as const;
+
+/**
+ * Apple's own map (expo-maps), only in a build that has it: an app installed before it was
+ * added falls back to the still map below instead of failing on a missing native view.
+ */
+const AppleMapView: ComponentType<AppleMapsNs.MapProps> | null =
+  Platform.OS === 'ios' && requireOptionalNativeModule('ExpoAppleMaps')
+    ? // Loaded only when the native view exists, so no static import.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('expo-maps').AppleMaps.View
+    : null;
 
 /** Web Mercator: the world pixel of a point at a zoom level (256 px tiles). */
 function worldPixel(lat: number, lng: number, zoom: number): { x: number; y: number } {
@@ -23,10 +37,55 @@ function worldPixel(lat: number, lng: number, zoom: number): { x: number; y: num
 }
 
 /**
- * A still map of a cinema's street, its pin in the middle: Esri's dark canvas tiles laid edge
- * to edge (no map library, so no native module and no rebuild). A tap hands over to the maps app.
+ * The cinema on a map: Apple Maps in its dark style with the cinema pinned, held still under a
+ * tap that hands over to the maps app. Without Apple's map (Android, an older build), a still
+ * picture of the street from Esri's dark canvas tiles with the same pin.
  */
-export function CinemaMap({
+export function CinemaMap(props: {
+  lat: number;
+  lng: number;
+  name: string;
+  width: number;
+  height: number;
+  onPress: () => void;
+}) {
+  const { lat, lng, name, width, height, onPress } = props;
+  if (!AppleMapView) return <StillMap {...props} />;
+  return (
+    <View style={[styles.box, { width, height }]}>
+      <AppleMapView
+        style={StyleSheet.absoluteFill}
+        cameraPosition={{ coordinates: { latitude: lat, longitude: lng }, zoom: 15.5 }}
+        colorScheme={'DARK' as AppleMapsNs.MapColorScheme}
+        markers={[
+          {
+            id: 'cinema',
+            coordinates: { latitude: lat, longitude: lng },
+            title: name,
+            systemImage: 'film',
+            tintColor: colors.action,
+          },
+        ]}
+        properties={{ pointsOfInterest: { including: [] } }}
+        uiSettings={{
+          compassEnabled: false,
+          myLocationButtonEnabled: false,
+          scaleBarEnabled: false,
+        }}
+      />
+      {/* The map does not move: the whole of it is one tap into the maps app. */}
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onPress}
+        accessibilityRole="link"
+        accessibilityLabel={name}
+      />
+    </View>
+  );
+}
+
+/** Esri's dark canvas tiles laid edge to edge around the cinema, its pin in the middle. */
+function StillMap({
   lat,
   lng,
   name,
