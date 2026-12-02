@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { makeArtwork, makeThumbnail, trustedImageUrl, walletImages } from '../src/wallet/images';
 import { headerTime, passColours, ubIso } from '../src/wallet/pass';
-import { makeStrip, trustedImageUrl, walletStrip } from '../src/wallet/strip';
 
 const luminance = (rgb: string) => {
   const [r, g, b] = (rgb.match(/\d+/g) ?? []).map(Number).map((c) => {
@@ -34,26 +34,35 @@ describe('ubIso', () => {
   });
 });
 
-describe('makeStrip', () => {
-  it('builds the three Wallet sizes, sharp at the top, melted into the pass colour below', async () => {
-    const image = await sharp({
-      create: { width: 960, height: 540, channels: 3, background: '#f0e0d0' },
-    })
-      .png()
-      .toBuffer();
-    const strip = await makeStrip(image, '#102030');
-    const sizes = await Promise.all([strip.x1, strip.x2, strip.x3].map((b) => sharp(b).metadata()));
+const solid = (width: number, height: number, background: string) =>
+  sharp({ create: { width, height, channels: 3, background } })
+    .png()
+    .toBuffer();
+
+describe('makeArtwork', () => {
+  it('builds the three Wallet sizes: shaded at the top, melted into the pass colour before the code', async () => {
+    const artwork = await makeArtwork(await solid(600, 900, '#f0e0d0'), '#102030');
+    const sizes = await Promise.all(
+      [artwork.x1, artwork.x2, artwork.x3].map((b) => sharp(b).metadata()),
+    );
     expect(sizes.map((m) => [m.width, m.height])).toEqual([
-      [375, 98],
-      [750, 196],
-      [1125, 294],
+      [358, 448],
+      [716, 896],
+      [1074, 1344],
     ]);
-    const { data, info } = await sharp(strip.x3)
+    const { data, info } = await sharp(artwork.x3)
       .removeAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true });
     const px = (y: number) => [...data.subarray(y * info.width * 3, y * info.width * 3 + 3)];
-    expect(px(0)).toEqual([0xf0, 0xe0, 0xd0]);
+    // The top is darkened by the shade, the middle is the poster, the bottom is the pass colour.
+    expect(px(0)[0] ?? 255).toBeLessThan(0xf0 * 0.6);
+    expect(px(Math.floor(info.height * 0.21))).toEqual([0xf0, 0xe0, 0xd0]);
+    // The code sits from about 48% down: the zone behind it is already the flat pass colour.
+    const behindCode = px(Math.floor(info.height * 0.5));
+    expect(
+      Math.max(...behindCode.map((c, i) => Math.abs(c - ([0x10, 0x20, 0x30][i] ?? 0)))),
+    ).toBeLessThanOrEqual(3);
     const bottom = px(info.height - 1);
     expect(
       Math.max(...bottom.map((c, i) => Math.abs(c - ([0x10, 0x20, 0x30][i] ?? 0)))),
@@ -61,33 +70,78 @@ describe('makeStrip', () => {
   });
 });
 
-describe('walletStrip', () => {
-  const png = () =>
-    sharp({ create: { width: 400, height: 200, channels: 3, background: '#555' } })
-      .png()
-      .toBuffer();
+describe('makeArtwork title', () => {
+  it('draws long Cyrillic and short titles above the code zone, which stays flat', async () => {
+    const poster = await solid(600, 900, '#304050');
+    const raw = (b: Buffer) => sharp(b).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const [plain, long, short] = await Promise.all([
+      makeArtwork(poster, '#102030'),
+      makeArtwork(poster, '#102030', 'Галзуу Макс: Уурын зам & <Дэлхий>'),
+      makeArtwork(poster, '#102030', 'Cycle'),
+    ]);
+    const base = await raw(plain.x3);
+    for (const art of [long, short]) {
+      const { data, info } = await raw(art.x3);
+      expect(data.equals(base.data)).toBe(false);
+      // The title ends at 40% of the height: the barcode zone below it stays flat pass colour.
+      const row = Math.floor(info.height * 0.48);
+      const px = [...data.subarray(row * info.width * 3 + 300, row * info.width * 3 + 303)];
+      expect(
+        Math.max(...px.map((c, i) => Math.abs(c - ([0x10, 0x20, 0x30][i] ?? 0)))),
+      ).toBeLessThanOrEqual(3);
+    }
+  });
+});
 
-  it('builds once per banner and colour', async () => {
+describe('makeThumbnail', () => {
+  it('builds the poster as a 60 x 90 point thumbnail at three scales', async () => {
+    const thumb = await makeThumbnail(await solid(960, 540, '#335577'));
+    const sizes = await Promise.all([thumb.x1, thumb.x2, thumb.x3].map((b) => sharp(b).metadata()));
+    expect(sizes.map((m) => [m.width, m.height])).toEqual([
+      [60, 90],
+      [120, 180],
+      [180, 270],
+    ]);
+  });
+});
+
+describe('walletImages', () => {
+  it('builds once per poster and colour', async () => {
     let calls = 0;
     const load = async () => {
       calls++;
-      return png();
+      return solid(400, 600, '#555');
     };
-    const a = await walletStrip('https://x/banner-once.png', '#101010', load);
-    const b = await walletStrip('https://x/banner-once.png', '#101010', load);
+    const a = await walletImages(['https://x/poster-once.png'], '#101010', 'Title', load);
+    const b = await walletImages(['https://x/poster-once.png'], '#101010', 'Title', load);
     expect(a).not.toBeNull();
     expect(b).toBe(a);
     expect(calls).toBe(1);
   });
 
-  it('issues no strip when the banner cannot be loaded, and retries next time', async () => {
+  it('falls back to the banner when the poster cannot be loaded', async () => {
+    const load = async (url: string) => {
+      if (url.includes('poster')) throw new Error('404');
+      return solid(400, 200, '#555');
+    };
+    expect(
+      await walletImages(
+        ['https://x/poster-gone.png', 'https://x/banner.png'],
+        '#101010',
+        'Title',
+        load,
+      ),
+    ).not.toBeNull();
+  });
+
+  it('issues no images when nothing can be loaded, and retries next time', async () => {
     let calls = 0;
     const failing = async () => {
       calls++;
       throw new Error('404');
     };
-    expect(await walletStrip('https://x/missing.png', '#101010', failing)).toBeNull();
-    expect(await walletStrip('https://x/missing.png', '#101010', failing)).toBeNull();
+    expect(await walletImages(['https://x/missing.png'], '#101010', 'Title', failing)).toBeNull();
+    expect(await walletImages(['https://x/missing.png'], '#101010', 'Title', failing)).toBeNull();
     expect(calls).toBe(2);
   });
 });
@@ -95,9 +149,16 @@ describe('walletStrip', () => {
 describe('trustedImageUrl', () => {
   const e = { API_PUBLIC_URL: 'http://localhost:8080', R2_PUBLIC_URL: 'https://media.example.com' };
 
-  it('allows only this server’s own storage', () => {
+  it('allows this server’s own storage', () => {
     expect(trustedImageUrl('http://localhost:8080/media/posters/a.png', e)).toBe(true);
     expect(trustedImageUrl('https://media.example.com/media/x.png', e)).toBe(true);
+  });
+
+  it('also allows the public TMDB image host, over its own origin only', () => {
+    expect(trustedImageUrl('https://image.tmdb.org/t/p/w780/a.jpg', e)).toBe(true);
+    expect(trustedImageUrl('http://image.tmdb.org/t/p/w780/a.jpg', e)).toBe(false);
+    expect(trustedImageUrl('https://image.tmdb.org.evil.example/a.jpg', e)).toBe(false);
+    expect(trustedImageUrl('https://tmdb.org/a.jpg', e)).toBe(false);
   });
 
   it('refuses any other address, including internal ones', () => {

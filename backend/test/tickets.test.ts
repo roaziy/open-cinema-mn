@@ -450,9 +450,10 @@ describe('wallet pass', () => {
       const from = text.indexOf('{"formatVersion"');
       const passJson = JSON.parse(text.slice(from, text.indexOf('PK\x03\x04', from)));
       expect(passJson).toMatchObject({
-        logoText: 'Other Op',
         organizationName: 'Other Op',
         description: 'Movie ticket',
+        posterGeneric: { footerFields: [expect.objectContaining({ key: 'branch' })] },
+        generic: { primaryFields: [expect.objectContaining({ key: 'movie' })] },
         relevantDate: '2026-11-08T11:00:00.000Z',
         locations: [{ latitude: 47.9, longitude: 106.9 }],
         relevantDates: [
