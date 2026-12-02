@@ -77,6 +77,11 @@ export function TrailerBanner({
     });
     return () => sub.remove();
   }, [shown]);
+  // Leaving the screen drops the player; back in front a fresh one loads, so the banner must
+  // start hidden again, or that player's black page shows until its video plays.
+  useEffect(() => {
+    if (!focused) shown.set(0);
+  }, [focused, shown]);
   const id = url ? youtubeId(url) : null;
   const frame = useQuery({
     queryKey: ['trailer-frame', id],
