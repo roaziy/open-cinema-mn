@@ -12,6 +12,7 @@ import {
   tickets,
   users,
 } from '../db/schema';
+import { env } from '../env';
 import { isDraining } from '../lib/drain';
 import { badRequest, conflict, notFound } from '../lib/errors';
 import { showtimeCancelledEmail } from '../messages/templates';
@@ -431,6 +432,7 @@ async function sendCancellationEmail(db: Db, deps: Deps, bookingId: string): Pro
         contactEmail: bookings.contactEmail,
         userEmail: users.email,
         verifiedAt: users.emailVerifiedAt,
+        movieId: movies.id,
         movieTitle: movies.title,
         branchName: branches.name,
         startsAt: showtimes.startsAt,
@@ -451,6 +453,7 @@ async function sendCancellationEmail(db: Db, deps: Deps, bookingId: string): Pro
       branchName: row.branchName,
       startsAt: row.startsAt,
       refundNote: REFUND_NOTE,
+      posterUrl: `${env.API_PUBLIC_URL}/email/poster/${row.movieId}.jpg`,
     });
     await deps.messages.email({ to, ...mail });
   } catch (err) {
