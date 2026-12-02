@@ -148,6 +148,7 @@ function WalletButton({ tickets }: { tickets: TicketView[] }) {
   const [busy, setBusy] = useState(false);
 
   const add = async (ticket: TicketView) => {
+    haptic.select();
     setBusy(true);
     const res = await addToWallet(ticket.id, t);
     setBusy(false);
@@ -173,8 +174,15 @@ function WalletButton({ tickets }: { tickets: TicketView[] }) {
     // Apple's button as Apple draws it (shape, artwork, label): the outlined variant, which is the
     // one for dark backgrounds. The app only gives it a height.
     return (
-      <View style={[styles.wallet, busy && styles.busy]}>
+      <View style={styles.wallet}>
         <NativeWallet variant="blackOutline" onPress={wallet} style={StyleSheet.absoluteFill} />
+        {busy ? (
+          // The pass is signed and downloaded before Apple's sheet can open: say so meanwhile.
+          <View style={styles.walletBusy} accessibilityLiveRegion="polite">
+            <ActivityIndicator color={colors.ink} />
+            <Text style={styles.walletLabel}>{t('ticket.walletPreparing')}</Text>
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -247,6 +255,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.raised,
   },
   walletLabel: { ...type.bodyMedium, color: colors.ink },
+  walletBusy: {
+    ...StyleSheet.absoluteFill,
+    borderCurve: 'continuous',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
+    backgroundColor: '#000',
+  },
   busy: { opacity: 0.6 },
   calendar: {
     height: 44,

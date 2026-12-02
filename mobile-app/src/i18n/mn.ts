@@ -200,6 +200,7 @@ export const mn = {
   'ticket.wallet': 'Apple Wallet-д нэмэх',
   'ticket.walletFail': 'Wallet-д нэмж чадсангүй. Дахин оролдоно уу.',
   'ticket.walletOff': 'Wallet одоогоор идэвхгүй байна.',
+  'ticket.walletPreparing': 'Тасалбар бэлтгэж байна…',
   'ticket.calendar': 'Календарьт нэмэх',
   'ticket.calendarAdded': 'Календарьт нэмлээ',
   'ticket.calendarDenied': 'Календарь руу хандах эрх олгогдоогүй',

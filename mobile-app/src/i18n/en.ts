@@ -201,6 +201,7 @@ export const en: Record<TKey, string> = {
   'ticket.wallet': 'Add to Apple Wallet',
   'ticket.walletFail': 'Could not add to Wallet. Try again.',
   'ticket.walletOff': 'Wallet is not available right now.',
+  'ticket.walletPreparing': 'Preparing your pass…',
   'ticket.calendar': 'Add to Calendar',
   'ticket.calendarAdded': 'Added to your calendar',
   'ticket.calendarDenied': 'Calendar access was not allowed',
