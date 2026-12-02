@@ -25,7 +25,8 @@ const WIDEST = 2.4;
  * own drawing (controls, the start-up pause button and dimming, captions, title, logo, spinner)
  * so only the picture shows, keeps it silent, and tells the app "show" once the picture's clock
  * has moved (frames are on screen, not a black or half-loaded player) and "hide" just before
- * the end. It posts only from events: the app's postMessage bridge is installed after it runs.
+ * the end. A pause it did not ask for (WebKit stopping the picture) is played on, so it never
+ * sits frozen. It posts only from events: the app's postMessage bridge is installed after it runs.
  * If WebKit ever stops letting it in, nothing says "show" and the still simply stays.
  */
 const IN_PLAYER = `(function(){
@@ -40,6 +41,7 @@ if(!v.muted)v.muted=true;
 if(!shown&&!v.paused&&v.currentTime>0){shown=true;post('show')}
 if(v.duration>0&&v.duration-v.currentTime<1.5)end()},true);
 document.addEventListener('ended',end,true);
+document.addEventListener('pause',function(e){var v=e.target;if(v.tagName==='VIDEO'&&!done&&!v.ended)setTimeout(function(){v.play().catch(function(){})},300)},true);
 })();true;`;
 
 /**
