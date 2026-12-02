@@ -1,4 +1,4 @@
-import { router, useIsFocused } from 'expo-router';
+import { Link, router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
@@ -138,7 +138,6 @@ function Page({
 }) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
-  const open = () => router.push(`/movie/${movie.id}`);
   const book = () => router.push(`/movie/${movie.id}/showtimes`);
   // The movie page's header, page by page: the film's clean key art (no printed title) filling the
   // hero, its logo, facts and blurb on the art's foot, then the button.
@@ -167,12 +166,23 @@ function Page({
           </View>
         </View>
       </View>
-      <Pressable
-        style={[styles.artTap, { height: artH }]}
-        onPress={open}
-        accessibilityRole="button"
-        accessibilityLabel={movie.title}
-      />
+      {/* A Link, so the art zooms into the movie page (iOS 18+), as a poster does. The zoom's
+          source is an empty stand-in the art's size: UIKit only needs where it flies from. */}
+      <View style={[styles.artTap, { height: artH }]}>
+        <Link href={`/movie/${movie.id}`} asChild>
+          <Link.Trigger>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              accessibilityRole="button"
+              accessibilityLabel={movie.title}
+            >
+              <Link.AppleZoom>
+                <View style={StyleSheet.absoluteFill} pointerEvents="none" />
+              </Link.AppleZoom>
+            </Pressable>
+          </Link.Trigger>
+        </Link>
+      </View>
       <View style={styles.foot} pointerEvents="box-none">
         <View style={styles.headline} pointerEvents="none">
           <MovieTitle
