@@ -1,10 +1,16 @@
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { Play } from 'lucide-react-native';
-import { type ReactNode, useMemo, useRef, useState } from 'react';
-import { Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Easing,
+  Linking,
+  Platform,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
-  Extrapolation,
-  interpolate,
   type SharedValue,
   useAnimatedReaction,
   useAnimatedRef,
@@ -44,10 +50,13 @@ const LIQUID_GLASS = Platform.OS === 'ios' && Number.parseInt(String(Platform.Ve
 const PILL = 40;
 /** Lines of the story shown before "read more". */
 const STORY_LINES = 4;
-/** Scroll distance over which the bar's title fades in. */
-const TITLE_FADE = 40;
-/** Alpha steps of the native title over that distance. */
-const TITLE_STEPS = 10;
+/**
+ * The bar's title fades in and out on a clock, not with the scroll, so a fast flick and a slow
+ * drag look the same: the vendor app's header timing (in 280ms on a fast-start curve, out 170ms).
+ */
+const TITLE_IN_MS = 280;
+const TITLE_OUT_MS = 170;
+const TITLE_EASE = Easing.bezier(0.05, 0.55, 0.75, 0.9);
 
 export default function MovieScreen() {
   const { t, locale } = useI18n();
@@ -256,39 +265,55 @@ export default function MovieScreen() {
 }
 
 /**
- * The native bar over the key art: clear at rest; as the art scrolls away the system title comes
- * in with the scroll, over TITLE_FADE points around `at`, its colour stepping through TITLE_STEPS
- * alphas (one header update each; only this renders again). With a title, iOS 26 lays its own
- * glass band under the bar, so the title is set only once the fade starts: never over the art
- * at rest.
+ * The native bar over the key art: clear at rest; once the art has scrolled past `at` the system
+ * title fades in on a clock (TITLE_IN_MS), and out again (TITLE_OUT_MS) when it comes back. Its
+ * colour steps frame by frame; only this renders again. With a title, iOS 26 lays its own glass
+ * band under the bar, so the title is set only while it is showing: never over the art at rest.
  */
 function Bar({ scrollY, at, title }: { scrollY: SharedValue<number>; at: number; title: string }) {
-  const [step, setStep] = useState(0);
+  const still = useReducedMotion();
+  const [past, setPast] = useState(false);
   useAnimatedReaction(
-    () =>
-      Math.round(
-        interpolate(
-          scrollY.get(),
-          [at - TITLE_FADE / 2, at + TITLE_FADE / 2],
-          [0, TITLE_STEPS],
-          Extrapolation.CLAMP,
-        ),
-      ),
+    () => scrollY.get() > at,
     (now, before) => {
-      if (now !== before) scheduleOnRN(setStep, now);
+      if (now !== before) scheduleOnRN(setPast, now);
     },
     [at],
   );
-  const alpha = Math.round((step / TITLE_STEPS) * 255)
+  const [level, setLevel] = useState(0);
+  const levelRef = useRef(0);
+  useEffect(() => {
+    const from = levelRef.current;
+    const to = past ? 1 : 0;
+    const duration = (past ? TITLE_IN_MS : TITLE_OUT_MS) * Math.abs(to - from);
+    if (still || duration === 0) {
+      levelRef.current = to;
+      setLevel(to);
+      return;
+    }
+    const start = Date.now();
+    let frame = 0;
+    const tick = () => {
+      const p = Math.min(1, (Date.now() - start) / duration);
+      const v = from + (to - from) * TITLE_EASE(p);
+      levelRef.current = v;
+      setLevel(v);
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [past, still]);
+  const alpha = Math.round(level * 255)
     .toString(16)
     .padStart(2, '0');
+  const showing = level > 0.01;
   return (
     <Stack.Screen
       options={{
-        title: step > 0 ? title : '',
+        title: showing ? title : '',
         headerTitleStyle: { fontFamily: fonts.medium, color: `${colors.ink}${alpha}` },
         // Before iOS 26 there is no glass band under a titled bar: the system blur stands in.
-        headerBlurEffect: !LIQUID_GLASS && step > 0 ? 'systemChromeMaterialDark' : 'none',
+        headerBlurEffect: !LIQUID_GLASS && showing ? 'systemChromeMaterialDark' : 'none',
       }}
     />
   );
