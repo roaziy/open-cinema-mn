@@ -617,9 +617,13 @@ async function sendConfirmationEmail(db: Db, bookingId: string, deps: Deps): Pro
         userEmail: users.email,
         verifiedAt: users.emailVerifiedAt,
         movieTitle: movies.title,
+        posterUrl: movies.posterUrl,
+        ageRating: movies.ageRating,
         branchName: branches.name,
+        branchAddress: branches.address,
         hallName: halls.name,
         startsAt: showtimes.startsAt,
+        format: showtimes.format,
         couponCode: coupons.code,
       })
       .from(bookings)
@@ -653,6 +657,10 @@ async function sendConfirmationEmail(db: Db, bookingId: string, deps: Deps): Pro
       pointsUsed: row.booking.pointsUsed,
       total: row.booking.total,
       ticketUrl: `${env.WEB_PUBLIC_URL}/t/${signLink(bookingId)}`,
+      posterUrl: row.posterUrl,
+      format: row.format,
+      ageRating: row.ageRating,
+      branchAddress: row.branchAddress,
     });
     await deps.messages.email({ to, ...mail });
   } catch (err) {
