@@ -161,7 +161,7 @@ export function UpcomingSessions({
               <tr className="text-xs text-muted">
                 <th className="pb-2 pr-3 font-medium">Цаг</th>
                 <th className="pb-2 pr-3 font-medium">Кино</th>
-                <th className="pb-2 pr-3 font-medium">Заал</th>
+                <th className="pb-2 pr-3 font-medium">Танхим</th>
                 <th className="pb-2 text-right font-medium">Дүүргэлт</th>
               </tr>
             </thead>

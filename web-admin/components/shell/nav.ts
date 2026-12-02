@@ -64,9 +64,9 @@ export const ADMIN_NAV: NavGroupDef[] = [
       },
       {
         href: '/admin/halls',
-        label: 'Заал',
+        label: 'Танхим',
         icon: IconHall,
-        also: 'halls screens rooms auditoriums seats танхим',
+        also: 'halls screens rooms auditoriums seats заал',
       },
       { href: '/admin/movies', label: 'Кино', icon: IconFilm, also: 'movies films' },
       {

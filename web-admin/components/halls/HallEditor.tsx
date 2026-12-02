@@ -97,7 +97,7 @@ export function HallEditor({
 
   function save() {
     const problems: string[] = [];
-    if (!name.trim()) problems.push('Заалны нэрээ оруулна уу.');
+    if (!name.trim()) problems.push('Танхимын нэрээ оруулна уу.');
     if (!branchId) problems.push('Салбараа сонгоно уу.');
     if (!d.genValid) problems.push('Суудлын тохиргооны утгуудыг шалгана уу.');
     if (!(Number(screenW) > 0 && Number(screenH) > 0))
@@ -127,7 +127,7 @@ export function HallEditor({
           ]);
         }
         if (!hall) {
-          toast.success('Заал үүслээ');
+          toast.success('Танхим үүслээ');
           router.replace(`/admin/halls/${detail.id}`);
         } else router.refresh();
       } catch (err) {
@@ -150,7 +150,7 @@ export function HallEditor({
           ]);
           return;
         }
-        toast.success(retired ? 'Заал ашиглалтаас гарлаа' : 'Заал сэргээгдлээ');
+        toast.success(retired ? 'Танхим ашиглалтаас гарлаа' : 'Танхим сэргээгдлээ');
         router.refresh();
       } catch (err) {
         setErrors([messageOf(err)]);
@@ -162,7 +162,7 @@ export function HallEditor({
     <div className="space-y-4">
       {hall?.retired && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-          <p>Энэ заал ашиглалтаас гарсан: заалны жагсаалт, хуваарьт харагдахгүй.</p>
+          <p>Энэ танхим ашиглалтаас гарсан: танхимын жагсаалт, хуваарьт харагдахгүй.</p>
           <Button variant="secondary" size="sm" onClick={() => setRetired(false)} disabled={busy}>
             Сэргээх
           </Button>
@@ -196,7 +196,7 @@ export function HallEditor({
                 {/* Landscape, cropped as the hall card on the list crops it. */}
                 <ImagePicker
                   key={pickerKey}
-                  label="Заалны зураг"
+                  label="Танхимын зураг"
                   url={image || null}
                   aspect="aspect-[16/10]"
                   onUploaded={edited((url: string) => setImage(url))}
@@ -205,8 +205,8 @@ export function HallEditor({
                 />
                 <div className="mt-1.5 flex items-start justify-between gap-3">
                   <p className="text-xs text-muted">
-                    Заалны дотор талын бодит зураг, хэвтээ (16:10 орчим). Байхгүй бол заалны өнгөөр
-                    орлоно.
+                    Танхимын дотор талын бодит зураг, хэвтээ (16:10 орчим). Байхгүй бол танхимын
+                    өнгөөр орлоно.
                   </p>
                   {image && (
                     <button
@@ -222,7 +222,7 @@ export function HallEditor({
                   )}
                 </div>
               </div>
-              <Labeled label="Заалны нэр" htmlFor="h-name">
+              <Labeled label="Танхимын нэр" htmlFor="h-name">
                 <TextInput
                   id="h-name"
                   value={name}
@@ -274,8 +274,8 @@ export function HallEditor({
               <h2 className="text-[15px] font-semibold text-ink">Суудлын зохион байгуулалт</h2>
               {locked && (
                 <p className="rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-                  Энэ заалны суудлаар тасалбар олгогдсон тул эгнээ, суудлын тоог өөрчлөх боломжгүй.
-                  Байрлал, муруйлт, будалтыг өөрчилж болно.
+                  Энэ танхимын суудлаар тасалбар олгогдсон тул эгнээ, суудлын тоог өөрчлөх
+                  боломжгүй. Байрлал, муруйлт, будалтыг өөрчилж болно.
                 </p>
               )}
               <GeneratorFields raw={d.raw} setRaw={edited(d.setRaw)} locked={locked} />
@@ -320,7 +320,7 @@ export function HallEditor({
                 onPaintRow={edited(d.paintRow)}
                 onPaintMany={edited(d.paintMany)}
                 boxSelect={d.tool !== 'view'}
-                ariaLabel="Заалны суудлын зураг"
+                ariaLabel="Танхимын суудлын зураг"
               />
             </div>
             <p className="mt-2 text-xs text-muted">
@@ -364,7 +364,7 @@ export function HallEditor({
                 : busy
                   ? 'Хадгалж байна…'
                   : !hall
-                    ? 'Заал үүсгэх'
+                    ? 'Танхим үүсгэх'
                     : d.regenerate
                       ? 'Суудлыг дахин үүсгэх'
                       : 'Хадгалах'}
@@ -386,8 +386,8 @@ export function HallEditor({
             )}
             {hall && !hall.retired && (
               <Confirm
-                title="Заалыг ашиглалтаас гаргах уу?"
-                description="Заалны жагсаалт, хуваарьт харагдахгүй болно. Өмнөх үзвэр, тасалбар, борлуулалт хадгалагдана. Хүссэн үедээ сэргээж болно."
+                title="Танхимыг ашиглалтаас гаргах уу?"
+                description="Танхимын жагсаалт, хуваарьт харагдахгүй болно. Өмнөх үзвэр, тасалбар, борлуулалт хадгалагдана. Хүссэн үедээ сэргээж болно."
                 action="Тийм, гаргах"
                 onConfirm={() => setRetired(true)}
               >

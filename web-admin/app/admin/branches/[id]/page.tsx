@@ -44,14 +44,14 @@ export default async function BranchPage({ params }: Props) {
             <BranchEditButton branch={branch} />
             <Link href={`/admin/halls/new?branch=${branch.id}`} className={buttonClass('primary')}>
               <IconPlus size={16} aria-hidden />
-              Шинэ заал
+              Шинэ танхим
             </Link>
           </div>
         }
       />
       {halls.length === 0 ? (
-        <Empty title="Энэ салбарт заал алга">
-          Заал нэмж, суудлын зохион байгуулалтыг тохируулна.
+        <Empty title="Энэ салбарт танхим алга">
+          Танхим нэмж, суудлын зохион байгуулалтыг тохируулна.
         </Empty>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">

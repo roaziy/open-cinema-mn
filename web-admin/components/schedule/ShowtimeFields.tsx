@@ -94,7 +94,7 @@ export function ShowtimeFields({
               .map((m) => ({ value: m.id, label: m.title }))}
           />
         </Labeled>
-        <Labeled label="Заал" htmlFor="t-hall">
+        <Labeled label="Танхим" htmlFor="t-hall">
           <Select
             id="t-hall"
             disabled={structureLocked}
@@ -157,7 +157,7 @@ export function ShowtimeFields({
       </fieldset>
       {editing && editing.sold > 0 && !pricesLocked && (
         <p className="text-xs text-muted">
-          Тасалбар зарагдсан үзвэрийн кино, заал, цаг, форматыг өөрчлөх боломжгүй. Үнийг л өөрчилж
+          Тасалбар зарагдсан үзвэрийн кино, танхим, цаг, форматыг өөрчлөх боломжгүй. Үнийг л өөрчилж
           болно, өмнө төлсөн захиалгад нөлөөлөхгүй.
         </p>
       )}

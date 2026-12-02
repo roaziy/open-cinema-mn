@@ -23,7 +23,7 @@ type Props = {
 const VIEWS = [
   { key: 'day', label: 'Өдрөөр' },
   { key: 'movie', label: 'Киногоор' },
-  { key: 'hall', label: 'Заалаар' },
+  { key: 'hall', label: 'Танхимаар' },
 ] as const;
 
 const MAX_DAYS = 366;

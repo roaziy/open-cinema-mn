@@ -5,7 +5,7 @@ import { IconCompress, IconExpand } from '@/components/icons';
 import { HallPreview, type PreviewMode, type PreviewSeat } from './HallPreview3DLazy';
 
 const MODES: { key: PreviewMode; label: string }[] = [
-  { key: 'overview', label: 'Заалаас' },
+  { key: 'overview', label: 'Танхимаас' },
   { key: 'seat', label: 'Суудлаас' },
 ];
 
@@ -94,7 +94,7 @@ export function PreviewSection({
           eyeSeat={eyeSeat}
           mode={mode}
           freeWheel={big}
-          ariaLabel="Заалны 3D харагдац"
+          ariaLabel="Танхимын 3D харагдац"
         />
       </div>
       <p className="mt-2 text-xs text-muted">

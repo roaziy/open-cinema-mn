@@ -9,9 +9,9 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { getBranches, getHalls, safely } from '@/lib/admin-data';
 
-export const metadata: Metadata = { title: 'Ашиглалтаас гарсан заал' };
+export const metadata: Metadata = { title: 'Ашиглалтаас гарсан танхим' };
 
-const TITLE = 'Ашиглалтаас гарсан заал';
+const TITLE = 'Ашиглалтаас гарсан танхим';
 
 export default async function RetiredHallsPage() {
   const [branches, everyHall] = await Promise.all([safely(getBranches), safely(() => getHalls())]);
@@ -20,7 +20,7 @@ export default async function RetiredHallsPage() {
       <>
         <PageCrumb label="Ашиглалтаас гарсан" />
         <PageHeader title={TITLE} />
-        <ErrorState message="Заалын жагсаалтыг ачаалж чадсангүй." />
+        <ErrorState message="Танхимын жагсаалтыг ачаалж чадсангүй." />
       </>
     );
   }
@@ -33,12 +33,12 @@ export default async function RetiredHallsPage() {
       <PageCrumb label="Ашиглалтаас гарсан" />
       <PageHeader
         title={TITLE}
-        subtitle="Заалны жагсаалт, хуваарьт харагдахгүй. Өмнөх үзвэр, тасалбар, борлуулалт нь хадгалагдсан."
+        subtitle="Танхимын жагсаалт, хуваарьт харагдахгүй. Өмнөх үзвэр, тасалбар, борлуулалт нь хадгалагдсан."
       />
       {groups.length === 0 ? (
-        <Empty title="Ашиглалтаас гарсан заал алга">
+        <Empty title="Ашиглалтаас гарсан танхим алга">
           <Link href="/admin/halls" className="text-ink underline underline-offset-2">
-            Бүх заал руу буцах
+            Бүх танхим руу буцах
           </Link>
         </Empty>
       ) : (

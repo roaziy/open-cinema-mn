@@ -14,7 +14,7 @@ const POINTS = [
     title: 'Хаалганы шалгалт',
     text: 'Билетийг утсаар уншуулж нэвтрүүлнэ',
   },
-  { icon: IconChart, title: 'Борлуулалтын тайлан', text: 'Өдөр, кино, заалаар' },
+  { icon: IconChart, title: 'Борлуулалтын тайлан', text: 'Өдөр, кино, танхимаар' },
 ] as const;
 
 /** Two layers: a brand rail on wide screens, and the sign-in panel. */

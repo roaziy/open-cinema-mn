@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { getBranches, getHall, safely } from '@/lib/admin-data';
 import { isUuid } from '@/lib/ids';
 
-export const metadata: Metadata = { title: 'Заалны тохиргоо' };
+export const metadata: Metadata = { title: 'Танхимын тохиргоо' };
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ branch?: string }> };
 
@@ -21,12 +21,12 @@ export default async function HallPage({ params, searchParams }: Props) {
     safely(getBranches),
     isNew ? Promise.resolve(null) : safely(() => getHall(id)),
   ]);
-  const title = isNew ? 'Шинэ заал' : (hall?.name ?? 'Заал');
+  const title = isNew ? 'Шинэ танхим' : (hall?.name ?? 'Танхим');
   if (!branches || (!isNew && !hall)) {
     return (
       <>
         <PageHeader title={title} />
-        <ErrorState message="Заалын мэдээллийг ачаалж чадсангүй." />
+        <ErrorState message="Танхимын мэдээллийг ачаалж чадсангүй." />
       </>
     );
   }

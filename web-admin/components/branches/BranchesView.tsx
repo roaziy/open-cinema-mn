@@ -28,7 +28,9 @@ export function BranchesView({ branches }: { branches: BranchRow[] }) {
         }
       />
       {branches.length === 0 ? (
-        <Empty title="Салбар бүртгэгдээгүй байна">Эхний салбараа нэмээд заал, үзвэр үүсгэнэ.</Empty>
+        <Empty title="Салбар бүртгэгдээгүй байна">
+          Эхний салбараа нэмээд танхим, үзвэр үүсгэнэ.
+        </Empty>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {branches.map((b) => {
@@ -59,7 +61,7 @@ export function BranchesView({ branches }: { branches: BranchRow[] }) {
                 </div>
                 <dl className="mx-4 mt-4 mb-4 grid grid-cols-3 gap-2 border-t border-hairline pt-3">
                   {[
-                    ['Заал', b.halls],
+                    ['Танхим', b.halls],
                     ['Суудал', b.seats],
                     ['Өнөөдрийн үзвэр', b.today],
                   ].map(([label, v]) => (

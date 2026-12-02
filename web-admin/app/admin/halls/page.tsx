@@ -8,21 +8,21 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { getBranches, getHalls, safely } from '@/lib/admin-data';
 
-export const metadata: Metadata = { title: 'Заал' };
+export const metadata: Metadata = { title: 'Танхим' };
 
 export default async function HallsPage() {
   const [branches, everyHall] = await Promise.all([safely(getBranches), safely(() => getHalls())]);
   const add = (
     <Link href="/admin/halls/new" className={buttonClass('primary')}>
       <IconPlus size={16} aria-hidden />
-      Шинэ заал
+      Шинэ танхим
     </Link>
   );
   if (!branches || !everyHall) {
     return (
       <>
-        <PageHeader title="Заал" action={add} />
-        <ErrorState message="Заалын жагсаалтыг ачаалж чадсангүй." />
+        <PageHeader title="Танхим" action={add} />
+        <ErrorState message="Танхимын жагсаалтыг ачаалж чадсангүй." />
       </>
     );
   }
@@ -31,8 +31,8 @@ export default async function HallsPage() {
   return (
     <>
       <PageHeader
-        title="Заал"
-        subtitle={`Нийт ${halls.length} заал, ${branches.length} салбар`}
+        title="Танхим"
+        subtitle={`Нийт ${halls.length} танхим, ${branches.length} салбар`}
         action={
           <div className="flex flex-wrap gap-2">
             {retired > 0 && (
@@ -47,7 +47,7 @@ export default async function HallsPage() {
       />
       {branches.length === 0 ? (
         <Empty title="Салбар алга">
-          Заал нэмэхийн өмнө{' '}
+          Танхим нэмэхийн өмнө{' '}
           <Link href="/admin/branches" className="text-ink underline underline-offset-2">
             салбар нэмнэ үү
           </Link>
@@ -75,12 +75,12 @@ export default async function HallsPage() {
                   </span>
                 </h2>
                 {rows.length === 0 ? (
-                  <Empty title="Энэ салбарт заал алга">
+                  <Empty title="Энэ салбарт танхим алга">
                     <Link
                       href={`/admin/halls/new?branch=${b.id}`}
                       className="text-ink underline underline-offset-2"
                     >
-                      Заал нэмэх
+                      Танхим нэмэх
                     </Link>
                   </Empty>
                 ) : (

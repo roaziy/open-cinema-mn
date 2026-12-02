@@ -108,13 +108,13 @@ export function ScheduleView({
       )}
 
       {halls.length === 0 ? (
-        <Empty title="Заал алга">Үзвэр товлохын өмнө салбар, заал нэмнэ үү.</Empty>
+        <Empty title="Танхим алга">Үзвэр товлохын өмнө салбар, танхим нэмнэ үү.</Empty>
       ) : (
         <div className="highlight overflow-x-auto rounded-panel border border-hairline bg-canvas">
           <div style={{ minWidth: LABEL_W + MIN_TRACK }}>
             <div className="sticky top-0 z-20 flex border-b border-hairline bg-canvas">
               <div style={{ width: LABEL_W }} className="shrink-0 px-4 py-2.5 text-xs text-muted">
-                Заал
+                Танхим
               </div>
               <div className="relative mr-6 h-9 flex-1">
                 {ticks.map((t) => (

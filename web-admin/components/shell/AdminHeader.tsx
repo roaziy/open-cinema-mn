@@ -324,7 +324,7 @@ function SearchDialog({ data }: { data: ShellData }) {
             .map((h) => ({
               href: `/admin/halls/${h.id}`,
               label: h.name,
-              group: `Заал · ${branch.get(h.branchId) ?? ''}`,
+              group: `Танхим · ${branch.get(h.branchId) ?? ''}`,
               keys: [h.name],
             })),
         ]),

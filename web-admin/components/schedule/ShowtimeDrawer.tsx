@@ -58,7 +58,7 @@ export function ShowtimeDrawer({
   function save() {
     const parsed = AdminShowtimeBody.safeParse(draft.values);
     if (!parsed.success) {
-      setError('Кино, заал, цаг, үнээ шалгана уу.');
+      setError('Кино, танхим, цаг, үнээ шалгана уу.');
       return;
     }
     setError(null);
