@@ -16,6 +16,7 @@ export const catalogKeys = {
   branches: ['branches'] as const,
   movies: (status: MovieList) => ['movies', status] as const,
   trending: ['movies', 'trending'] as const,
+  branchMovies: (id: string) => ['branch-movies', id] as const,
   movie: (id: string) => ['movie', id] as const,
   showtimes: (id: string, date: string) => ['showtimes', id, date] as const,
 };
@@ -35,6 +36,16 @@ export function useMovies(status: MovieList) {
       MovieSummarySchema.array().parse(await api(`/movies?status=${status}`, { auth: false })),
     // An API from before pre-order lists refuses `presale`: no point asking three more times.
     retry: status === 'presale' ? false : undefined,
+  });
+}
+
+/** The films a cinema has shows of still ahead. Absent on an API from before it existed. */
+export function useBranchMovies(id: string) {
+  return useQuery({
+    queryKey: catalogKeys.branchMovies(id),
+    queryFn: async () =>
+      MovieSummarySchema.array().parse(await api(`/branches/${id}/movies`, { auth: false })),
+    retry: false,
   });
 }
 

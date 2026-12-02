@@ -56,7 +56,8 @@ export default function MovieScreen() {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollY = useScrollOffset(scrollRef);
   const scheduleY = useRef(0);
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `branch`: opened from a cinema's page, its showings are picked first.
+  const { id, branch } = useLocalSearchParams<{ id: string; branch?: string }>();
   const movie = useMovie(id);
   const days = useMemo(() => nextUbDays(7), []);
   // Open on the first day that has showings, until the viewer picks one.
@@ -228,6 +229,7 @@ export default function MovieScreen() {
               error={shows.isError ? shows.error : null}
               onRetry={() => shows.refetch()}
               onPick={(slot) => router.push(`/showtime/${slot.id}`)}
+              initialBranch={branch ?? null}
             />
           </View>
         )}

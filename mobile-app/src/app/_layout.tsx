@@ -117,6 +117,18 @@ export default function RootLayout() {
                 headerTitleStyle: { fontFamily: fonts.semibold, color: colors.ink },
               }}
             />
+            <Stack.Screen
+              name="cinema/[id]"
+              dangerouslySingular
+              options={{
+                headerShown: true,
+                headerTransparent: true,
+                headerBackButtonDisplayMode: 'minimal',
+                headerTintColor: colors.ink,
+                headerShadowVisible: false,
+                title: '',
+              }}
+            />
             <Stack.Screen name="showtime/[id]" dangerouslySingular />
             <Stack.Screen
               name="showtime/[id]/gate"

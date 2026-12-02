@@ -33,6 +33,8 @@ type Props = {
   error: unknown;
   onRetry: () => void;
   onPick: (slot: ShowtimeSlot) => void;
+  /** The cinema picked when the screen opens (coming from that cinema's page). */
+  initialBranch?: string | null;
 };
 
 /**
@@ -41,10 +43,18 @@ type Props = {
  * and its times in a two-column grid (format, start, seats). Also owns the loading, error and
  * empty states, which show under the filter so another cinema stays one tap away.
  */
-export function ShowtimeGroups({ groups, durationMin, loading, error, onRetry, onPick }: Props) {
+export function ShowtimeGroups({
+  groups,
+  durationMin,
+  loading,
+  error,
+  onRetry,
+  onPick,
+  initialBranch = null,
+}: Props) {
   const { t } = useI18n();
   const branches = useBranches().data ?? [];
-  const [only, setOnly] = useState<string | null>(null);
+  const [only, setOnly] = useState<string | null>(initialBranch);
   const shown = only ? groups.filter((g) => g.branch.id === only) : groups;
   const known = !loading && !error;
   return (

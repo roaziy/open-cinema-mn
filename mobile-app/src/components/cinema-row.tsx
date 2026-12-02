@@ -1,8 +1,8 @@
+import { router } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
-import { FlatList, Linking, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useI18n } from '@/i18n';
 import { useBranches } from '@/lib/catalog';
-import type { Branch } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { fonts, type } from '@/theme/type';
 import { BranchPhoto } from './branch-photo';
@@ -11,17 +11,11 @@ import { Pressable } from './pressable';
 
 /** How much of the next card shows at the edge. */
 const PEEK = 40;
-const CARD_H = 172;
-
-/** Opens the branch in Maps, to find the way there. */
-const openMap = (b: Branch) =>
-  Linking.openURL(
-    `http://maps.apple.com/?ll=${b.lat},${b.lng}&q=${encodeURIComponent(b.name)}`,
-  ).catch(() => {});
+const CARD_H = 216;
 
 /**
  * The cinemas at the foot of home: each its building photo with the branch's name and address
- * over a fade; one card at a time, the next peeking. A tap opens it in Maps.
+ * over a fade; one card at a time, the next peeking. A tap opens the cinema and its films.
  */
 export function CinemaRow() {
   const { t } = useI18n();
@@ -45,7 +39,7 @@ export function CinemaRow() {
         renderItem={({ item }) => (
           <Pressable
             style={[styles.card, { width: cardW }]}
-            onPress={() => openMap(item)}
+            onPress={() => router.push(`/cinema/${item.id}`)}
             accessibilityRole="button"
             accessibilityLabel={`${item.name}, ${item.address}`}
           >

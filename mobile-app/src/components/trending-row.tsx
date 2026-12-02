@@ -96,11 +96,13 @@ export function TrendingRow({
             <View style={styles.tab} pointerEvents="none">
               <Text style={styles.tabText}>{index + 1}</Text>
             </View>
-            {/* Where the film stands, in the top right corner across from the rank. */}
-            <View style={styles.where} pointerEvents="none">
-              <View style={styles.dot} />
-              <Text style={styles.whereText}>{where(item)}</Text>
-            </View>
+            {/* Not yet open: pre-order or soon, top right across from the rank. Showing needs no label. */}
+            {item.status === 'now' ? null : (
+              <View style={styles.where} pointerEvents="none">
+                <View style={styles.dot} />
+                <Text style={styles.whereText}>{where(item)}</Text>
+              </View>
+            )}
             <View style={styles.headline} pointerEvents="none">
               <MovieTitle
                 movie={item}
