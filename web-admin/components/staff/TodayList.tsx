@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { IconList } from '@/components/icons';
+import { buttonClass } from '@/components/ui/Button';
 import { Poster } from '@/components/ui/Poster';
 import { clockUb, count } from '@/lib/format';
 import type { TodayShowtime } from '@/lib/schemas';
@@ -22,14 +24,17 @@ export function TodayList({
   rows,
   now,
   scansHref,
+  className = 'flex flex-col gap-2',
 }: {
   rows: TodayShowtime[];
   now: number;
   /** Where a row's "scans" link leads (admin only). */
   scansHref?: (row: TodayShowtime) => string;
+  /** The list's layout: one column by default, a grid on the admin's wide pages. */
+  className?: string;
 }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className={className}>
       {rows.map((r) => {
         const phase = phaseOf(r.startsAt, now);
         const ratio = r.sold > 0 ? Math.min(1, r.admitted / r.sold) : 0;
@@ -73,13 +78,14 @@ export function TodayList({
                 <p className="shrink-0 text-[13px] text-body tabular-nums">
                   <span className="font-semibold text-ink">{count(r.admitted)}</span>
                   {' / '}
-                  {count(r.sold)}
+                  {count(r.sold)} орсон
                 </p>
                 {scansHref && (
                   <Link
                     href={scansHref(r)}
-                    className="focus-ring shrink-0 rounded-tile px-2 py-1 text-[13px] font-medium text-body hover:bg-ink/[0.06] hover:text-ink"
+                    className={`${buttonClass('secondary', 'sm')} shrink-0`}
                   >
+                    <IconList size={14} aria-hidden />
                     Уншилт
                   </Link>
                 )}

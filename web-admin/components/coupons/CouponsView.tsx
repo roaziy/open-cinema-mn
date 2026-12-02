@@ -4,12 +4,14 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { IconPlus } from '@/components/icons';
+import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
 import { Empty } from '@/components/ui/Empty';
 import { DatePicker, Labeled, Select, TextInput, TimePicker } from '@/components/ui/Inputs';
 import { Notice } from '@/components/ui/Notice';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { RowMenu } from '@/components/ui/RowMenu';
 import { call, messageOf } from '@/lib/client-api';
 import {
   type CouponStatus,
@@ -19,13 +21,20 @@ import {
   STATUS_LABEL,
 } from '@/lib/coupons';
 import { ubInstant } from '@/lib/format';
-import { type AdminCoupon, COUPON_CODE_RE, formatMnt, formatUbTime, ubDate } from '@/lib/shared';
+import {
+  type AdminCoupon,
+  COUPON_CODE_RE,
+  dotDate,
+  formatMnt,
+  formatUbTime,
+  ubDate,
+} from '@/lib/shared';
 
-const STATUS_CLASS: Record<CouponStatus, string> = {
-  active: 'bg-hue-green/15 text-hue-green',
-  disabled: 'bg-fill text-body',
-  expired: 'bg-fill text-body',
-  used_up: 'bg-fill text-body',
+const STATUS_TONE: Record<CouponStatus, BadgeTone> = {
+  active: 'success',
+  disabled: 'neutral',
+  expired: 'neutral',
+  used_up: 'neutral',
 };
 
 const KINDS = [
@@ -146,35 +155,49 @@ export function CouponsView({ coupons }: { coupons: AdminCoupon[] }) {
                 const status = couponStatus(c);
                 return (
                   <tr key={c.id}>
-                    <td className="px-4 py-2.5 font-medium text-ink tabular-nums">{c.code}</td>
+                    <td className="px-4 py-2.5">
+                      <span className="rounded-tile bg-fill px-1.5 py-0.5 font-mono text-[13px] font-medium text-ink">
+                        {c.code}
+                      </span>
+                    </td>
                     <td className="px-4 py-2.5 text-body tabular-nums">{couponValue(c)}</td>
-                    <td className="px-4 py-2.5 text-body tabular-nums">{couponUses(c)}</td>
+                    <td className="px-4 py-2.5 text-body tabular-nums">
+                      <span>{couponUses(c)}</span>
+                      {c.maxUses ? (
+                        <span
+                          aria-hidden
+                          className="mt-1 block h-1 w-16 overflow-hidden rounded-full bg-fill"
+                        >
+                          <span
+                            className="block h-full rounded-full bg-action"
+                            style={{ width: `${Math.min(100, (c.uses / c.maxUses) * 100)}%` }}
+                          />
+                        </span>
+                      ) : null}
+                    </td>
                     <td className="px-4 py-2.5 text-body tabular-nums">{c.perUserLimit}</td>
                     <td className="px-4 py-2.5 text-body">
                       {c.expiresAt
-                        ? `${ubDate(c.expiresAt)} ${formatUbTime(c.expiresAt)}`
+                        ? `${dotDate(ubDate(c.expiresAt))} ${formatUbTime(c.expiresAt)}`
                         : 'Хугацаагүй'}
                     </td>
                     <td className="px-4 py-2.5">
-                      <span
-                        className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium ${STATUS_CLASS[status]}`}
-                      >
-                        {STATUS_LABEL[status]}
-                      </span>
+                      <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
                     </td>
                     <td className="px-4 py-2.5 text-right text-ink tabular-nums">
                       {formatMnt(c.discountTotal)}
                     </td>
                     <td className="px-4 py-2.5 text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
+                      <RowMenu
+                        label={`${c.code} купон · үйлдлүүд`}
                         disabled={pending}
-                        onClick={() => toggle(c)}
-                        aria-label={`${c.code} купоныг ${c.disabledAt ? 'идэвхжүүлэх' : 'идэвхгүй болгох'}`}
-                      >
-                        {c.disabledAt ? 'Идэвхжүүлэх' : 'Идэвхгүй болгох'}
-                      </Button>
+                        actions={[
+                          {
+                            label: c.disabledAt ? 'Идэвхжүүлэх' : 'Идэвхгүй болгох',
+                            onSelect: () => toggle(c),
+                          },
+                        ]}
+                      />
                     </td>
                   </tr>
                 );

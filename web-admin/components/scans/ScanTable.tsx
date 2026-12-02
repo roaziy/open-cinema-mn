@@ -1,12 +1,13 @@
+import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { clockUb } from '@/lib/format';
 import { RESULT_TITLES, RESULT_TONES } from '@/lib/scan/card';
 import type { AdminScan } from '@/lib/shared';
 
-const TONE_CLASS = {
-  admit: 'bg-hue-green/15 text-hue-green',
-  neutral: 'bg-fill text-body',
-  reject: 'bg-hue-red/15 text-danger',
-} as const;
+const TONE: Record<'admit' | 'neutral' | 'reject', BadgeTone> = {
+  admit: 'success',
+  neutral: 'neutral',
+  reject: 'danger',
+};
 
 /** One line per scan: when, what happened, which ticket, who and where. */
 export function ScanTable({ items }: { items: AdminScan[] }) {
@@ -27,12 +28,10 @@ export function ScanTable({ items }: { items: AdminScan[] }) {
             <tr key={s.id}>
               <td className="px-4 py-2.5 text-ink tabular-nums">{clockUb(s.at)}</td>
               <td className="px-4 py-2.5">
-                <span
-                  className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium ${TONE_CLASS[RESULT_TONES[s.result]]}`}
-                >
-                  {RESULT_TITLES[s.result]}
+                <span className="inline-flex items-center gap-1.5">
+                  <Badge tone={TONE[RESULT_TONES[s.result]]}>{RESULT_TITLES[s.result]}</Badge>
+                  {s.undone && <Badge tone="neutral">буцаагдсан</Badge>}
                 </span>
-                {s.undone && <span className="ml-2 text-xs text-muted">буцаагдсан</span>}
               </td>
               <td className="px-4 py-2.5">
                 {s.ticket ? (

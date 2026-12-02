@@ -27,7 +27,7 @@ export function RangeJump({
       presets={presets}
       max={max}
       onChange={(f, t) => router.push(`/admin/reports?from=${f}&to=${t}&${params}`)}
-      className="h-9 w-auto gap-3 px-3 text-sm has-[>svg]:px-3"
+      className="h-10 w-auto gap-3 px-3 text-sm has-[>svg]:px-3"
     />
   );
 }

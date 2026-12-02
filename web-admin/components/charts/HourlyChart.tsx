@@ -113,7 +113,7 @@ export function HourlyChart({ hours, nowHour }: { hours: Hour[]; nowHour: number
               >
                 <title>{`${hh(h.hour)}:00 · ${formatMnt(h.revenue)} · ${count(h.tickets)} тасалбар`}</title>
               </rect>
-              {(h.hour % 3 === 0 || live || pick === i) && (
+              {((h.hour % 3 === 0 && Math.abs(h.hour - nowHour) !== 1) || live || pick === i) && (
                 <text
                   x={x + barW / 2}
                   y={H - 6}

@@ -6,6 +6,7 @@ import { IconQr } from '@/components/icons';
 import { AutoRefresh } from '@/components/staff/AutoRefresh';
 import { TodayList } from '@/components/staff/TodayList';
 import { buttonClass } from '@/components/ui/Button';
+import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { apiGet } from '@/lib/api';
@@ -57,9 +58,7 @@ export default async function StaffToday() {
       />
       <div className="mb-4">{scanButton}</div>
       {rows.length === 0 ? (
-        <p className="rounded-panel border border-hairline bg-raised p-4 text-[15px] text-muted">
-          Өнөөдөр товлогдсон үзвэр алга.
-        </p>
+        <Empty title="Өнөөдөр товлогдсон үзвэр алга">Хуваарь гарахаар энд харагдана.</Empty>
       ) : (
         <TodayList rows={rows} now={now} />
       )}

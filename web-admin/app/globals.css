@@ -20,12 +20,12 @@
   --hairline: #e4e4e7;
   --ink: #0b0b0c;
   --body: #52525b;
-  --muted: #8a8a8e;
+  --muted: #6e6e73;
   --action: #2e6bf0;
   --action-hover: #1f5ad8;
   --success: #047857;
   --danger: #dc2626;
-  --warning: #c2410c;
+  --warning: #a16207;
   --card-shadow: 0 1px 2px rgb(10 10 11 / 0.04), 0 4px 16px rgb(10 10 11 / 0.04);
 }
 
@@ -45,7 +45,7 @@
   --action-hover: #4a80f4;
   --success: #34d399;
   --danger: #f87171;
-  --warning: #fbbf24;
+  --warning: #facc15;
   --card-shadow: 0 0 #0000;
 }
 
@@ -208,7 +208,7 @@ body {
   background: var(--color-fill);
 }
 .map-box.leaflet-container .leaflet-control-attribution {
-  background: rgb(11 11 13 / 0.7);
+  background: color-mix(in srgb, var(--raised) 80%, transparent);
   color: var(--color-muted);
   font-size: 10px;
 }

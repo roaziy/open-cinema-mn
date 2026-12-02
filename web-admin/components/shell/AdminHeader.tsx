@@ -70,7 +70,7 @@ export function AdminHeader({ data, user, role }: { data: ShellData; user: User;
           variant="ghost"
           size="icon"
           aria-label="Хайх"
-          className="size-9 shrink-0 rounded-lg border border-hairline bg-raised text-body shadow-none hover:bg-fill hover:text-ink md:hidden"
+          className="size-9 shrink-0 rounded-tile border border-hairline bg-raised text-body shadow-none hover:bg-fill hover:text-ink md:hidden"
           onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH))}
         >
           <IconSearch />
@@ -109,7 +109,7 @@ function Trail({ data }: { data: ShellData }) {
 
   return (
     <Breadcrumb className="min-w-0">
-      <BreadcrumbList className="h-9 flex-nowrap gap-2 whitespace-nowrap rounded-lg border border-hairline bg-raised px-3 text-[13px] text-muted sm:gap-2">
+      <BreadcrumbList className="h-9 flex-nowrap gap-2 whitespace-nowrap rounded-tile border border-hairline bg-raised px-3 text-[13px] text-muted sm:gap-2">
         <BreadcrumbItem className="hidden md:inline-flex">
           <BreadcrumbLink asChild className="hover:text-ink">
             <Link href="/admin">
@@ -189,7 +189,7 @@ function MenuTrigger() {
       onClick={toggleSidebar}
       aria-label={shown ? 'Цэсийг хураах' : 'Цэс нээх'}
       aria-expanded={shown}
-      className="size-9 shrink-0 rounded-lg border border-hairline bg-raised text-body shadow-none hover:bg-fill hover:text-ink"
+      className="size-9 shrink-0 rounded-tile border border-hairline bg-raised text-body shadow-none hover:bg-fill hover:text-ink"
     >
       {shown ? <IconPanelClose /> : <IconPanelOpen />}
     </Button>
@@ -210,7 +210,7 @@ function ThemeMenu() {
           variant="ghost"
           size="icon"
           aria-label="Өнгөний горим"
-          className="size-9 shrink-0 rounded-lg border border-hairline bg-raised text-body shadow-none hover:bg-fill hover:text-ink"
+          className="size-9 shrink-0 rounded-tile border border-hairline bg-raised text-body shadow-none hover:bg-fill hover:text-ink"
         >
           <Icon />
         </Button>
@@ -372,16 +372,18 @@ function SearchDialog({ data }: { data: ShellData }) {
       <Dialog.Trigger asChild>
         <button
           type="button"
-          className="focus-ring hidden h-8 w-40 items-center gap-1.5 rounded-lg border border-hairline bg-raised px-2.5 text-[13px] text-muted transition-colors hover:text-ink md:flex lg:w-52"
+          className="focus-ring hidden h-9 w-40 items-center gap-1.5 rounded-tile border border-hairline bg-raised px-2.5 text-[13px] text-muted transition-colors hover:text-ink md:flex lg:w-52"
         >
           <IconSearch className="size-3.5" />
           <span className="flex-1 text-left">Хайх…</span>
-          <kbd className="rounded border px-1 text-[11px]">⌘K</kbd>
+          <kbd className="rounded-[5px] border border-hairline bg-fill px-1.5 text-[11px] text-muted">
+            ⌘K
+          </kbd>
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-        <Dialog.Content className="fixed top-[15vh] left-1/2 z-50 w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border bg-raised shadow-xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95">
+        <Dialog.Content className="fixed top-[15vh] left-1/2 z-50 w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-panel border bg-raised shadow-xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95">
           <Dialog.Title className="sr-only">Хайх</Dialog.Title>
           <Dialog.Description className="sr-only">
             Хуудас эсвэл салбарын нэрээр хайна
@@ -404,7 +406,10 @@ function SearchDialog({ data }: { data: ShellData }) {
           </form>
           <ul className="max-h-80 overflow-y-auto p-2">
             {hits.length === 0 ? (
-              <li className="px-3 py-6 text-center text-sm text-muted">Олдсонгүй</li>
+              <li className="px-3 py-6 text-center text-sm text-muted">
+                <p>{query.trim() ? `“${query.trim()}” олдсонгүй` : 'Олдсонгүй'}</p>
+                <p className="mt-1 text-xs">Хуудас, салбар, кино, танхимын нэрээр хайна</p>
+              </li>
             ) : (
               hits.map((h) => (
                 <li key={h.href}>

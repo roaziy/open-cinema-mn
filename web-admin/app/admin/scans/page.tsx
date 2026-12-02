@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BranchPills } from '@/components/dashboard/BranchPills';
+import { IconClose } from '@/components/icons';
 import { ResultPills } from '@/components/scans/ResultPills';
 import { ScanTable } from '@/components/scans/ScanTable';
-import { DateJump } from '@/components/schedule/DateJump';
+import { DayNav } from '@/components/schedule/DayNav';
 import { AutoRefresh } from '@/components/staff/AutoRefresh';
 import { TodayList } from '@/components/staff/TodayList';
 import { buttonClass } from '@/components/ui/Button';
@@ -12,7 +13,7 @@ import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { getBranches, getDayShows, getScans, safely } from '@/lib/admin-data';
-import { businessToday, count, dayMonth, isDate, weekdayMn } from '@/lib/format';
+import { addDays, businessToday, clockUb, count, dayMonth, isDate, weekdayMn } from '@/lib/format';
 import { isUuid } from '@/lib/ids';
 import { ScanResultCodeSchema } from '@/lib/shared';
 
@@ -62,6 +63,9 @@ export default async function ScansPage({ searchParams }: Props) {
   const pills = (branches ?? []).map((b) => ({ id: b.id, name: b.name }));
   const nextHref = (cursor: string) =>
     `/admin/scans?${query({ branch: active, date, result, showtime: showtimeId, cursor })}`;
+  const filtered = shows?.find((r) => r.id === showtimeId);
+  const dayHref = (d: string) =>
+    `/admin/scans?${query({ branch: active, date: d, result, showtime: showtimeId })}`;
   const sold = shows?.reduce((n, r) => n + r.sold, 0) ?? 0;
   const admitted = shows?.reduce((n, r) => n + r.admitted, 0) ?? 0;
   // Branch headings only when several branches are on the page.
@@ -76,11 +80,13 @@ export default async function ScansPage({ searchParams }: Props) {
         title="Ирц"
         subtitle={`${weekdayMn(date)}, ${dayMonth(date)}${date === today ? ' · өнөөдөр' : ''}${shows?.length ? ` · ${shows.length} үзвэр · ${count(admitted)} / ${count(sold)} орсон` : ''}`}
         action={
-          <DateJump
+          <DayNav
             date={date}
             branch={active}
             base="/admin/scans"
             extra={query({ result, showtime: showtimeId })}
+            prevHref={dayHref(addDays(date, -1))}
+            nextHref={dayHref(addDays(date, 1))}
           />
         }
       >
@@ -103,7 +109,14 @@ export default async function ScansPage({ searchParams }: Props) {
         {!shows ? (
           <ErrorState message="Үзвэрүүдийг ачаалж чадсангүй." />
         ) : shows.length === 0 ? (
-          <Empty bare title="Энэ өдөр үзвэр алга" />
+          <Empty title="Энэ өдөр үзвэр алга">
+            <Link
+              href={`/admin/schedule?${query({ date, branch: active })}`}
+              className={buttonClass('secondary', 'sm')}
+            >
+              Хуваарь нээх
+            </Link>
+          </Empty>
         ) : (
           <div className="flex flex-col gap-6">
             {groups.map((g) => (
@@ -112,6 +125,7 @@ export default async function ScansPage({ searchParams }: Props) {
                   <h3 className="mb-2.5 text-[13px] font-medium text-muted">{g.name}</h3>
                 )}
                 <TodayList
+                  className="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3"
                   rows={g.rows}
                   // Other days get no "letting in now" or "over" marks.
                   now={date === today ? now : 0}
@@ -132,15 +146,16 @@ export default async function ScansPage({ searchParams }: Props) {
         <div className="mb-4 flex flex-col gap-3">
           <ResultPills active={result} params={{ branch: active, date, showtime: showtimeId }} />
           {showtimeId && (
-            <p className="text-[13px] text-muted">
-              Нэг үзвэрээр шүүсэн.{' '}
+            <div>
               <Link
                 href={`/admin/scans?${query({ branch: active, date, result })}#reads`}
-                className="text-ink underline underline-offset-2"
+                aria-label="Үзвэрийн шүүлтүүрийг арилгах"
+                className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-full border border-action/40 bg-action/10 px-3 text-[13px] font-medium text-ink"
               >
-                Бүх үзвэр
+                {filtered ? `${clockUb(filtered.startsAt)} · ${filtered.movieTitle}` : 'Нэг үзвэр'}
+                <IconClose size={12} aria-hidden />
               </Link>
-            </p>
+            </div>
           )}
         </div>
         {!page ? (

@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HallCard } from '@/components/halls/HallCard';
 import { RestoreHallButton } from '@/components/halls/RestoreHallButton';
-import { IconHall } from '@/components/icons';
+import { IconBuilding } from '@/components/icons';
 import { PageCrumb } from '@/components/shell/crumb';
+import { Badge } from '@/components/ui/Badge';
+import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -37,7 +39,7 @@ export default async function RetiredHallsPage() {
       />
       {groups.length === 0 ? (
         <Empty title="Ашиглалтаас гарсан танхим алга">
-          <Link href="/admin/halls" className="text-ink underline underline-offset-2">
+          <Link href="/admin/halls" className={buttonClass('secondary', 'sm')}>
             Бүх танхим руу буцах
           </Link>
         </Empty>
@@ -49,7 +51,7 @@ export default async function RetiredHallsPage() {
                 id={`r-${branch.id}`}
                 className="mb-2.5 flex items-center gap-2 text-[15px] font-semibold text-ink"
               >
-                <IconHall
+                <IconBuilding
                   size={16}
                   strokeWidth={1.75}
                   className="shrink-0 text-muted"
@@ -68,7 +70,7 @@ export default async function RetiredHallsPage() {
                       faded
                       footer={
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs text-muted">Ашиглалтаас гарсан</span>
+                          <Badge tone="neutral">Ашиглалтаас гарсан</Badge>
                           <RestoreHallButton id={h.id} name={h.name} />
                         </div>
                       }

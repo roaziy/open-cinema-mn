@@ -3,14 +3,15 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { IconPen, IconPlus } from '@/components/icons';
+import { IconPlus } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
-import { Confirm } from '@/components/ui/Confirm';
 import { Drawer } from '@/components/ui/Drawer';
 import { Empty } from '@/components/ui/Empty';
 import { Labeled, TextInput } from '@/components/ui/Inputs';
 import { Notice } from '@/components/ui/Notice';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { RowMenu } from '@/components/ui/RowMenu';
+import { Switch } from '@/components/ui/Switch';
 import { call, messageOf } from '@/lib/client-api';
 import type { AdminGenre } from '@/lib/shared';
 
@@ -88,7 +89,7 @@ export function GenresView({ genres: listed }: { genres: AdminGenre[] }) {
     <>
       <PageHeader
         title="Төрөл"
-        subtitle="Киноны төрлийн жагсаалт. Киног эндээс сонгож холбоно, эхний төрөл нь үндсэн төрөл болно."
+        subtitle="Кинонд ашиглагдаж буй төрлийг устгах боломжгүй. Орондоо «Харагдах»-ыг унтраавал апп-д харагдахгүй болно."
         action={
           <Button variant="primary" onClick={() => openForm(null)}>
             <IconPlus size={16} aria-hidden />
@@ -122,54 +123,38 @@ export function GenresView({ genres: listed }: { genres: AdminGenre[] }) {
                   <td className="px-4 py-2.5">{g.nameEn}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{g.movieCount}</td>
                   <td className="px-4 py-2.5">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={!g.hidden}
+                    <Switch
+                      checked={!g.hidden}
                       aria-label={`${g.nameMn} харагдах эсэх`}
                       disabled={pending}
-                      onClick={() => setHidden(g, !g.hidden)}
-                      className={`focus-ring relative h-6 w-10 rounded-full transition-colors disabled:opacity-50 ${g.hidden ? 'bg-fill' : 'bg-hue-green'}`}
-                    >
-                      <span
-                        className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${g.hidden ? '' : 'translate-x-4'}`}
-                      />
-                    </button>
+                      onCheckedChange={(on) => setHidden(g, !on)}
+                    />
                   </td>
                   <td className="px-4 py-2 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={pending}
-                        onClick={() => openForm(g)}
-                        aria-label={`${g.nameMn}-г засах`}
-                      >
-                        <IconPen size={14} aria-hidden />
-                        Засах
-                      </Button>
-                      {g.movieCount > 0 ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled
-                          title="Кинонд ашиглагдаж байгаа тул устгах боломжгүй. Устгахын оронд нууж болно."
-                        >
-                          Устгах
-                        </Button>
-                      ) : (
-                        <Confirm
-                          title={`“${g.nameMn}” төрлийг устгах уу?`}
-                          description="Энэ төрөл ямар ч кинонд холбогдоогүй. Устгасан төрлийг буцаах боломжгүй."
-                          action="Тийм, устга"
-                          onConfirm={() => remove(g)}
-                        >
-                          <Button variant="danger" size="sm" disabled={pending}>
-                            Устгах
-                          </Button>
-                        </Confirm>
-                      )}
-                    </div>
+                    <RowMenu
+                      label={`${g.nameMn} · үйлдлүүд`}
+                      disabled={pending}
+                      actions={[
+                        { label: 'Засах', onSelect: () => openForm(g) },
+                        {
+                          label: g.hidden ? 'Харуулах' : 'Нуух',
+                          onSelect: () => setHidden(g, !g.hidden),
+                        },
+                        {
+                          label: 'Устгах',
+                          destructive: true,
+                          disabled: g.movieCount > 0,
+                          reason: 'Кинонд ашиглагдаж байгаа тул устгах боломжгүй',
+                          onSelect: () => remove(g),
+                          confirm: {
+                            title: `“${g.nameMn}” төрлийг устгах уу?`,
+                            description:
+                              'Энэ төрөл ямар ч кинонд холбогдоогүй. Устгасан төрлийг буцаах боломжгүй.',
+                            action: 'Тийм, устга',
+                          },
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -177,10 +162,6 @@ export function GenresView({ genres: listed }: { genres: AdminGenre[] }) {
           </table>
         </div>
       )}
-      <p className="mt-3 text-[13px] text-muted">
-        Кинонд ашиглагдаж буй төрлийг устгах боломжгүй. Орондоо «Харагдах»-ыг унтраавал апп-д
-        харагдахгүй болно.
-      </p>
 
       <Drawer
         open={editing !== null}

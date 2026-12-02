@@ -111,7 +111,7 @@ export function BranchDrawer({
               action="Тийм, устга"
               onConfirm={remove}
             >
-              <Button variant="ghost" className="mr-auto" disabled={pending}>
+              <Button variant="danger" className="mr-auto" disabled={pending}>
                 Устгах
               </Button>
             </Confirm>
@@ -164,25 +164,15 @@ export function BranchDrawer({
             onUploaded={(url) => setImage(url)}
             onError={setError}
             onBusy={(busy) => setUploads((n) => n + (busy ? 1 : -1))}
+            onRemove={() => {
+              setImage('');
+              setPickerKey((k) => k + 1);
+            }}
           />
-          <div className="mt-1.5 flex items-start justify-between gap-3">
-            <p className="text-xs text-muted">
-              Салбарын барилгын гаднах бодит зураг, хэвтээ (16:9 орчим). Апп-ын салбар сонгох хэсэг,
-              хуваарьт харагдана. Байхгүй бол салбарын өнгөөр орлоно.
-            </p>
-            {image && (
-              <button
-                type="button"
-                onClick={() => {
-                  setImage('');
-                  setPickerKey((k) => k + 1);
-                }}
-                className="focus-ring shrink-0 rounded text-xs font-medium text-muted hover:text-ink"
-              >
-                Зургийг хасах
-              </button>
-            )}
-          </div>
+          <p className="mt-1.5 text-xs text-muted">
+            Салбарын барилгын гаднах бодит зураг, хэвтээ (16:9 орчим). Апп-ын салбар сонгох хэсэг,
+            хуваарьт харагдана. Байхгүй бол салбарын өнгөөр орлоно.
+          </p>
         </div>
         <Labeled
           label="Байршил"

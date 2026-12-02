@@ -27,8 +27,12 @@ export function HallCard({
             className={`aspect-[16/10] w-full transition-transform duration-500 motion-safe:group-hover:scale-[1.03] ${faded ? 'opacity-60 grayscale' : ''}`}
           />
           {hall.locked && (
-            <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm">
-              <IconLock size={12} aria-label="Тасалбар олгогдсон, бүтэц түгжигдсэн" />
+            <span
+              title="Тасалбар олгогдсон, бүтэц түгжигдсэн"
+              className="absolute top-2 left-2 inline-flex h-6 items-center gap-1.5 rounded-full bg-black/60 px-2.5 text-xs font-medium text-white backdrop-blur-sm"
+            >
+              <IconLock size={12} aria-hidden />
+              Түгжээтэй
             </span>
           )}
         </div>
@@ -39,7 +43,7 @@ export function HallCard({
           <p className="flex justify-between gap-2 text-xs text-muted tabular-nums">
             <span>{count(hall.seatCount)} суудал</span>
             <span>
-              {hall.screen_width_m} × {hall.screen_height_m} м
+              Дэлгэц {hall.screen_width_m}×{hall.screen_height_m} м
             </span>
           </p>
         </div>

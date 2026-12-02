@@ -16,7 +16,7 @@ const NUMBERS: {
   { key: 'seatPitchM', label: 'Суудлын зай (м)', step: '0.05', geometry: true },
   { key: 'rowSpacingM', label: 'Эгнээний зай (м)', step: '0.05', geometry: true },
   { key: 'firstRowDistanceM', label: '1-р эгнээ хүртэл (м)', step: '0.1', geometry: true },
-  { key: 'risePerRowM', label: 'Эгнээ тутмын өндөр (м)', step: '0.05', geometry: true },
+  { key: 'risePerRowM', label: 'Өндөр/эгнээ (м)', step: '0.05', geometry: true },
   {
     key: 'curveM',
     label: 'Эгнээний муруйлт (м)',
@@ -42,7 +42,7 @@ export function GeneratorFields({
   const curveBad = Number.isFinite(curveMax) && Number(raw.curveM) > curveMax + 1e-9;
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 items-end gap-3">
         {NUMBERS.map((n) => {
           const bad = n.key === 'curveM' && curveBad;
           return (

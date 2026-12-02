@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
 import { Notice } from '@/components/ui/Notice';
@@ -16,7 +17,7 @@ import {
   formatUbTime,
   type ShowtimeCancelResult,
 } from '@/lib/shared';
-import { CancelStep, useCancelPreview } from './CancelStep';
+import { CancelStep, Stat, useCancelPreview } from './CancelStep';
 import { ShowtimeFields, useShowtimeDraft } from './ShowtimeFields';
 
 export type HallOption = { id: string; name: string; branchName: string };
@@ -160,9 +161,7 @@ export function ShowtimeDrawer({
         >
           {isCancelled && <Notice>Энэ үзвэр цуцлагдсан тул засах боломжгүй.</Notice>}
           {started && !isCancelled && (
-            <p className="rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-              Үзвэр эхэлсэн тул засах, цуцлах боломжгүй.
-            </p>
+            <Notice tone="warning">Үзвэр эхэлсэн тул засах, цуцлах боломжгүй.</Notice>
           )}
           {editing && (
             <div className="flex items-center gap-3 rounded-card border border-hairline bg-raised px-3.5 py-2.5 text-[13px]">
@@ -203,13 +202,19 @@ export function ShowtimeDrawer({
       )}
 
       {step === 'done' && result && (
-        <div className="space-y-3 text-[15px] text-body">
-          <p>Үзвэр цуцлагдлаа.</p>
-          <p className="tabular-nums">
-            {result.cancelledBookings === 0
-              ? 'Буцаалт хийгдсэн захиалга байхгүй.'
-              : `${count(result.cancelledBookings)} захиалга, ${count(result.cancelledTickets)} тасалбар цуцлагдлаа. ${formatMnt(result.refundAmount)} буцаагдаж байна.`}
-          </p>
+        <div className="space-y-4">
+          <Badge tone="success">Үзвэр цуцлагдлаа</Badge>
+          {result.cancelledBookings === 0 ? (
+            <p className="text-[15px] text-body">Буцаалт хийгдсэн захиалга байхгүй.</p>
+          ) : (
+            <div className="rounded-panel border border-hairline bg-raised p-4">
+              <dl className="grid grid-cols-3 gap-4">
+                <Stat label="Захиалга" value={count(result.cancelledBookings)} />
+                <Stat label="Тасалбар" value={count(result.cancelledTickets)} />
+                <Stat label="Буцаагдаж буй дүн" value={formatMnt(result.refundAmount)} />
+              </dl>
+            </div>
+          )}
         </div>
       )}
     </Drawer>

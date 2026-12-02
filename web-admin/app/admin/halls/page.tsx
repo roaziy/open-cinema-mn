@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HallCard } from '@/components/halls/HallCard';
-import { IconHall, IconPlus } from '@/components/icons';
+import { IconBuilding, IconPlus } from '@/components/icons';
 import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -47,11 +47,10 @@ export default async function HallsPage() {
       />
       {branches.length === 0 ? (
         <Empty title="Салбар алга">
-          Танхим нэмэхийн өмнө{' '}
-          <Link href="/admin/branches" className="text-ink underline underline-offset-2">
-            салбар нэмнэ үү
+          <p>Танхим нэмэхийн өмнө салбар нэмнэ үү.</p>
+          <Link href="/admin/branches" className={`${buttonClass('secondary', 'sm')} mt-3`}>
+            Салбар нэмэх
           </Link>
-          .
         </Empty>
       ) : (
         <div className="space-y-6">
@@ -63,7 +62,7 @@ export default async function HallsPage() {
                   id={`b-${b.id}`}
                   className="mb-2.5 flex items-center gap-2 text-[15px] font-semibold text-ink"
                 >
-                  <IconHall
+                  <IconBuilding
                     size={16}
                     strokeWidth={1.75}
                     className="shrink-0 text-muted"
@@ -78,7 +77,7 @@ export default async function HallsPage() {
                   <Empty title="Энэ салбарт танхим алга">
                     <Link
                       href={`/admin/halls/new?branch=${b.id}`}
-                      className="text-ink underline underline-offset-2"
+                      className={buttonClass('secondary', 'sm')}
                     >
                       Танхим нэмэх
                     </Link>

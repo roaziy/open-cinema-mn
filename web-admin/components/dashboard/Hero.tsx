@@ -43,7 +43,7 @@ export function Hero({
   return (
     <section
       aria-labelledby="hero-h"
-      className="highlight relative isolate overflow-hidden rounded-[20px] border border-hairline bg-raised text-body"
+      className="highlight relative isolate overflow-hidden rounded-rail border border-hairline bg-raised text-body"
     >
       {lead && (
         // biome-ignore lint/performance/noImgElement: posters come from arbitrary storage hosts
@@ -57,17 +57,19 @@ export function Hero({
       {art.length > 0 && (
         <div
           aria-hidden
-          className="pointer-events-none absolute top-6 right-8 -z-10 hidden md:flex"
+          className="pointer-events-none absolute top-0 right-8 -z-10 hidden h-[128px] overflow-hidden md:block"
         >
-          {art.slice(0, 4).map((m, i) => (
-            // biome-ignore lint/performance/noImgElement: posters come from arbitrary storage hosts
-            <img
-              key={m.id}
-              src={m.posterUrl}
-              alt=""
-              className={`-ml-10 aspect-[2/3] w-[112px] rounded-xl object-cover shadow-[0_14px_32px_rgb(0_0_0/0.22)] ring-1 ring-ink/10 dark:shadow-[0_18px_40px_rgb(0_0_0/0.5)] first:ml-0 ${TILT[i]}`}
-            />
-          ))}
+          <div className="flex pt-6">
+            {art.slice(0, 4).map((m, i) => (
+              // biome-ignore lint/performance/noImgElement: posters come from arbitrary storage hosts
+              <img
+                key={m.id}
+                src={m.posterUrl}
+                alt=""
+                className={`-ml-10 aspect-[2/3] w-[112px] rounded-card object-cover shadow-[0_14px_32px_rgb(0_0_0/0.22)] ring-1 ring-ink/10 dark:shadow-[0_18px_40px_rgb(0_0_0/0.5)] first:ml-0 ${TILT[i]}`}
+              />
+            ))}
+          </div>
         </div>
       )}
       <div
@@ -88,7 +90,7 @@ export function Hero({
           {tiles.map((t) => (
             <div
               key={t.label}
-              className="min-w-0 rounded-2xl bg-raised/60 p-4 ring-1 ring-ink/10 backdrop-blur-md dark:bg-ink/[0.05] max-sm:first:col-span-2 max-sm:last:col-span-2 sm:p-5"
+              className="min-w-0 rounded-panel bg-raised/60 p-4 ring-1 ring-ink/10 backdrop-blur-md dark:bg-ink/[0.05] max-sm:first:col-span-2 max-sm:last:col-span-2 sm:p-5"
             >
               <dt className="flex items-center gap-2.5 text-[13px] text-muted">
                 <span

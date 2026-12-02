@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { DatePicker, Labeled, Select, TextInput, TimePicker } from '@/components/ui/Inputs';
+import { Notice } from '@/components/ui/Notice';
 import { ubInstant } from '@/lib/format';
-import { type AdminMovie, type AdminShowtime, formatUbTime, ubDate } from '@/lib/shared';
+import { type AdminMovie, type AdminShowtime, dotDate, formatUbTime, ubDate } from '@/lib/shared';
 import type { DrawerTarget, HallOption } from './ShowtimeDrawer';
 
 export const FORMATS = ['2D', '3D', 'IMAX'] as const;
@@ -75,9 +76,33 @@ export function ShowtimeFields({
   pricesLocked: boolean;
 }) {
   const movie = movies.find((m) => m.id === f.movieId);
+  const hall = halls.find((h) => h.id === f.hallId);
+  if (structureLocked) {
+    const rows: [string, string][] = [
+      ['Кино', movie?.title ?? editing?.movieTitle ?? '—'],
+      ['Танхим', hall ? `${hall.branchName} · ${hall.name}` : (editing?.hallName ?? '—')],
+      ['Огноо', f.date ? dotDate(f.date) : '—'],
+      ['Цаг', f.time],
+      ['Формат', f.format],
+    ];
+    return (
+      <div className="space-y-4">
+        {!pricesLocked && <Notice tone="info">Тасалбар зарагдсан тул зөвхөн үнийг өөрчилнө</Notice>}
+        <dl className="divide-y divide-hairline rounded-card border border-hairline bg-raised">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4 px-3.5 py-2.5 text-[13px]">
+              <dt className="text-muted">{k}</dt>
+              <dd className="text-right font-medium text-ink">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <Prices f={f} pricesLocked={pricesLocked} />
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
-      <fieldset disabled={structureLocked} className="space-y-4 disabled:opacity-60">
+      <fieldset className="space-y-4">
         <Labeled
           label="Кино"
           htmlFor="t-movie"
@@ -86,7 +111,6 @@ export function ShowtimeFields({
           <Select
             id="t-movie"
             focusFirst
-            disabled={structureLocked}
             value={f.movieId}
             onValueChange={f.setMovieId}
             options={movies
@@ -97,7 +121,6 @@ export function ShowtimeFields({
         <Labeled label="Танхим" htmlFor="t-hall">
           <Select
             id="t-hall"
-            disabled={structureLocked}
             value={f.hallId}
             onValueChange={f.setHallId}
             options={halls.map((h) => ({ value: h.id, label: `${h.branchName} · ${h.name}` }))}
@@ -105,62 +128,51 @@ export function ShowtimeFields({
         </Labeled>
         <div className="grid grid-cols-2 gap-3">
           <Labeled label="Огноо" htmlFor="t-date">
-            <DatePicker
-              id="t-date"
-              disabled={structureLocked}
-              value={f.date}
-              onChange={f.setDate}
-            />
+            <DatePicker id="t-date" value={f.date} onChange={f.setDate} />
           </Labeled>
           <Labeled label="Эхлэх цаг" htmlFor="t-time">
-            <TimePicker
-              id="t-time"
-              disabled={structureLocked}
-              value={f.time}
-              onChange={f.setTime}
-            />
+            <TimePicker id="t-time" value={f.time} onChange={f.setTime} />
           </Labeled>
         </div>
         <Labeled label="Формат" htmlFor="t-format">
           <Select
             id="t-format"
-            disabled={structureLocked}
             value={f.format}
             onValueChange={f.setFormat}
             options={FORMATS.map((x) => ({ value: x, label: x }))}
           />
         </Labeled>
       </fieldset>
-      <fieldset disabled={pricesLocked} className="grid grid-cols-2 gap-3 disabled:opacity-60">
-        <Labeled label="Энгийн суудлын үнэ (₮)" htmlFor="t-std">
-          <TextInput
-            id="t-std"
-            type="number"
-            inputMode="numeric"
-            step={500}
-            min={0}
-            value={f.std}
-            onChange={(e) => f.setStd(e.target.value)}
-          />
-        </Labeled>
-        <Labeled label="Премиум суудлын үнэ (₮)" htmlFor="t-prem">
-          <TextInput
-            id="t-prem"
-            type="number"
-            inputMode="numeric"
-            step={500}
-            min={0}
-            value={f.prem}
-            onChange={(e) => f.setPrem(e.target.value)}
-          />
-        </Labeled>
-      </fieldset>
-      {editing && editing.sold > 0 && !pricesLocked && (
-        <p className="text-xs text-muted">
-          Тасалбар зарагдсан үзвэрийн кино, танхим, цаг, форматыг өөрчлөх боломжгүй. Үнийг л өөрчилж
-          болно, өмнө төлсөн захиалгад нөлөөлөхгүй.
-        </p>
-      )}
+      <Prices f={f} pricesLocked={pricesLocked} />
     </div>
+  );
+}
+
+function Prices({ f, pricesLocked }: { f: Fields; pricesLocked: boolean }) {
+  return (
+    <fieldset disabled={pricesLocked} className="grid grid-cols-2 gap-3 disabled:opacity-60">
+      <Labeled label="Энгийн суудлын үнэ (₮)" htmlFor="t-std">
+        <TextInput
+          id="t-std"
+          type="number"
+          inputMode="numeric"
+          step={500}
+          min={0}
+          value={f.std}
+          onChange={(e) => f.setStd(e.target.value)}
+        />
+      </Labeled>
+      <Labeled label="Премиум суудлын үнэ (₮)" htmlFor="t-prem">
+        <TextInput
+          id="t-prem"
+          type="number"
+          inputMode="numeric"
+          step={500}
+          min={0}
+          value={f.prem}
+          onChange={(e) => f.setPrem(e.target.value)}
+        />
+      </Labeled>
+    </fieldset>
   );
 }

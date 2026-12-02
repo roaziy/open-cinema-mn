@@ -24,13 +24,13 @@ export function RatingPicker({
         value={value}
         onValueChange={(r) => onChange(r as AgeRating)}
         orientation="horizontal"
-        className="grid h-11 grid-cols-5 gap-0.5 rounded-card border border-hairline bg-canvas p-0.5"
+        className="grid h-11 grid-cols-5 gap-0.5 rounded-card bg-fill p-0.5"
       >
         {AGE_RATINGS.map((r) => (
           <RadioGroup.Item
             key={r}
             value={r}
-            className="flex items-center justify-center rounded-[8px] text-muted outline-none transition-colors hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=checked]:bg-fill data-[state=checked]:text-ink"
+            className="flex items-center justify-center rounded-tile text-muted outline-none transition-colors hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=checked]:bg-thumb data-[state=checked]:text-ink data-[state=checked]:shadow-sm"
           >
             <RatingBadge rating={r} />
           </RadioGroup.Item>

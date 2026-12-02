@@ -26,7 +26,7 @@ export function DateJump({
           `${base}?date=${v}${branch ? `&branch=${branch}` : ''}${extra ? `&${extra}` : ''}`,
         )
       }
-      className="h-9 w-auto gap-3 px-3 text-sm has-[>svg]:px-3"
+      className="h-10 w-auto gap-3 rounded-none border-0 border-x border-hairline px-3 text-sm has-[>svg]:px-3"
     />
   );
 }

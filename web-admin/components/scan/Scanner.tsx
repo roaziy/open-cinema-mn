@@ -278,7 +278,7 @@ export function Scanner() {
       )}
 
       {!started && (
-        <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-4 rounded-t-rail border-t border-hairline bg-raised px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-4 rounded-t-rail sm:bottom-4 sm:mx-auto sm:max-w-[480px] sm:rounded-rail sm:border border-t border-hairline bg-raised px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {door ? (
             <>
               <p className="text-[16px] text-body">
@@ -328,14 +328,14 @@ export function Scanner() {
             <button
               type="button"
               onClick={start}
-              className="focus-ring h-12 flex-1 rounded-card bg-action text-[16px] font-semibold text-white"
+              className="focus-ring h-14 flex-1 rounded-panel bg-action text-[16px] font-semibold text-white"
             >
               Дахин оролдох
             </button>
             <button
               type="button"
               onClick={() => setSheet('manual')}
-              className="focus-ring h-12 flex-1 rounded-card bg-fill text-[16px] font-semibold text-ink"
+              className="focus-ring h-14 flex-1 rounded-panel bg-fill text-[16px] font-semibold text-ink"
             >
               Гараар оруулах
             </button>
@@ -356,7 +356,7 @@ export function Scanner() {
           <button
             type="button"
             onClick={() => setSheet('manual')}
-            className="focus-ring mt-3 h-12 w-full rounded-card bg-fill text-[16px] font-semibold text-ink"
+            className="focus-ring mt-3 h-14 w-full rounded-panel bg-fill text-[16px] font-semibold text-ink"
           >
             Гараар оруулах
           </button>
@@ -374,7 +374,7 @@ export function Scanner() {
       )}
 
       {retrying && (
-        <section className="animate-rise absolute inset-x-0 bottom-0 z-20 flex flex-col gap-4 rounded-t-rail border-t border-hairline bg-raised px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <section className="animate-rise absolute inset-x-0 bottom-0 z-20 flex flex-col gap-4 rounded-t-rail sm:bottom-4 sm:mx-auto sm:max-w-[480px] sm:rounded-rail sm:border border-t border-hairline bg-raised px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <h2 className="text-[22px] font-semibold leading-tight text-ink">
             {flow.kind === 'sending' && flow.retry === 'network'
               ? 'Сүлжээ алга, дахин оролдож байна'
@@ -394,7 +394,7 @@ export function Scanner() {
       )}
 
       {flow.kind === 'failed' && (
-        <section className="animate-rise absolute inset-x-0 bottom-0 z-20 flex flex-col gap-4 rounded-t-rail border-t border-hairline bg-raised px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <section className="animate-rise absolute inset-x-0 bottom-0 z-20 flex flex-col gap-4 rounded-t-rail sm:bottom-4 sm:mx-auto sm:max-w-[480px] sm:rounded-rail sm:border border-t border-hairline bg-raised px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <h2 className="text-[22px] font-semibold leading-tight text-ink">Уншиж чадсангүй</h2>
           <p className="text-[17px] text-body">{errorMessage(flow.code)}</p>
           <button
@@ -428,7 +428,7 @@ export function Scanner() {
         />
       )}
       {sheet === 'door' && (
-        <div className="animate-rise absolute inset-x-0 bottom-0 z-30 rounded-t-rail border-t border-hairline bg-raised px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="animate-rise absolute inset-x-0 bottom-0 z-30 rounded-t-rail sm:bottom-4 sm:mx-auto sm:max-w-[480px] sm:rounded-rail sm:border border-t border-hairline bg-raised px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <DoorLabelForm
             initial={door}
             submitLabel="Хадгалах"

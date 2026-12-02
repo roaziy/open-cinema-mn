@@ -8,7 +8,6 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Poster } from '@/components/ui/Poster';
 import { RatingBadge } from '@/components/ui/RatingBadge';
 import { getMovies, safely } from '@/lib/admin-data';
-import { dayMonth } from '@/lib/format';
 import type { AdminMovie } from '@/lib/shared';
 
 export const metadata: Metadata = { title: 'Кино' };
@@ -18,6 +17,12 @@ const GROUPS: { status: AdminMovie['status']; title: string; empty: string }[] =
   { status: 'soon', title: 'Удахгүй', empty: 'Удахгүй гарах кино алга.' },
   { status: 'archived', title: 'Архив', empty: '' },
 ];
+
+/** "11/14 нээлт", or "12/18-нд гарна" for a film that is not out yet. */
+function releaseNote(m: AdminMovie): string {
+  const md = m.releaseDate.slice(5).replace('-', '/');
+  return m.status === 'soon' ? `${md}-нд гарна` : `${md} нээлт`;
+}
 
 export default async function MoviesPage() {
   const movies = await safely(getMovies);
@@ -69,17 +74,18 @@ export default async function MoviesPage() {
                           src={m.posterUrl}
                           title={m.title}
                           tone={m.tone}
-                          className="aspect-[2/3] w-full rounded-panel border border-hairline transition-transform duration-200 group-hover:-translate-y-0.5"
+                          className="aspect-[2/3] w-full rounded-panel border border-hairline transition duration-200 group-hover:-translate-y-0.5 group-hover:border-ink/25"
                         />
                         <div className="mt-2.5">
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-ink">{m.title}</p>
+                            <p className="truncate text-sm font-medium text-ink transition-colors group-hover:text-action">
+                              {m.title}
+                            </p>
                             <p className="flex items-center gap-1.5 text-xs text-muted">
                               <RatingBadge rating={m.ageRating} />
-                              <span className="truncate">{m.durationMin} мин</span>
-                            </p>
-                            <p className="mt-0.5 truncate text-xs text-muted">
-                              {dayMonth(m.releaseDate)}
+                              <span className="truncate tabular-nums">
+                                {m.durationMin} мин · {releaseNote(m)}
+                              </span>
                             </p>
                           </div>
                         </div>

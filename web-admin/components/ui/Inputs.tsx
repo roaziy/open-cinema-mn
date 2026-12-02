@@ -18,6 +18,7 @@ export function Labeled({
   htmlFor,
   hint,
   error,
+  counter,
   children,
   className = '',
 }: {
@@ -26,6 +27,8 @@ export function Labeled({
   hint?: string;
   /** Shown in place of the hint while the value is wrong. */
   error?: string;
+  /** A live count ("12/160"), right-aligned on the hint line. */
+  counter?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -38,7 +41,12 @@ export function Labeled({
           {error}
         </p>
       ) : (
-        hint && <p className="mt-1.5 text-xs text-muted">{hint}</p>
+        (hint || counter) && (
+          <p className="mt-1.5 flex gap-3 text-xs text-muted">
+            <span>{hint}</span>
+            {counter && <span className="ml-auto shrink-0 tabular-nums">{counter}</span>}
+          </p>
+        )
       )}
     </div>
   );

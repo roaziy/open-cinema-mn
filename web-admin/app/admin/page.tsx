@@ -7,6 +7,7 @@ import { Hero, type HeroTile } from '@/components/dashboard/Hero';
 import { PosterCluster } from '@/components/dashboard/PosterCluster';
 import { UpcomingSessions } from '@/components/dashboard/UpcomingSessions';
 import { IconPercent, IconRefund, IconTicket, IconWallet } from '@/components/icons';
+import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -29,7 +30,7 @@ export default async function Dashboard({ searchParams }: Props) {
     getUser(),
     safely(getBranches),
     safely(() => getDashboard(branchId)),
-    safely(() => getShowtimes({ from: todayUb(), to: todayUb(), branchId })),
+    safely(() => getShowtimes({ from: day, to: day, branchId })),
     safely(getMovies),
   ]);
   const active = branches?.find((b) => b.id === branch)?.id;
@@ -124,8 +125,8 @@ export default async function Dashboard({ searchParams }: Props) {
             </Empty>
           ) : (
             <>
-              <p className="mt-0.5 text-[13px] text-muted">
-                Багана дээр заагаад тухайн цагийн дүнг харна.
+              <p className="mt-0.5 text-[13px] text-muted tabular-nums">
+                Нийт {formatMnt(data.today.revenue)} · {count(data.today.tickets)} тасалбар
               </p>
               <div className="mt-5">
                 <HourlyChart hours={data.hourlySales} nowHour={nowHour} />
@@ -147,7 +148,9 @@ export default async function Dashboard({ searchParams }: Props) {
             </Empty>
           ) : (
             <>
-              <PosterCluster films={data.topFilms} className="mx-auto mt-3 hidden sm:block" />
+              {data.topFilms.length >= 3 && (
+                <PosterCluster films={data.topFilms} className="mx-auto mt-3 hidden sm:block" />
+              )}
               <ol className="mt-4 space-y-3">
                 {data.topFilms.map((f, i) => (
                   <li key={f.movieId} className="flex items-center gap-3">
@@ -200,7 +203,7 @@ export default async function Dashboard({ searchParams }: Props) {
           }))}
         >
           <Empty bare title="Удахгүй эхлэх үзвэр алга">
-            <Link href="/admin/schedule" className="text-ink underline underline-offset-2">
+            <Link href="/admin/schedule" className={buttonClass('secondary', 'sm')}>
               Хуваарьт үзвэр нэмэх
             </Link>
           </Empty>

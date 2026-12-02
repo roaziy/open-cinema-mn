@@ -52,7 +52,7 @@ export function ResultCard({
   return (
     <section
       aria-label={info.title}
-      className={`animate-rise absolute inset-x-0 bottom-0 z-20 flex flex-col gap-4 rounded-t-rail px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] ${SURFACE[info.tone]}`}
+      className={`animate-rise absolute inset-x-0 bottom-0 z-20 flex flex-col gap-4 rounded-t-rail sm:bottom-4 sm:mx-auto sm:max-w-[480px] sm:rounded-rail sm:border px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] ${SURFACE[info.tone]}`}
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-[22px] font-semibold leading-tight">{info.title}</h2>

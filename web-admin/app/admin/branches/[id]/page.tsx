@@ -54,35 +54,41 @@ export default async function BranchPage({ params }: Props) {
           Танхим нэмж, суудлын зохион байгуулалтыг тохируулна.
         </Empty>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
-          {halls.map((h) => (
-            <li key={h.id}>
-              <Link
-                href={`/admin/halls/${h.id}`}
-                className="focus-ring highlight flex items-center gap-3 rounded-panel border border-hairline bg-raised p-3.5 transition-colors hover:border-ink/15"
-              >
-                <IconHall
-                  size={20}
-                  strokeWidth={1.75}
-                  className="shrink-0 text-muted"
-                  aria-hidden
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink">
-                    <HallName name={h.name} />
+        <>
+          <h2 className="mb-2.5 flex items-center gap-2 text-[15px] font-semibold text-ink">
+            Танхим
+            <span className="text-[13px] font-normal text-muted tabular-nums">{halls.length}</span>
+          </h2>
+          <ul className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
+            {halls.map((h) => (
+              <li key={h.id}>
+                <Link
+                  href={`/admin/halls/${h.id}`}
+                  className="focus-ring highlight flex items-center gap-3 rounded-panel border border-hairline bg-raised p-3.5 transition-colors hover:border-ink/15"
+                >
+                  <IconHall
+                    size={20}
+                    strokeWidth={1.75}
+                    className="shrink-0 text-muted"
+                    aria-hidden
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink">
+                      <HallName name={h.name} />
+                    </p>
+                    <p className="text-xs text-muted">
+                      Дэлгэц {h.screen_width_m} × {h.screen_height_m} м
+                    </p>
+                  </div>
+                  <p className="text-[15px] font-semibold text-ink tabular-nums">
+                    {count(h.seatCount)}{' '}
+                    <span className="text-xs font-normal text-muted">суудал</span>
                   </p>
-                  <p className="text-xs text-muted">
-                    Дэлгэц {h.screen_width_m} × {h.screen_height_m} м
-                  </p>
-                </div>
-                <p className="text-[15px] font-semibold text-ink tabular-nums">
-                  {count(h.seatCount)}{' '}
-                  <span className="text-xs font-normal text-muted">суудал</span>
-                </p>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </>
   );

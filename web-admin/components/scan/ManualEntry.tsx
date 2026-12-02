@@ -60,7 +60,7 @@ export function ManualEntry({
   });
   return (
     <form
-      className="animate-rise absolute inset-x-0 bottom-0 z-30 flex flex-col gap-4 rounded-t-rail border-t border-hairline bg-raised px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+      className="animate-rise absolute inset-x-0 bottom-0 z-30 flex flex-col gap-4 rounded-t-rail sm:bottom-4 sm:mx-auto sm:max-w-[480px] sm:rounded-rail sm:border border-t border-hairline bg-raised px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       onSubmit={(e) => {
         e.preventDefault();
         if (parsed.success) onSubmit(parsed.data);

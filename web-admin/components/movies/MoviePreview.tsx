@@ -15,6 +15,7 @@ export function MoviePreview({ f }: { f: Form }) {
   const blurb = f.shortSynopsis.trim() || f.synopsis.trim();
   return (
     <aside aria-label="Урьдчилан харах" className="xl:sticky xl:top-5 xl:self-start">
+      <p className="mb-1.5 text-[13px] font-medium text-body">Апп дахь харагдац</p>
       <div className="dark highlight overflow-hidden rounded-panel border border-hairline bg-canvas text-center">
         <div className="relative aspect-[4/5] bg-raised">
           {art && (
@@ -61,7 +62,6 @@ export function MoviePreview({ f }: { f: Form }) {
           {blurb && <p className="line-clamp-3 text-[13px] leading-snug text-body">{blurb}</p>}
         </div>
       </div>
-      <p className="mt-2 px-1 text-xs text-muted">Апп-ын киноны дэлгэцийн толгой.</p>
     </aside>
   );
 }

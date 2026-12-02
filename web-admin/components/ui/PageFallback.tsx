@@ -15,7 +15,7 @@ export function PageFallback({
 }) {
   return (
     <section className="mx-auto flex max-w-md flex-col items-center py-16 text-center sm:py-24">
-      <span className="grid size-12 place-items-center rounded-xl border border-hairline bg-raised text-muted">
+      <span className="grid size-12 place-items-center rounded-card border border-hairline bg-raised text-muted">
         <Icon size={22} />
       </span>
       <h1 className="mt-5 text-[22px] leading-tight font-semibold text-ink">{title}</h1>

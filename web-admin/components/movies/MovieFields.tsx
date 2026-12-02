@@ -39,7 +39,8 @@ export function MovieFields({
         label="Богино тайлбар"
         htmlFor="m-short"
         className="sm:col-span-2"
-        hint={`Апп-ын толгой хэсэгт лого, огнооны доор 3 мөрөөр харагдана. Хоосон бол доорх тайлбарын эхлэл гарна. ${f.shortSynopsis.length}/${SHORT_MAX}`}
+        hint="Апп-ын толгой хэсэгт лого, огнооны доор 3 мөрөөр харагдана. Хоосон бол доорх тайлбарын эхлэл гарна."
+        counter={`${f.shortSynopsis.length}/${SHORT_MAX}`}
       >
         <TextArea
           id="m-short"

@@ -20,17 +20,22 @@ export function Confirm({
   action,
   onConfirm,
   children,
+  open,
+  onOpenChange,
 }: {
   title: string;
   description: ReactNode;
   /** The red button's words: what happens, e.g. "Тийм, устга". */
   action: string;
   onConfirm: () => void;
-  children: ReactElement;
+  /** The button that asks. Leave it out and drive the dialog with `open` (e.g. from a menu item). */
+  children?: ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      {children && <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>}
       <AlertDialogContent className="highlight gap-5 rounded-panel border-hairline bg-surface sm:max-w-md">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-[17px] text-ink">{title}</AlertDialogTitle>

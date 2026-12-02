@@ -42,17 +42,19 @@ export function GenrePicker({
                 className={`${chip} ${i === 0 ? 'bg-ink text-surface' : 'bg-fill text-ink'}`}
               >
                 {i === 0 && <span className="text-[11px] font-semibold opacity-80">Үндсэн</span>}
-                <span>{name}</span>
-                {g?.hidden && <span className="text-[11px] opacity-70">нуугдсан</span>}
-                {i > 0 && (
+                {i > 0 ? (
                   <button
                     type="button"
+                    title="Үндсэн болгох"
                     onClick={() => onChange([gid, ...value.filter((x) => x !== gid)])}
-                    className="focus-ring rounded-full px-1.5 text-[11px] font-medium text-muted hover:text-ink"
+                    className="focus-ring -ml-1 rounded-full px-1 hover:bg-ink/10"
                   >
-                    Үндсэн болгох
+                    {name}
                   </button>
+                ) : (
+                  <span>{name}</span>
                 )}
+                {g?.hidden && <span className="text-[11px] opacity-70">нуугдсан</span>}
                 <button
                   type="button"
                   aria-label={`${name} хасах`}

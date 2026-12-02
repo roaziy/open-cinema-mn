@@ -75,8 +75,10 @@ export function CancelStep({
           </div>
         )}
         {preview.state === 'ready' && <Numbers p={preview.preview} />}
+        <p className="mt-3 border-t border-hairline pt-3 text-xs text-muted">
+          Энэ үйлдлийг буцаах боломжгүй.
+        </p>
       </div>
-      <p className="text-xs text-muted">Энэ үйлдлийг буцаах боломжгүй.</p>
     </div>
   );
 }
@@ -102,7 +104,7 @@ function Numbers({ p }: { p: ShowtimeCancelPreview }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>

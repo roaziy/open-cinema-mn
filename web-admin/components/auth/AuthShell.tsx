@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
-import { IconCalendar, IconChart, IconQr } from '@/components/icons';
+import { IconCalendar, IconChart, IconKeyboard, IconQr } from '@/components/icons';
 import { APP_NAME } from '@/lib/env';
 import { Logo } from '../ui/Logo';
 
-const POINTS = [
+type Point = { icon: typeof IconQr; title: string; text: string };
+
+const ADMIN_POINTS: readonly Point[] = [
   {
     icon: IconCalendar,
     title: 'Ирц',
@@ -15,10 +17,35 @@ const POINTS = [
     text: 'Билетийг утсаар уншуулж нэвтрүүлнэ',
   },
   { icon: IconChart, title: 'Борлуулалтын тайлан', text: 'Өдөр, кино, танхимаар' },
-] as const;
+];
+
+/** Door staff cannot open sales reports, so the rail only promises what they have. */
+const STAFF_POINTS: readonly Point[] = [
+  {
+    icon: IconCalendar,
+    title: 'Өнөөдрийн үзвэр',
+    text: 'Салбарын үзвэр бүрийн орсон, зарагдсан тоо',
+  },
+  {
+    icon: IconQr,
+    title: 'Хаалганы шалгалт',
+    text: 'Билетийг утсаар уншуулж нэвтрүүлнэ',
+  },
+  {
+    icon: IconKeyboard,
+    title: 'Гараар оруулах',
+    text: 'Уншигдахгүй билетийн кодыг гараар шалгана',
+  },
+];
 
 /** Two layers: a brand rail on wide screens, and the sign-in panel. */
-export function AuthShell({ children }: { children: ReactNode }) {
+export function AuthShell({
+  children,
+  points = ADMIN_POINTS,
+}: {
+  children: ReactNode;
+  points?: readonly Point[];
+}) {
   return (
     <main className="grid min-h-dvh gap-2 p-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <section className="highlight hidden flex-col justify-between rounded-rail border border-hairline bg-surface p-8 lg:flex">
@@ -31,7 +58,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             Танхимын өдөр нэг дор харагдана
           </h2>
           <ul className="mt-8 flex max-w-md flex-col gap-4">
-            {POINTS.map((p) => {
+            {points.map((p) => {
               const Icon = p.icon;
               return (
                 <li key={p.title} className="flex items-start gap-3">
@@ -67,6 +94,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
     </main>
   );
 }
+
+export { STAFF_POINTS };
 
 const LOGIN_NOTICES: Record<string, string> = {
   expired: 'Нэвтэрсэн хугацаа дууссан байна. Дахин нэвтэрнэ үү.',

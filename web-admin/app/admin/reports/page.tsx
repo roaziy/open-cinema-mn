@@ -108,32 +108,20 @@ export default async function ReportsPage({ searchParams }: Props) {
             className="highlight grid divide-y divide-hairline rounded-panel border border-hairline bg-raised sm:grid-cols-3 sm:divide-x sm:divide-y-0"
           >
             {[
-              ['Борлуулалт', formatMnt(report.totals.revenue)],
-              ['Тасалбар', count(report.totals.tickets)],
-              ['Суудлын дүүргэлт', pct(report.totals.occupancy)],
-            ].map(([label, value]) => (
+              {
+                label: 'Борлуулалт',
+                value: formatMnt(report.totals.revenue),
+                foot: `Купон −${formatMnt(report.totals.couponDiscount)} · Оноо −${formatMnt(report.totals.pointsRedeemed)}`,
+              },
+              { label: 'Тасалбар', value: count(report.totals.tickets) },
+              { label: 'Суудлын дүүргэлт', value: pct(report.totals.occupancy) },
+            ].map(({ label, value, foot }) => (
               <div key={label} className="p-5">
                 <p className="text-sm text-muted">{label}</p>
                 <p className="mt-1 text-[28px] font-semibold leading-tight text-ink tabular-nums">
                   {value}
                 </p>
-              </div>
-            ))}
-          </section>
-
-          <section
-            aria-label="Хөнгөлөлт"
-            className="highlight mt-3 grid divide-y divide-hairline rounded-panel border border-hairline bg-raised sm:grid-cols-2 sm:divide-x sm:divide-y-0"
-          >
-            {[
-              ['Купоны хөнгөлөлт', formatMnt(report.totals.couponDiscount)],
-              ['Оноогоор төлсөн', formatMnt(report.totals.pointsRedeemed)],
-            ].map(([label, value]) => (
-              <div key={label} className="p-5">
-                <p className="text-sm text-muted">{label}</p>
-                <p className="mt-1 text-[28px] font-semibold leading-tight text-ink tabular-nums">
-                  {value}
-                </p>
+                {foot && <p className="mt-2 text-xs text-muted tabular-nums">{foot}</p>}
               </div>
             ))}
           </section>
@@ -165,18 +153,24 @@ export default async function ReportsPage({ searchParams }: Props) {
                       </thead>
                       <tbody className="divide-y divide-hairline">
                         {[...report.byDay].reverse().map((d) => (
-                          <tr key={d.date}>
-                            <td className="py-2 text-ink">
+                          <tr key={d.date} className={d.revenue === 0 ? 'text-muted' : undefined}>
+                            <td className={`py-2 ${d.revenue === 0 ? '' : 'text-ink'}`}>
                               {dayMonth(d.date)}{' '}
                               <span className="text-muted">{weekdayMn(d.date)}</span>
                             </td>
-                            <td className="py-2 text-right text-body tabular-nums">
+                            <td
+                              className={`py-2 text-right tabular-nums ${d.revenue === 0 ? '' : 'text-body'}`}
+                            >
                               {count(d.tickets)}
                             </td>
-                            <td className="py-2 text-right font-medium text-ink tabular-nums">
+                            <td
+                              className={`py-2 text-right font-medium tabular-nums ${d.revenue === 0 ? '' : 'text-ink'}`}
+                            >
                               {formatMnt(d.revenue)}
                             </td>
-                            <td className="py-2 text-right text-body tabular-nums">
+                            <td
+                              className={`py-2 text-right tabular-nums ${d.revenue === 0 ? '' : 'text-body'}`}
+                            >
                               {pct(d.occupancy)}
                             </td>
                           </tr>

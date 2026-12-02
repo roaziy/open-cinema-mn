@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { IconDashboard, IconLineSpacing, IconList } from '@/components/icons';
+import { IconChevronRight, IconDashboard, IconLineSpacing, IconList } from '@/components/icons';
+import { buttonClass } from '@/components/ui/Button';
 import { reducedMotion } from '@/lib/use-follow';
 
 export type SessionRow = {
@@ -143,11 +144,9 @@ export function UpcomingSessions({
               </fieldset>
             </>
           )}
-          <Link
-            href="/admin/schedule"
-            className="focus-ring rounded px-1 text-[13px] font-medium text-action transition-colors hover:text-action-hover"
-          >
-            Хуваарь
+          <Link href="/admin/schedule" className={buttonClass('ghost', 'sm')}>
+            Бүх хуваарь
+            <IconChevronRight size={14} aria-hidden />
           </Link>
         </div>
       </div>
@@ -174,16 +173,14 @@ export function UpcomingSessions({
                     className={`${m.className} motion-reduce:animate-none`}
                     style={m.style}
                   >
-                    <td className={`${pad} pr-3 font-medium text-ink tabular-nums`}>
-                      {u.day && (
-                        <span className="mr-1.5 text-xs font-normal text-muted">{u.day}</span>
-                      )}
-                      {u.time}
+                    <td className={`${pad} pr-3 tabular-nums`}>
+                      <span className="block font-medium text-ink">{u.time}</span>
+                      {u.day && <span className="block text-xs text-muted">{u.day}</span>}
                     </td>
                     <td className={`${pad} max-w-[200px] truncate pr-3 text-ink`}>{u.title}</td>
                     <td className={`${pad} pr-3 text-muted`}>
                       {u.hall}
-                      <span className="text-muted/70"> · {u.branch}</span>
+                      <span className="text-muted"> · {u.branch}</span>
                     </td>
                     <td className={pad}>
                       <div className="ml-auto flex items-center justify-end gap-2.5">
@@ -216,10 +213,8 @@ export function UpcomingSessions({
               >
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="text-[17px] font-semibold leading-tight text-ink tabular-nums">
-                    {u.day && (
-                      <span className="mr-1.5 text-xs font-normal text-muted">{u.day}</span>
-                    )}
                     {u.time}
+                    {u.day && <span className="block text-xs font-normal text-muted">{u.day}</span>}
                   </p>
                   <p className="text-[13px] text-body tabular-nums">
                     {u.sold}/{u.capacity}

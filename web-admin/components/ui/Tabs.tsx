@@ -17,7 +17,7 @@ export function Tabs({
           key={i.key}
           href={i.href}
           aria-current={i.key === active ? 'page' : undefined}
-          className={`focus-ring rounded-[8px] px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+          className={`focus-ring rounded-tile px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
             i.key === active ? 'bg-thumb text-ink shadow-sm' : 'text-body hover:text-ink'
           }`}
         >

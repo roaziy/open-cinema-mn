@@ -3,9 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Confirm } from '@/components/ui/Confirm';
 import { Notice } from '@/components/ui/Notice';
+import { RowMenu } from '@/components/ui/RowMenu';
+import { SaveBar } from '@/components/ui/SaveBar';
 import { CallError, call, messageOf } from '@/lib/client-api';
 import type { AdminGenre, AdminMovie } from '@/lib/shared';
 import { suggestTone } from '@/lib/tone';
@@ -99,7 +101,8 @@ export function MovieEditor({ movie, genres }: { movie: AdminMovie | null; genre
       >
         <MovieFields f={f} set={set} genres={genres} />
 
-        <section className="highlight rounded-panel border border-hairline bg-raised p-5">
+        <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-5">
+          <h2 className="text-[15px] font-semibold text-ink">Зураг</h2>
           <div className="grid gap-4 sm:grid-cols-[160px_minmax(0,1fr)]">
             <ImagePicker
               label="Постер"
@@ -147,15 +150,46 @@ export function MovieEditor({ movie, genres }: { movie: AdminMovie | null; genre
           <Notice key={e}>{e}</Notice>
         ))}
         {deleteBlocked && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-4 py-3 text-[13px] text-body">
+          <Notice
+            tone="warning"
+            action={
+              <Button size="sm" onClick={archive} disabled={pending}>
+                Архивлах
+              </Button>
+            }
+          >
             Үзвэртэй киног устгах боломжгүй. Оронд нь архивлаж, жагсаалтаас нууж болно.
-            <Button size="sm" onClick={archive} disabled={pending}>
-              Архивлах
-            </Button>
-          </div>
+          </Notice>
         )}
 
-        <div className="flex flex-wrap items-center gap-3">
+        <SaveBar
+          status={
+            saved ? (
+              <Badge role="status" tone="success">
+                Хадгаллаа
+              </Badge>
+            ) : null
+          }
+        >
+          {movie && (
+            <RowMenu
+              label="Бусад үйлдэл"
+              className="size-10 px-0"
+              disabled={pending}
+              actions={[
+                {
+                  label: 'Устгах',
+                  destructive: true,
+                  onSelect: remove,
+                  confirm: {
+                    title: 'Киног устгах уу?',
+                    description: `“${movie.title}” бүр мөсөн устна. Буцаах боломжгүй.`,
+                    action: 'Тийм, устга',
+                  },
+                },
+              ]}
+            />
+          )}
           <Button type="submit" variant="primary" disabled={pending || uploading}>
             {uploading
               ? 'Зураг байршуулж байна…'
@@ -165,24 +199,7 @@ export function MovieEditor({ movie, genres }: { movie: AdminMovie | null; genre
                   ? 'Хадгалах'
                   : 'Кино нэмэх'}
           </Button>
-          {saved && (
-            <span role="status" className="text-[13px] text-success">
-              Хадгаллаа
-            </span>
-          )}
-          {movie && (
-            <Confirm
-              title="Киног устгах уу?"
-              description={`“${movie.title}” бүр мөсөн устна. Буцаах боломжгүй.`}
-              action="Тийм, устга"
-              onConfirm={remove}
-            >
-              <Button variant="ghost" size="sm" className="ml-auto" disabled={pending}>
-                Устгах
-              </Button>
-            </Confirm>
-          )}
-        </div>
+        </SaveBar>
       </form>
       <MoviePreview f={f} />
     </div>

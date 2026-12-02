@@ -3,10 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { type ChangeEvent, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Confirm } from '@/components/ui/Confirm';
 import { Labeled, Select, TextInput } from '@/components/ui/Inputs';
 import { Notice } from '@/components/ui/Notice';
+import { RowMenu } from '@/components/ui/RowMenu';
+import { SaveBar } from '@/components/ui/SaveBar';
 import { call, messageOf } from '@/lib/client-api';
 import {
   type AdminHallDetail,
@@ -161,18 +163,22 @@ export function HallEditor({
   return (
     <div className="space-y-4">
       {hall?.retired && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-          <p>Энэ танхим ашиглалтаас гарсан: танхимын жагсаалт, хуваарьт харагдахгүй.</p>
-          <Button variant="secondary" size="sm" onClick={() => setRetired(false)} disabled={busy}>
-            Сэргээх
-          </Button>
-        </div>
+        <Notice
+          tone="warning"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => setRetired(false)} disabled={busy}>
+              Сэргээх
+            </Button>
+          }
+        >
+          Энэ танхим ашиглалтаас гарсан: танхимын жагсаалт, хуваарьт харагдахгүй.
+        </Notice>
       )}
       <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
         <div
           ref={column}
           onScroll={edges}
-          className="xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:overscroll-contain xl:pr-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-ink/15 hover:[&::-webkit-scrollbar-thumb]:bg-ink/30 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5"
+          className="xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:overscroll-contain xl:pr-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-transparent hover:[&::-webkit-scrollbar-thumb]:bg-ink/25 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5"
         >
           {more.up && (
             <div
@@ -202,25 +208,15 @@ export function HallEditor({
                   onUploaded={edited((url: string) => setImage(url))}
                   onError={(m) => setErrors([m])}
                   onBusy={(on) => setUploads((n) => n + (on ? 1 : -1))}
+                  onRemove={edited(() => {
+                    setImage('');
+                    setPickerKey((k) => k + 1);
+                  })}
                 />
-                <div className="mt-1.5 flex items-start justify-between gap-3">
-                  <p className="text-xs text-muted">
-                    Танхимын дотор талын бодит зураг, хэвтээ (16:10 орчим). Байхгүй бол танхимын
-                    өнгөөр орлоно.
-                  </p>
-                  {image && (
-                    <button
-                      type="button"
-                      onClick={edited(() => {
-                        setImage('');
-                        setPickerKey((k) => k + 1);
-                      })}
-                      className="focus-ring shrink-0 rounded text-xs font-medium text-muted hover:text-ink"
-                    >
-                      Зургийг хасах
-                    </button>
-                  )}
-                </div>
+                <p className="mt-1.5 text-xs text-muted">
+                  Танхимын дотор талын бодит зураг, хэвтээ (16:10 орчим). Байхгүй бол танхимын
+                  өнгөөр орлоно.
+                </p>
               </div>
               <Labeled label="Танхимын нэр" htmlFor="h-name">
                 <TextInput
@@ -273,10 +269,10 @@ export function HallEditor({
             <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-4">
               <h2 className="text-[15px] font-semibold text-ink">Суудлын зохион байгуулалт</h2>
               {locked && (
-                <p className="rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
+                <Notice tone="info">
                   Энэ танхимын суудлаар тасалбар олгогдсон тул эгнээ, суудлын тоог өөрчлөх
                   боломжгүй. Байрлал, муруйлт, будалтыг өөрчилж болно.
-                </p>
+                </Notice>
               )}
               <GeneratorFields raw={d.raw} setRaw={edited(d.setRaw)} locked={locked} />
               {!d.genValid && (
@@ -303,11 +299,13 @@ export function HallEditor({
               </p>
             </div>
             {d.regenerate && (
-              <p className="mb-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-                {d.keepsPaint
-                  ? 'Шинэ байрлалын урьдчилсан харагдац. Хадгалахад суудлууд шинэ байрлалд шилжиж, будалт хэвээр үлдэнэ.'
-                  : 'Шинэ зохион байгуулалтын урьдчилсан харагдац. Хадгалахад бүх суудал дахин үүсч, өмнөх будалт арилна.'}
-              </p>
+              <div className="mb-3">
+                <Notice tone="warning">
+                  {d.keepsPaint
+                    ? 'Шинэ байрлалын урьдчилсан харагдац. Хадгалахад суудлууд шинэ байрлалд шилжиж, будалт хэвээр үлдэнэ.'
+                    : 'Шинэ зохион байгуулалтын урьдчилсан харагдац. Хадгалахад бүх суудал дахин үүсч, өмнөх будалт арилна.'}
+                </Notice>
+              </div>
             )}
             <div className="overflow-hidden rounded-card border border-hairline bg-canvas p-3">
               <SeatPlan
@@ -353,7 +351,44 @@ export function HallEditor({
           {errors.map((e) => (
             <Notice key={e}>{e}</Notice>
           ))}
-          <div className="flex flex-wrap items-center gap-3">
+          <SaveBar
+            status={
+              d.pending.size > 0 ? (
+                <>
+                  <Badge tone="neutral">{d.pending.size} суудал будагдсан</Badge>
+                  <Button variant="ghost" onClick={edited(d.clearPending)}>
+                    Болиулах
+                  </Button>
+                </>
+              ) : saved ? (
+                <Badge role="status" tone="success">
+                  Хадгаллаа
+                </Badge>
+              ) : hall && dirty ? (
+                <Badge tone="neutral">Хадгалаагүй өөрчлөлт</Badge>
+              ) : null
+            }
+          >
+            {hall && !hall.retired && (
+              <RowMenu
+                label="Бусад үйлдэл"
+                className="size-10 px-0"
+                disabled={busy}
+                actions={[
+                  {
+                    label: 'Ашиглалтаас гаргах',
+                    destructive: true,
+                    onSelect: () => setRetired(true),
+                    confirm: {
+                      title: 'Танхимыг ашиглалтаас гаргах уу?',
+                      description:
+                        'Танхимын жагсаалт, хуваарьт харагдахгүй болно. Өмнөх үзвэр, тасалбар, борлуулалт хадгалагдана. Хүссэн үедээ сэргээж болно.',
+                      action: 'Тийм, гаргах',
+                    },
+                  },
+                ]}
+              />
+            )}
             <Button
               variant="primary"
               onClick={save}
@@ -369,34 +404,7 @@ export function HallEditor({
                       ? 'Суудлыг дахин үүсгэх'
                       : 'Хадгалах'}
             </Button>
-            {d.pending.size > 0 && (
-              <>
-                <span className="text-[13px] text-muted tabular-nums">
-                  {d.pending.size} суудал будагдсан
-                </span>
-                <Button variant="ghost" size="sm" onClick={edited(d.clearPending)}>
-                  Будалтыг болиулах
-                </Button>
-              </>
-            )}
-            {saved && (
-              <span role="status" className="text-[13px] text-success">
-                Хадгаллаа
-              </span>
-            )}
-            {hall && !hall.retired && (
-              <Confirm
-                title="Танхимыг ашиглалтаас гаргах уу?"
-                description="Танхимын жагсаалт, хуваарьт харагдахгүй болно. Өмнөх үзвэр, тасалбар, борлуулалт хадгалагдана. Хүссэн үедээ сэргээж болно."
-                action="Тийм, гаргах"
-                onConfirm={() => setRetired(true)}
-              >
-                <Button variant="ghost" disabled={busy}>
-                  Ашиглалтаас гаргах
-                </Button>
-              </Confirm>
-            )}
-          </div>
+          </SaveBar>
         </div>
       </div>
     </div>

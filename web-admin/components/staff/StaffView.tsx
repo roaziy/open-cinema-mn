@@ -6,14 +6,27 @@ import { toast } from 'sonner';
 import { IconPlus } from '@/components/icons';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
-import { Confirm } from '@/components/ui/Confirm';
 import { Drawer } from '@/components/ui/Drawer';
 import { Empty } from '@/components/ui/Empty';
 import { Labeled, Select, TextInput } from '@/components/ui/Inputs';
 import { Notice } from '@/components/ui/Notice';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { RowMenu } from '@/components/ui/RowMenu';
 import { call, messageOf } from '@/lib/client-api';
 import { type AdminStaff, normalizePhone } from '@/lib/shared';
+
+/** +97695983087 as "+976 9598 3087", the country code in muted type. */
+function Phone({ value }: { value: string | null }) {
+  if (!value) return <>—</>;
+  const m = /^\+976(\d{4})(\d{4})$/.exec(value);
+  if (!m) return <>{value}</>;
+  return (
+    <>
+      <span className="text-muted">+976 </span>
+      {m[1]} {m[2]}
+    </>
+  );
+}
 
 type Branch = { id: string; name: string };
 
@@ -112,7 +125,9 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
                       <span className="font-medium text-ink">{s.name ?? 'Нэргүй'}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-body tabular-nums">{s.phone ?? '—'}</td>
+                  <td className="px-4 py-2.5 text-body tabular-nums">
+                    <Phone value={s.phone} />
+                  </td>
                   <td className="px-4 py-2.5">
                     {s.branchId ? (
                       <span className="text-body">{s.branchName}</span>
@@ -121,21 +136,22 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
                     )}
                   </td>
                   <td className="px-4 py-2.5 text-right">
-                    <Confirm
-                      title="Эрх хасах уу?"
-                      description={`${s.name ?? 'Энэ ажилтан'} хаалганы апп руу нэвтрэх эрхээ алдана. Дараа нь дахин нэмж болно.`}
-                      action="Эрх хасах"
-                      onConfirm={() => remove(s.id)}
-                    >
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={pending}
-                        aria-label={`${s.name ?? 'Ажилтан'}-ын эрхийг хасах`}
-                      >
-                        Хасах
-                      </Button>
-                    </Confirm>
+                    <RowMenu
+                      label={`${s.name ?? 'Ажилтан'} · үйлдлүүд`}
+                      disabled={pending}
+                      actions={[
+                        {
+                          label: 'Эрх хасах',
+                          destructive: true,
+                          onSelect: () => remove(s.id),
+                          confirm: {
+                            title: 'Эрх хасах уу?',
+                            description: `${s.name ?? 'Энэ ажилтан'} хаалганы апп руу нэвтрэх эрхээ алдана. Дараа нь дахин нэмж болно.`,
+                            action: 'Эрх хасах',
+                          },
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
