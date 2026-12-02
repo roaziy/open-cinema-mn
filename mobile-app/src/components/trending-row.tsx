@@ -92,15 +92,15 @@ export function TrendingRow({
             <View style={styles.foot} pointerEvents="none">
               <Fade color="#000000" strength={0.88} />
             </View>
-            <View style={styles.badges} pointerEvents="none">
-              <View style={styles.rank}>
-                <Text style={styles.rankText}>{index + 1}</Text>
-              </View>
-              <View style={styles.chip}>
-                <Text style={styles.chipText}>{where(item)}</Text>
-              </View>
+            {/* The rank hangs from the card's top edge like a tab. */}
+            <View style={styles.tab} pointerEvents="none">
+              <Text style={styles.tabText}>{index + 1}</Text>
             </View>
             <View style={styles.headline} pointerEvents="none">
+              <View style={styles.where}>
+                <View style={styles.dot} />
+                <Text style={styles.whereText}>{where(item)}</Text>
+              </View>
               <MovieTitle
                 movie={item}
                 width={Math.min(cardW - space.xxl * 2, 220)}
@@ -128,39 +128,29 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%' },
-  badges: {
+  tab: {
     position: 'absolute',
-    top: space.md,
-    left: space.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-  },
-  rank: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    top: 0,
+    left: space.lg,
+    width: 34,
+    height: 44,
+    paddingBottom: 6,
+    borderBottomLeftRadius: 10,
+    borderBottomRightRadius: 10,
     backgroundColor: colors.action,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
   },
-  rankText: {
+  tabText: {
     fontFamily: fonts.semibold,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 17,
+    lineHeight: 22,
     color: colors.onAction,
     fontVariant: ['tabular-nums'],
   },
-  chip: {
-    height: 30,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    borderWidth: 1,
-    borderColor: colors.chipBorder,
-    justifyContent: 'center',
-  },
-  chipText: { ...type.footnote, fontSize: 13, color: colors.ink },
+  where: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.action },
+  whereText: { ...type.footnote, fontSize: 13, color: colors.body },
   headline: {
     position: 'absolute',
     left: space.lg,

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CinemaRow } from '@/components/cinema-row';
 import { HeroPager, heroHeight } from '@/components/hero-pager';
 import { PosterRow, PosterRowSkeleton } from '@/components/poster-row';
 import { Skeleton } from '@/components/skeleton';
@@ -112,6 +113,8 @@ export default function MoviesScreen() {
             </PosterRowSkeleton>
           </View>
         )}
+
+        <CinemaRow />
       </Animated.ScrollView>
     </View>
   );
