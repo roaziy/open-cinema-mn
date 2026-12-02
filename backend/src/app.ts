@@ -1,3 +1,4 @@
+import path from 'node:path';
 import cors from 'cors';
 import { sql } from 'drizzle-orm';
 import express, { type ErrorRequestHandler, type Express } from 'express';
@@ -7,6 +8,7 @@ import { type Db, db as defaultDb } from './db/client';
 import { env } from './env';
 import { isDraining } from './lib/drain';
 import { AppError } from './lib/errors';
+import { BACKEND_ROOT } from './lib/paths';
 import { createLimiters } from './lib/rate-limit';
 import { SeatHub } from './lib/seat-hub';
 import { createMessages, type Messages } from './messages';
@@ -21,6 +23,8 @@ import { createStaffRouter } from './routes/staff';
 import { createTicketsRouter } from './routes/tickets';
 import { createTrailerRouter } from './routes/trailer';
 import { createStorage, type StorageProvider, UPLOAD_DIR } from './storage';
+
+const EMAIL_LOGO = path.join(BACKEND_ROOT, 'src/messages/assets/logo.png');
 
 export type AppDeps = {
   db: Db;
@@ -63,6 +67,15 @@ export function createApp(over: Partial<AppDeps> = {}): Express {
     '/media',
     helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }),
     express.static(UPLOAD_DIR, { index: false }),
+  );
+  // The brand mark the emails load (mail clients fetch it from their own servers).
+  app.get(
+    '/email/logo.png',
+    helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }),
+    (_req, res) => {
+      res.set('Cache-Control', 'public, max-age=86400');
+      res.sendFile(EMAIL_LOGO);
+    },
   );
   app.use(helmet());
   const origins = env.CORS_ORIGINS.split(',')

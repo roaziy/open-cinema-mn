@@ -145,7 +145,7 @@ export function bookingConfirmedEmail(
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;font-family:${FONT}">` +
     // brand
     `<tr><td style="padding:4px 4px 20px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>` +
-    `<td style="width:28px;height:28px;border-radius:8px;background:${L.action};color:#ffffff;font-size:12px;font-weight:700;text-align:center;line-height:28px">OC</td>` +
+    `<td width="28"><img src="${esc(`${env.API_PUBLIC_URL}/email/logo.png`)}" width="28" height="28" alt="" style="display:block;width:28px;height:28px;border-radius:8px"></td>` +
     `<td class="oc-ink" style="padding-left:10px;font-size:15px;font-weight:600;color:${L.ink}">${esc(operator)}</td>` +
     `</tr></table></td></tr>` +
     // headline
