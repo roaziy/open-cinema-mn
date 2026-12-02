@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useCallback, useMemo } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Alert, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { PosterBackdrop } from '@/components/poster-backdrop';
 import {
@@ -19,9 +19,17 @@ import { ErrorState } from '@/components/state-views';
 import { SeatViewOverlay } from '@/features/seat-view/SeatViewOverlay';
 import { useSeatView } from '@/features/seat-view/use-seat-view';
 import { useI18n } from '@/i18n';
+import { abandonOrder, orderHref, useActiveOrders } from '@/lib/active-orders';
 import { formatMonthDay } from '@/lib/format';
 import { layoutSeats } from '@/lib/seat-layout';
-import { liveHolds, seatLabel, useMyHolds, useSeatActions, useSeatMap } from '@/lib/seats';
+import {
+  formatCountdown,
+  liveHolds,
+  seatLabel,
+  useMyHolds,
+  useSeatActions,
+  useSeatMap,
+} from '@/lib/seats';
 import { useSeatStream } from '@/lib/sse';
 import { showToast } from '@/lib/toast';
 import type { Hold } from '@/shared';
@@ -44,6 +52,40 @@ export default function SeatMapScreen() {
   const stream = useSeatStream(id);
   const { synced } = stream;
   const toggle = useSeatActions(id, t, stream.patch);
+
+  // Another showtime still has seats waiting: say so once, before new seats are picked here.
+  const { orders } = useActiveOrders();
+  const warned = useRef(new Set<string>());
+  const other = orders.find((o) => o.showtimeId !== id);
+  useEffect(() => {
+    if (!other || warned.current.has(other.showtimeId)) return;
+    warned.current.add(other.showtimeId);
+    const left = Math.max(0, Math.ceil((new Date(other.expiresAt).getTime() - Date.now()) / 1000));
+    Alert.alert(
+      t('active.switchTitle'),
+      t('active.switchMessage', {
+        film: other.movie.title,
+        seats: other.seats.join(', '),
+        time: formatCountdown(left),
+      }),
+      [
+        { text: t('active.switchContinue'), onPress: () => router.replace(orderHref(other)) },
+        {
+          text: t('active.switchCancel'),
+          style: 'destructive',
+          onPress: () => {
+            abandonOrder(qc, other).catch(() => showToast(t('active.cancelFailed'), 'error'));
+          },
+        },
+        {
+          text: t('active.switchBack'),
+          style: 'cancel',
+          onPress: () => (router.canGoBack() ? router.back() : router.replace('/')),
+        },
+      ],
+      { cancelable: false },
+    );
+  }, [other, qc, t]);
 
   const seats = map.data?.seats;
   const layout = useMemo(() => layoutSeats(seats ?? [], seatAreaWidth(width)), [seats, width]);

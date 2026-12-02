@@ -80,6 +80,15 @@ export const en: Record<TKey, string> = {
   'showtimes.seatsFree': '{n} seats free',
   'showtimes.soldOut': 'Sold out',
 
+  'active.a11y': 'Order waiting for payment: {title}, {time} left',
+  'active.switchTitle': 'Another order is waiting',
+  'active.switchMessage':
+    '{film} · {seats}, {time} left. Picking new seats will cancel the earlier order.',
+  'active.switchContinue': 'Continue earlier order',
+  'active.switchCancel': 'Cancel it and continue',
+  'active.switchBack': 'Not now',
+  'active.cancelFailed': "Couldn't cancel the earlier order. Try again.",
+
   'seats.free': 'Free',
   'seats.mine': 'Yours',
   'seats.taken': 'Taken',

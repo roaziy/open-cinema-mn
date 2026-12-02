@@ -12,6 +12,7 @@ import {
   SeatMapSchema,
   type SeatState,
 } from '@/shared';
+import { activeOrderKeys } from './active-orders';
 import { ApiError, api } from './api';
 import { ensureGuest, useAuth } from './auth';
 import { haptic } from './haptics';
@@ -174,6 +175,8 @@ export function useSeatActions(showtimeId: string, t: (key: TKey) => string, pat
       } finally {
         pending.current.delete(seatId);
         if (pending.current.size === 0 && key) qc.invalidateQueries({ queryKey: key });
+        // Held or released: the app-wide order bar follows.
+        qc.invalidateQueries({ queryKey: activeOrderKeys.all });
       }
     },
     [qc, showtimeId, t, patchSeats],

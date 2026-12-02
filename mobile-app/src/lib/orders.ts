@@ -11,6 +11,7 @@ import {
 } from '@/shared';
 import { ApiError, api } from './api';
 import { getUserId, useAuth } from './auth';
+import { queryClient } from './queries';
 import { loadCache, saveList, saveTicket } from './ticket-cache';
 import { isOfflineError, listFrom, ticketFrom } from './ticket-cache-core';
 
@@ -31,22 +32,39 @@ export function newIdempotencyKey(): string {
   });
 }
 
+/** The active-order bar follows the booking: re-read it after every change. */
+const settled = () => void queryClient.invalidateQueries({ queryKey: ['active-orders'] });
+
 export async function createBooking(args: BookingCreateBody): Promise<BookingView> {
-  return BookingViewSchema.parse(await api('/bookings', { method: 'POST', json: args }));
+  const booking = BookingViewSchema.parse(await api('/bookings', { method: 'POST', json: args }));
+  settled();
+  return booking;
 }
 
 export async function mockPay(bookingId: string): Promise<BookingView> {
-  return BookingViewSchema.parse(await api(`/bookings/${bookingId}/mock-pay`, { method: 'POST' }));
+  const booking = BookingViewSchema.parse(
+    await api(`/bookings/${bookingId}/mock-pay`, { method: 'POST' }),
+  );
+  settled();
+  return booking;
 }
 
 /** Give up a pending order; its live holds go back to the customer. */
 export async function cancelBooking(bookingId: string): Promise<BookingView> {
-  return BookingViewSchema.parse(await api(`/bookings/${bookingId}/cancel`, { method: 'POST' }));
+  const booking = BookingViewSchema.parse(
+    await api(`/bookings/${bookingId}/cancel`, { method: 'POST' }),
+  );
+  settled();
+  return booking;
 }
 
 /** Test mode: the provider reports the payment as failed. */
 export async function mockFail(bookingId: string): Promise<BookingView> {
-  return BookingViewSchema.parse(await api(`/bookings/${bookingId}/mock-fail`, { method: 'POST' }));
+  const booking = BookingViewSchema.parse(
+    await api(`/bookings/${bookingId}/mock-fail`, { method: 'POST' }),
+  );
+  settled();
+  return booking;
 }
 
 /** Price of the live holds with the asked-for discounts. */

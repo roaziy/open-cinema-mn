@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/skeleton';
 import { EmptyState, ErrorState } from '@/components/state-views';
 import { StatusPill } from '@/components/status-pill';
 import { type TKey, useI18n } from '@/i18n';
+import { refreshActiveOrders } from '@/lib/active-orders';
 import { ApiError } from '@/lib/api';
 import { clearAttempts } from '@/lib/checkout-store';
 import { formatMonthDay } from '@/lib/format';
@@ -109,6 +110,12 @@ export default function PayScreen() {
     autoOpened.current = true;
     void openPay();
   }, [payLink, data?.status, openPay]);
+
+  // Paid, expired or failed (also seen by the poll, not only by a button here): the bar follows.
+  const settledStatus = data && data.status !== 'pending' ? data.status : null;
+  useEffect(() => {
+    if (settledStatus) void refreshActiveOrders(qc);
+  }, [settledStatus, qc]);
 
   useEffect(() => {
     if (!data || moved.current) return;

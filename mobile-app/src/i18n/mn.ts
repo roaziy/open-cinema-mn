@@ -79,6 +79,15 @@ export const mn = {
   'showtimes.seatsFree': '{n} суудал сул',
   'showtimes.soldOut': 'Дүүрсэн',
 
+  'active.a11y': 'Хүлээгдэж буй захиалга: {title}, {time} үлдсэн',
+  'active.switchTitle': 'Өөр захиалга хүлээгдэж байна',
+  'active.switchMessage':
+    '{film} · {seats} — {time} үлдсэн. Шинээр суудал сонговол өмнөх захиалга цуцлагдана.',
+  'active.switchContinue': 'Өмнөхөө үргэлжлүүлэх',
+  'active.switchCancel': 'Цуцлаад үргэлжлүүлэх',
+  'active.switchBack': 'Болих',
+  'active.cancelFailed': 'Өмнөх захиалгыг цуцалж чадсангүй. Дахин оролдоно уу.',
+
   'seats.free': 'Сул',
   'seats.mine': 'Таны',
   'seats.taken': 'Авсан',

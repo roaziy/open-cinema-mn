@@ -26,6 +26,25 @@ export const HoldSchema = z.object({
 });
 export type Hold = z.infer<typeof HoldSchema>;
 
+/** One showtime the caller still has live seat holds in (`GET /v1/me/active-orders`). */
+export const ActiveOrderSchema = z.object({
+  showtimeId: z.string(),
+  startsAt: z.string(),
+  movie: z.object({ id: z.string(), title: z.string(), posterUrl: z.string() }),
+  branchName: z.string(),
+  hallName: z.string(),
+  /** Seat labels such as "E9", in row and seat order. */
+  seats: z.array(z.string()),
+  /** When the first of these holds runs out. */
+  expiresAt: z.string(),
+  /** The unpaid order these holds belong to, or null while the seats are only picked. */
+  bookingId: z.string().nullable(),
+});
+export type ActiveOrder = z.infer<typeof ActiveOrderSchema>;
+
+export const ActiveOrdersResponseSchema = z.array(ActiveOrderSchema);
+export type ActiveOrdersResponse = z.infer<typeof ActiveOrdersResponseSchema>;
+
 /** `POST /v1/holds` response. */
 export const HoldsResponseSchema = z.object({ holds: z.array(HoldSchema) });
 export type HoldsResponse = z.infer<typeof HoldsResponseSchema>;

@@ -1,6 +1,8 @@
 import { Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { CircleUserRound, Film, Ticket } from 'lucide-react-native';
+import { View } from 'react-native';
+import { ActiveOrderBar } from '@/components/active-order-bar';
 import { useI18n } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { colors } from '@/theme/tokens';
@@ -14,7 +16,12 @@ const PROFILE = require('../../../assets/images/tabs/profile.png');
 
 /** iOS: Apple's own tab bar (Liquid Glass on iOS 26). Android: JS tabs, same dark styling. */
 export default function TabsLayout() {
-  return process.env.EXPO_OS === 'ios' ? <IosTabs /> : <AndroidTabs />;
+  return (
+    <View style={{ flex: 1 }}>
+      {process.env.EXPO_OS === 'ios' ? <IosTabs /> : <AndroidTabs />}
+      <ActiveOrderBar />
+    </View>
+  );
 }
 
 function IosTabs() {
