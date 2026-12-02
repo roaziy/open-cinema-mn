@@ -27,6 +27,7 @@ import { useI18n } from '@/i18n';
 import { useBranchId } from '@/lib/branch';
 import { useFromPrice, useMovie, useMovies, useShowDays, useShowtimes } from '@/lib/catalog';
 import { formatDuration, formatMonthDay, nextUbDays } from '@/lib/format';
+import { genreNames, mainGenre } from '@/lib/genres';
 import { groupByBranch } from '@/lib/showtime-groups';
 import { similarMovies } from '@/lib/similar';
 import { AGE_RATING_NOTE } from '@/shared';
@@ -125,32 +126,35 @@ export default function MovieScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.lg }}
       >
-        {/* Where a poster's zoom lands; inert when the page was opened any other way. */}
-        <Link.AppleZoomTarget>
-          <View style={{ height: artHeight }}>
-            <KeyArt
-              uri={m.backdropUrl ?? m.posterUrl}
-              pageColor={page}
-              height={artHeight}
-              topInset={insets.top}
-              scrollY={scrollY}
+        <View style={{ height: artHeight }}>
+          {/* Where a poster's zoom lands: an empty stand-in the art's size, behind it. The zoom
+              wraps its target in a native view of its own, which hid the trailer pill and froze
+              the trailer when that target was the art itself. */}
+          <Link.AppleZoomTarget>
+            <View style={StyleSheet.absoluteFill} pointerEvents="none" />
+          </Link.AppleZoomTarget>
+          <KeyArt
+            uri={m.backdropUrl ?? m.posterUrl}
+            pageColor={page}
+            height={artHeight}
+            topInset={insets.top}
+            scrollY={scrollY}
+          >
+            <TrailerBanner url={trailerUrl} width={width} height={artHeight} />
+          </KeyArt>
+          {trailerUrl ? (
+            <Pressable
+              style={[styles.trailer, { bottom: pull + space.md }]}
+              onPress={() => {
+                Linking.openURL(trailerUrl).catch(() => {});
+              }}
+              accessibilityRole="link"
             >
-              <TrailerBanner url={trailerUrl} width={width} height={artHeight} />
-            </KeyArt>
-            {trailerUrl ? (
-              <Pressable
-                style={[styles.trailer, { bottom: pull + space.md }]}
-                onPress={() => {
-                  Linking.openURL(trailerUrl).catch(() => {});
-                }}
-                accessibilityRole="link"
-              >
-                <Play size={16} color={colors.ink} fill={colors.ink} strokeWidth={2} />
-                <Text style={styles.trailerText}>{t('movie.trailer')}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </Link.AppleZoomTarget>
+              <Play size={16} color={colors.ink} fill={colors.ink} strokeWidth={2} />
+              <Text style={styles.trailerText}>{t('movie.trailer')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
         <View style={[styles.titleBlock, { marginTop: -pull }]}>
           <MovieTitle movie={m} width={Math.min(width - space.xxxl * 2, 300)} height={112} />
@@ -180,7 +184,7 @@ export default function MovieScreen() {
           <Fact label={t('movie.duration')} value={formatDuration(m.durationMin, t)} first />
           <Fact label={t('movie.release')} value={formatMonthDay(m.releaseDate, locale)} />
           <Fact label={<RatingBadge rating={m.ageRating} />} value={AGE_RATING_NOTE[m.ageRating]} />
-          <Fact label={t('movie.genre')} value={m.genres.join(', ') || '-'} />
+          <Fact label={t('movie.genre')} value={genreNames(m, locale).join(', ') || '-'} />
           {story ? (
             <View style={styles.story}>
               <View>
@@ -241,7 +245,7 @@ export default function MovieScreen() {
           <PosterRow
             title={t('movie.similar')}
             movies={similar}
-            caption={(x) => [x.ageRating, x.genres[0]].filter(Boolean).join(' · ')}
+            caption={(x) => [x.ageRating, mainGenre(x, locale)].filter(Boolean).join(' · ')}
           />
         ) : null}
       </Animated.ScrollView>

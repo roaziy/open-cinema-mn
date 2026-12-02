@@ -9,11 +9,13 @@ import {
   tickets,
 } from '../db/schema';
 import type { Branch, MovieSummary, ShowtimeSlot } from '../shared';
+import type { GenreNames } from './genres';
 
 type MovieRow = typeof movies.$inferSelect;
 type BranchRow = typeof branches.$inferSelect;
 
-export const toSummary = (m: MovieRow): MovieSummary => ({
+/** `g` comes from `loadGenreNames`; a film without managed genres lists none. */
+export const toSummary = (m: MovieRow, g?: GenreNames): MovieSummary => ({
   id: m.id,
   title: m.title,
   posterUrl: m.posterUrl,
@@ -21,7 +23,8 @@ export const toSummary = (m: MovieRow): MovieSummary => ({
   tone: m.tone,
   ageRating: m.ageRating,
   durationMin: m.durationMin,
-  genres: m.genres,
+  genres: g?.mn ?? [],
+  genresEn: g?.en ?? [],
   // archived films are never returned by the public routes
   status: m.status === 'soon' ? 'soon' : 'now',
   releaseDate: m.releaseDate,

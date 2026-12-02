@@ -10,6 +10,7 @@ import {
   pgEnum,
   pgSequence,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -226,6 +227,33 @@ export const movies = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('movies_tmdb_id_unique').on(t.tmdbId).where(sql`${t.tmdbId} is not null`)],
+);
+
+/** The admin-managed genre list. TMDB ids map imports onto it; hidden genres are never public. */
+export const genres = pgTable('genres', {
+  id: id(),
+  slug: text('slug').notNull().unique(),
+  nameMn: text('name_mn').notNull(),
+  nameEn: text('name_en').notNull(),
+  tmdbId: integer('tmdb_id').unique(),
+  sort: integer('sort').notNull().default(0),
+  hidden: boolean('hidden').notNull().default(false),
+  createdAt: createdAt(),
+});
+
+/** A film's genres; position 0 is its main genre. */
+export const movieGenres = pgTable(
+  'movie_genres',
+  {
+    movieId: uuid('movie_id')
+      .notNull()
+      .references(() => movies.id, { onDelete: 'cascade' }),
+    genreId: uuid('genre_id')
+      .notNull()
+      .references(() => genres.id, { onDelete: 'restrict' }),
+    position: integer('position').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.movieId, t.genreId] })],
 );
 
 export const showtimes = pgTable(

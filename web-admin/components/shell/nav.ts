@@ -6,6 +6,7 @@ import {
   IconDashboard,
   IconFilm,
   IconHall,
+  IconList,
   IconPercent,
   IconQr,
   IconTicket,
@@ -70,6 +71,12 @@ export const ADMIN_NAV: NavGroupDef[] = [
         also: 'halls screens rooms auditoriums seats заал',
       },
       { href: '/admin/movies', label: 'Кино', icon: IconFilm, also: 'movies films' },
+      {
+        href: '/admin/genres',
+        label: 'Төрөл',
+        icon: IconList,
+        also: 'genres categories төрөл жанр',
+      },
       {
         href: '/admin/schedule',
         label: 'Үзвэр',

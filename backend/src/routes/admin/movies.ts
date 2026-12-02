@@ -4,16 +4,20 @@ import type { AppDeps } from '../../app';
 import { movies, showtimes } from '../../db/schema';
 import { conflict, isForeignKeyViolation, notFound } from '../../lib/errors';
 import { uuidParam, validate } from '../../lib/http';
+import { loadAttachedGenres, setMovieGenres } from '../../services/genres';
 import { type AdminMovie, AdminMovieBody, AdminMoviePatch } from '../../shared';
 
-const toAdminMovie = (m: typeof movies.$inferSelect): AdminMovie => ({
+type Attached = { ids: string[]; names: string[] };
+
+const toAdminMovie = (m: typeof movies.$inferSelect, g?: Attached): AdminMovie => ({
   id: m.id,
   title: m.title,
   synopsis: m.synopsis,
   shortSynopsis: m.shortSynopsis,
   durationMin: m.durationMin,
   ageRating: m.ageRating,
-  genres: m.genres,
+  genres: g?.names ?? [],
+  genreIds: g?.ids ?? [],
   posterUrl: m.posterUrl,
   logoUrl: m.logoUrl,
   backdropUrl: m.backdropUrl,
@@ -28,7 +32,11 @@ export function createAdminMoviesRouter({ db, clock }: AppDeps): Router {
 
   r.get('/movies', async (_req, res) => {
     const rows = await db.select().from(movies).orderBy(desc(movies.releaseDate), movies.title);
-    res.json(rows.map(toAdminMovie));
+    const attached = await loadAttachedGenres(
+      db,
+      rows.map((m) => m.id),
+    );
+    res.json(rows.map((m) => toAdminMovie(m, attached.get(m.id))));
   });
 
   r.get('/movies/:id', async (req, res) => {
@@ -37,17 +45,23 @@ export function createAdminMoviesRouter({ db, clock }: AppDeps): Router {
       .from(movies)
       .where(eq(movies.id, uuidParam(req)));
     if (!row) throw notFound();
-    res.json(toAdminMovie(row));
+    res.json(toAdminMovie(row, (await loadAttachedGenres(db, [row.id])).get(row.id)));
   });
 
   r.post('/movies', validate(AdminMovieBody), async (req, res) => {
-    const [row] = await db.insert(movies).values(req.body).returning();
-    res.status(201).json(toAdminMovie(row as typeof movies.$inferSelect));
+    const { genreIds, ...values } = req.body as AdminMovieBody;
+    const row = await db.transaction(async (tx) => {
+      const [created] = await tx.insert(movies).values(values).returning();
+      const m = created as typeof movies.$inferSelect;
+      await setMovieGenres(tx, m.id, genreIds);
+      return m;
+    });
+    res.status(201).json(toAdminMovie(row, (await loadAttachedGenres(db, [row.id])).get(row.id)));
   });
 
   r.patch('/movies/:id', validate(AdminMoviePatch), async (req, res) => {
     const id = uuidParam(req);
-    const patch = req.body as Record<string, unknown>;
+    const { genreIds, ...patch } = req.body as AdminMoviePatch;
     if (typeof patch.durationMin === 'number') {
       // A different running time would shift the cleaning gaps of showings already on sale.
       const [cur] = await db
@@ -69,12 +83,16 @@ export function createAdminMoviesRouter({ db, clock }: AppDeps): Router {
         if (future) throw conflict('movie_locked');
       }
     }
-    const [row] =
-      Object.keys(patch).length > 0
-        ? await db.update(movies).set(patch).where(eq(movies.id, id)).returning()
-        : await db.select().from(movies).where(eq(movies.id, id));
-    if (!row) throw notFound();
-    res.json(toAdminMovie(row));
+    const row = await db.transaction(async (tx) => {
+      const [m] =
+        Object.keys(patch).length > 0
+          ? await tx.update(movies).set(patch).where(eq(movies.id, id)).returning()
+          : await tx.select().from(movies).where(eq(movies.id, id));
+      if (!m) throw notFound();
+      if (genreIds) await setMovieGenres(tx, id, genreIds);
+      return m;
+    });
+    res.json(toAdminMovie(row, (await loadAttachedGenres(db, [row.id])).get(row.id)));
   });
 
   r.delete('/movies/:id', async (req, res) => {

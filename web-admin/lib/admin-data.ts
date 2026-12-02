@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   AdminCouponSchema,
   AdminDashboardSchema,
+  AdminGenreSchema,
   AdminHallDetailSchema,
   AdminHallSchema,
   AdminMovieSchema,
@@ -48,6 +49,8 @@ export const getHalls = (branchId?: string) =>
 export const getHall = (id: string) => apiGet(`/admin/halls/${id}`, AdminHallDetailSchema);
 
 export const getMovies = () => apiGet('/admin/movies', z.array(AdminMovieSchema));
+
+export const getGenres = () => apiGet('/admin/genres', z.array(AdminGenreSchema));
 
 export const getMovie = (id: string) => apiGet(`/admin/movies/${id}`, AdminMovieSchema);
 

@@ -29,6 +29,7 @@ import {
   type SeatDelta,
 } from '../shared';
 import { heldCount, SLOT_COLUMNS, toBranch, toSlot, toSummary } from './catalog-views';
+import { loadGenreNames } from './genres';
 import { lockUserShowtime, SeatTakenError, type Tx } from './holds';
 import { earnPoints, redeemPoints, restorePoints, reversePoints } from './loyalty';
 import { priceOrder } from './pricing';
@@ -355,6 +356,7 @@ export async function bookingView(
   if (userId && row.booking.userId !== userId) throw notFound();
   const b = row.booking;
   const [payment] = await db.select().from(payments).where(eq(payments.bookingId, b.id)).limit(1);
+  const names = await loadGenreNames(db, [row.movie.id]);
   const ticketRows = await db
     .select({ id: tickets.id })
     .from(tickets)
@@ -384,7 +386,7 @@ export async function bookingView(
     ticketIds: ticketRows.map((t) => t.id),
     showtime: {
       ...toSlot(row.slot),
-      movie: toSummary(row.movie),
+      movie: toSummary(row.movie, names.get(row.movie.id)),
       branch: toBranch(row.branch),
       status: row.showStatus,
     },

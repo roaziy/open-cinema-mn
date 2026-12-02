@@ -1,7 +1,8 @@
 'use client';
 
 import { DatePicker, Labeled, Select, TextArea, TextInput } from '@/components/ui/Inputs';
-import { GenreInput } from './GenreInput';
+import type { AdminGenre } from '@/lib/shared';
+import { GenrePicker } from './GenrePicker';
 import type { Form } from './movieForm';
 import { RatingPicker } from './RatingPicker';
 
@@ -18,8 +19,10 @@ const STATUSES: { value: Form['status']; label: string }[] = [
 export function MovieFields({
   f,
   set,
+  genres,
 }: {
   f: Form;
+  genres: AdminGenre[];
   set: <K extends keyof Form>(k: K, v: Form[K]) => void;
 }) {
   return (
@@ -82,9 +85,14 @@ export function MovieFields({
         label="Төрөл"
         htmlFor="m-genre"
         className="sm:col-span-2"
-        hint="Enter эсвэл таслалаар нэмнэ"
+        hint="Эхний төрөл үндсэн: апп-ын картан дээр зөвхөн үүнийг харуулна. Хамгийн ихдээ 5."
       >
-        <GenreInput id="m-genre" genres={f.genres} onChange={(g) => set('genres', g)} />
+        <GenrePicker
+          id="m-genre"
+          genres={genres}
+          value={f.genreIds}
+          onChange={(ids) => set('genreIds', ids)}
+        />
       </Labeled>
       <Labeled label="Трейлер холбоос" htmlFor="m-trailer" className="sm:col-span-2">
         <TextInput

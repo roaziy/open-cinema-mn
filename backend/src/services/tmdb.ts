@@ -17,7 +17,8 @@ export type TmdbFilm = {
   synopsis: string;
   durationMin: number;
   ageRating: AgeRating;
-  genres: string[];
+  /** TMDB's genre ids, in its order; `importFilms` maps them onto the managed genre list. */
+  genreTmdbIds: number[];
   posterPath: string;
   backdropPath: string | null;
   trailerUrl: string | null;
@@ -68,29 +69,6 @@ const DetailSchema = z.object({
     .nullish(),
 });
 type Detail = z.infer<typeof DetailSchema>;
-
-/** TMDB genre ids in Mongolian; unknown ids keep TMDB's own name. */
-const GENRES_MN: Record<number, string> = {
-  28: 'Тулаант',
-  12: 'Адал явдалт',
-  16: 'Хүүхэлдэйн',
-  35: 'Инээдмийн',
-  80: 'Гэмт хэрэг',
-  99: 'Баримтат',
-  18: 'Драм',
-  10751: 'Гэр бүл',
-  14: 'Уран зөгнөлт',
-  36: 'Түүхэн',
-  27: 'Аймшгийн',
-  10402: 'Хөгжим',
-  9648: 'Нууцлаг',
-  10749: 'Романтик',
-  878: 'Шинжлэх ухааны уран зөгнөлт',
-  10770: 'ТВ кино',
-  53: 'Триллер',
-  10752: 'Дайны',
-  37: 'Вестерн',
-};
 
 /** Age rating from the region's certification, then the US one. */
 export function ageRatingOf(d: Pick<Detail, 'release_dates'>, region: string): AgeRating {
@@ -218,7 +196,7 @@ export async function fetchBoxOffice(o: {
       synopsis: synopsis.slice(0, 5000),
       durationMin: Math.min(durationMin, 600),
       ageRating: ageRatingOf(d, o.region),
-      genres: d.genres.slice(0, 10).map((g) => GENRES_MN[g.id] ?? g.name.slice(0, 40)),
+      genreTmdbIds: d.genres.map((g) => g.id),
       posterPath,
       backdropPath: imagePath(d.backdrop_path),
       trailerUrl: trailerOf(d),

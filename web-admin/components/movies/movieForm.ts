@@ -7,7 +7,8 @@ export type Form = {
   shortSynopsis: string;
   durationMin: string;
   ageRating: AgeRating | '';
-  genres: string[];
+  /** Picked genre ids in order; the first is the main genre. */
+  genreIds: string[];
   posterUrl: string;
   logoUrl: string;
   backdropUrl: string;
@@ -23,7 +24,7 @@ const FIELD_LABEL: Record<string, string> = {
   shortSynopsis: 'Богино тайлбар',
   durationMin: 'Үргэлжлэх хугацаа',
   ageRating: 'Насны ангилал',
-  genres: 'Төрөл',
+  genreIds: 'Төрөл',
   posterUrl: 'Постер',
   logoUrl: 'Лого',
   backdropUrl: 'Баннер',
@@ -39,7 +40,7 @@ export function initialForm(m: AdminMovie | null): Form {
     shortSynopsis: m?.shortSynopsis ?? '',
     durationMin: m ? String(m.durationMin) : '',
     ageRating: m?.ageRating ?? '',
-    genres: m?.genres ?? [],
+    genreIds: m?.genreIds ?? [],
     posterUrl: m?.posterUrl ?? '',
     logoUrl: m?.logoUrl ?? '',
     backdropUrl: m?.backdropUrl ?? '',
@@ -60,7 +61,7 @@ export function toBody(
     shortSynopsis: f.shortSynopsis,
     durationMin: f.durationMin === '' ? Number.NaN : Number(f.durationMin),
     ageRating: f.ageRating,
-    genres: f.genres,
+    genreIds: f.genreIds,
     posterUrl: f.posterUrl,
     logoUrl: f.logoUrl,
     backdropUrl: f.backdropUrl || null,

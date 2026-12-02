@@ -22,6 +22,7 @@ const ticket = (id: string): TicketView =>
       ageRating: 'PG-13',
       durationMin: 90,
       genres: [],
+      genresEn: [],
       status: 'now',
       releaseDate: '2026-11-01',
       logoUrl: null,

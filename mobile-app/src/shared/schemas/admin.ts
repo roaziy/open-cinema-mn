@@ -126,13 +126,20 @@ export type AdminSeat = z.infer<typeof AdminSeatSchema>;
 export const AdminHallDetailSchema = AdminHallSchema.extend({ seats: z.array(AdminSeatSchema) });
 export type AdminHallDetail = z.infer<typeof AdminHallDetailSchema>;
 
+export const MAX_MOVIE_GENRES = 5;
+/** Genre ids in picking order; the first is the film's main genre. */
+const GenreIds = z
+  .array(Uuid)
+  .max(MAX_MOVIE_GENRES)
+  .refine((ids) => new Set(ids).size === ids.length, 'duplicate genre');
+
 export const AdminMovieBody = z.object({
   title: z.string().trim().min(1).max(200),
   synopsis: z.string().max(5000).default(''),
   shortSynopsis: z.string().trim().max(160).default(''),
   durationMin: z.number().int().min(1).max(600),
   ageRating: AgeRatingSchema,
-  genres: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
+  genreIds: GenreIds.default([]),
   posterUrl: HttpUrl,
   /** Required for every film saved from the admin; films imported from TMDB may lack one. */
   logoUrl: HttpUrl,
@@ -151,7 +158,7 @@ export const AdminMoviePatch = z
     shortSynopsis: z.string().trim().max(160),
     durationMin: AdminMovieBody.shape.durationMin,
     ageRating: AgeRatingSchema,
-    genres: z.array(z.string().trim().min(1).max(40)).max(10),
+    genreIds: GenreIds,
     posterUrl: HttpUrl,
     logoUrl: HttpUrl,
     backdropUrl: HttpUrl.nullable(),
@@ -170,7 +177,9 @@ export const AdminMovieSchema = z.object({
   shortSynopsis: z.string().default(''),
   durationMin: z.number().int(),
   ageRating: AgeRatingWire,
+  /** Ordered like `genreIds`; main genre first. */
   genres: z.array(z.string()),
+  genreIds: z.array(z.string()).default([]),
   posterUrl: z.string(),
   logoUrl: z.string().nullable().default(null),
   backdropUrl: z.string().nullable(),
@@ -180,6 +189,32 @@ export const AdminMovieSchema = z.object({
   status: z.enum(['now', 'soon', 'archived']),
 });
 export type AdminMovie = z.infer<typeof AdminMovieSchema>;
+
+export const AdminGenreBody = z.object({
+  nameMn: z.string().trim().min(1).max(40),
+  nameEn: z.string().trim().min(1).max(40),
+});
+export type AdminGenreBody = z.infer<typeof AdminGenreBody>;
+export const AdminGenrePatch = z
+  .object({
+    nameMn: AdminGenreBody.shape.nameMn,
+    nameEn: AdminGenreBody.shape.nameEn,
+    sort: z.number().int().min(0).max(100_000),
+    hidden: z.boolean(),
+  })
+  .partial();
+export type AdminGenrePatch = z.infer<typeof AdminGenrePatch>;
+
+export const AdminGenreSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  nameMn: z.string(),
+  nameEn: z.string(),
+  sort: z.number().int(),
+  hidden: z.boolean(),
+  movieCount: z.number().int(),
+});
+export type AdminGenre = z.infer<typeof AdminGenreSchema>;
 
 export const UploadResultSchema = z.object({ url: z.string() });
 export type UploadResult = z.infer<typeof UploadResultSchema>;

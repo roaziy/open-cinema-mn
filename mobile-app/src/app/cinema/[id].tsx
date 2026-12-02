@@ -24,6 +24,7 @@ import { EmptyState, ErrorState } from '@/components/state-views';
 import { useI18n } from '@/i18n';
 import { useBranchDay, useBranches, useBranchShowDays } from '@/lib/catalog';
 import { nextUbDays } from '@/lib/format';
+import { mainGenre } from '@/lib/genres';
 import { mediaUrl } from '@/lib/http';
 import type { Branch, MovieShowtimes } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
@@ -182,9 +183,11 @@ export default function CinemaScreen() {
   );
 }
 
-/** One film at this cinema on the day: poster, title, rating and genres, then its times. */
+/** One film at this cinema on the day: poster, title, rating and main genre, then its times. */
 function FilmDay({ day, branchId }: { day: MovieShowtimes; branchId: string }) {
+  const { locale } = useI18n();
   const m = day.movie;
+  const genre = mainGenre(m, locale);
   return (
     <View style={styles.film}>
       {/* A Link, so the poster zooms into the movie page's key art (iOS 18+). */}
@@ -217,13 +220,13 @@ function FilmDay({ day, branchId }: { day: MovieShowtimes; branchId: string }) {
                 </Text>
                 <RatingBadge rating={m.ageRating} />
               </View>
-              <View style={styles.genres}>
-                {m.genres.slice(0, 3).map((g) => (
-                  <View key={g} style={styles.genre}>
-                    <Text style={styles.genreText}>{g}</Text>
+              {genre ? (
+                <View style={styles.genres}>
+                  <View style={styles.genre}>
+                    <Text style={styles.genreText}>{genre}</Text>
                   </View>
-                ))}
-              </View>
+                </View>
+              ) : null}
             </View>
           </Pressable>
         </Link.Trigger>

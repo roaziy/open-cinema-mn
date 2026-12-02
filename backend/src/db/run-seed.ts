@@ -14,7 +14,17 @@ import {
 } from '../shared';
 import type { StorageProvider } from '../storage';
 import type { Db } from './client';
-import { branches, halls, movies, seats, showtimes, staffAccounts } from './schema';
+import { DEFAULT_GENRES } from './default-genres';
+import {
+  branches,
+  genres,
+  halls,
+  movieGenres,
+  movies,
+  seats,
+  showtimes,
+  staffAccounts,
+} from './schema';
 
 const MEDIA_DIR = path.join(BACKEND_ROOT, 'seed/media');
 const MIN_MS = 60 * 1000;
@@ -22,6 +32,7 @@ type FilmSeed = {
   slug: string;
   title: string;
   tone: string;
+  /** Slug of a default genre. */
   genre: string;
   durationMin: number;
   ageRating: AgeRating;
@@ -35,7 +46,7 @@ const FILMS: FilmSeed[] = [
     slug: 'talyn-salkhi',
     title: 'Талын салхи',
     tone: '#3D6FC2',
-    genre: 'Драм',
+    genre: 'drama',
     durationMin: 128,
     ageRating: 'R',
     releaseOffsetDays: -21,
@@ -46,7 +57,7 @@ const FILMS: FilmSeed[] = [
     slug: 'shuniin-shugam',
     title: 'Шөнийн шугам',
     tone: '#E63B2E',
-    genre: 'Триллер',
+    genre: 'thriller',
     durationMin: 112,
     ageRating: 'NC-17',
     releaseOffsetDays: -14,
@@ -57,7 +68,7 @@ const FILMS: FilmSeed[] = [
     slug: 'musun-gol',
     title: 'Мөсөн гол',
     tone: '#3B7C99',
-    genre: 'Адал явдал',
+    genre: 'adventure',
     durationMin: 104,
     ageRating: 'PG-13',
     releaseOffsetDays: -7,
@@ -68,7 +79,7 @@ const FILMS: FilmSeed[] = [
     slug: 'ulaan-mori',
     title: 'Улаан морь',
     tone: '#B3262B',
-    genre: 'Түүхэн',
+    genre: 'history',
     durationMin: 141,
     ageRating: 'R',
     releaseOffsetDays: 12,
@@ -79,7 +90,7 @@ const FILMS: FilmSeed[] = [
     slug: 'baga-khot',
     title: 'Бага хот',
     tone: '#F4C542',
-    genre: 'Хүүхэлдэйн кино',
+    genre: 'animation',
     durationMin: 91,
     ageRating: 'G',
     releaseOffsetDays: -28,
@@ -90,7 +101,7 @@ const FILMS: FilmSeed[] = [
     slug: 'dokhio',
     title: 'Дохио',
     tone: '#2F7F74',
-    genre: 'Уран зөгнөлт',
+    genre: 'fantasy',
     durationMin: 122,
     ageRating: 'PG-13',
     releaseOffsetDays: 26,
@@ -191,6 +202,11 @@ export async function runSeed(opts: SeedOptions): Promise<SeedSummary> {
     const names = tables.rows.map((r) => `"${r.tablename}"`);
     await tx.execute(sql.raw(`truncate table ${names.join(', ')} restart identity cascade`));
 
+    const genreRows = await tx
+      .insert(genres)
+      .values(DEFAULT_GENRES.map((g, i) => ({ ...g, sort: (i + 1) * 10 })))
+      .returning({ id: genres.id, slug: genres.slug, nameMn: genres.nameMn });
+
     const branchRows = await tx
       .insert(branches)
       .values(BRANCHES.map(({ name, address, lat, lng }) => ({ name, address, lat, lng })))
@@ -245,7 +261,7 @@ export async function runSeed(opts: SeedOptions): Promise<SeedSummary> {
             synopsis: f.synopsis,
             durationMin: f.durationMin,
             ageRating: f.ageRating,
-            genres: [f.genre],
+            genres: [genreRows.find((g) => g.slug === f.genre)?.nameMn as string],
             posterUrl: url,
             backdropUrl: url,
             tone: f.tone,
@@ -255,6 +271,13 @@ export async function runSeed(opts: SeedOptions): Promise<SeedSummary> {
         }),
       )
       .returning();
+    await tx.insert(movieGenres).values(
+      FILMS.map((f, i) => ({
+        movieId: (movieRows[i] as { id: string }).id,
+        genreId: genreRows.find((g) => g.slug === f.genre)?.id as string,
+        position: 0,
+      })),
+    );
     const movieId = new Map(FILMS.map((f, i) => [f.slug, (movieRows[i] as { id: string }).id]));
     const nowFilms = FILMS.filter((f) => f.releaseOffsetDays <= 0);
 

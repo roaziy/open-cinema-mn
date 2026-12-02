@@ -95,7 +95,7 @@ describe('fetchBoxOffice', () => {
       synopsis: 'Тайлбар 1',
       durationMin: 120,
       ageRating: 'PG-13',
-      genres: ['Тулаант', 'Odd'],
+      genreTmdbIds: [28, 1234],
       posterPath: '/poster1.jpg',
       trailerUrl: 'https://www.youtube.com/watch?v=trailer_123',
     });
@@ -176,7 +176,7 @@ const film = (tmdbId: number, status: 'now' | 'soon' = 'now'): TmdbFilm => ({
   synopsis: 'x',
   durationMin: 110,
   ageRating: 'PG-13',
-  genres: ['Драм'],
+  genreTmdbIds: [18],
   posterPath: `/p${tmdbId}.jpg`,
   backdropPath: `/b${tmdbId}.jpg`,
   trailerUrl: null,

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Confirm } from '@/components/ui/Confirm';
 import { Notice } from '@/components/ui/Notice';
 import { CallError, call, messageOf } from '@/lib/client-api';
-import type { AdminMovie } from '@/lib/shared';
+import type { AdminGenre, AdminMovie } from '@/lib/shared';
 import { suggestTone } from '@/lib/tone';
 import { ImagePicker } from './ImagePicker';
 import { MovieFields } from './MovieFields';
@@ -15,7 +15,7 @@ import { MoviePreview } from './MoviePreview';
 import { type Form, initialForm, toBody } from './movieForm';
 import { ToneField } from './ToneField';
 
-export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
+export function MovieEditor({ movie, genres }: { movie: AdminMovie | null; genres: AdminGenre[] }) {
   const router = useRouter();
   const [f, setF] = useState<Form>(() => initialForm(movie));
   const [errors, setErrors] = useState<string[]>([]);
@@ -99,7 +99,7 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
           if (!uploading) save();
         }}
       >
-        <MovieFields f={f} set={set} />
+        <MovieFields f={f} set={set} genres={genres} />
 
         <section className="highlight rounded-panel border border-hairline bg-raised p-5">
           <div className="grid gap-4 sm:grid-cols-[160px_minmax(0,1fr)]">

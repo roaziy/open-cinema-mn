@@ -6,6 +6,7 @@ import { checkCode, signPassUrl } from '../lib/sign';
 import type { TicketView } from '../shared';
 import { walletConfig } from '../wallet/pass';
 import { toBranch, toSummary } from './catalog-views';
+import { loadGenreNames } from './genres';
 
 export type TicketScope = 'upcoming' | 'past';
 
@@ -44,6 +45,10 @@ export async function ticketViews(
       asc(seats.rowLabel),
       asc(seats.number),
     );
+  const names = await loadGenreNames(
+    db,
+    rows.map((r) => r.movie.id),
+  );
   const wallet = walletConfig() !== null;
   return rows.map((r) => ({
     id: r.ticket.id,
@@ -54,7 +59,7 @@ export async function ticketViews(
     seat: { rowLabel: r.seat.rowLabel, number: r.seat.number, kind: r.seat.kind },
     hallName: r.hallName,
     showtime: { id: r.show.id, startsAt: r.show.startsAt.toISOString(), format: r.show.format },
-    movie: toSummary(r.movie),
+    movie: toSummary(r.movie, names.get(r.movie.id)),
     branch: toBranch(r.branch),
     qrToken: r.ticket.qrToken,
     checkCode: checkCode(r.ticket.id),

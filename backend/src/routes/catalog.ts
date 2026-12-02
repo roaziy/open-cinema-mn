@@ -7,6 +7,7 @@ import { notFound } from '../lib/errors';
 import { validate } from '../lib/http';
 import type { Limiters } from '../lib/rate-limit';
 import { heldCount, SLOT_COLUMNS, toBranch, toSlot, toSummary } from '../services/catalog-views';
+import { loadGenreNames } from '../services/genres';
 import { nonFreeSeats } from '../services/seat-state';
 import type { MovieDetail, MovieShowtimes, SeatDelta, SeatMap } from '../shared';
 import { ubDate, ubDayRange } from '../shared';
@@ -73,12 +74,13 @@ export function createCatalogRouter(deps: AppDeps, limiters: Limiters): Router {
       ? await db.select().from(movies).where(inArray(movies.id, movieIds))
       : [];
     const byId = new Map(movieRows.map((m) => [m.id, m]));
+    const names = await loadGenreNames(db, movieIds);
     const day: MovieShowtimes[] = movieIds.flatMap((movieId) => {
       const m = byId.get(movieId);
       return m
         ? [
             {
-              movie: toSummary(m),
+              movie: toSummary(m, names.get(m.id)),
               showtimes: rows.filter((x) => x.movieId === movieId).map(toSlot),
             },
           ]
@@ -108,7 +110,11 @@ export function createCatalogRouter(deps: AppDeps, limiters: Limiters): Router {
         status === 'presale' ? and(eq(movies.status, 'soon'), bookable) : eq(movies.status, status),
       )
       .orderBy(status === 'now' ? desc(movies.releaseDate) : asc(movies.releaseDate));
-    res.json(rows.map(toSummary));
+    const names = await loadGenreNames(
+      db,
+      rows.map((m) => m.id),
+    );
+    res.json(rows.map((m) => toSummary(m, names.get(m.id))));
   });
 
   // Trending: the films (showing or not yet open) with the most valid tickets sold in the last
@@ -137,8 +143,12 @@ export function createCatalogRouter(deps: AppDeps, limiters: Limiters): Router {
         asc(movies.title),
       )
       .limit(TRENDING_COUNT);
+    const names = await loadGenreNames(
+      db,
+      rows.map((x) => x.movie.id),
+    );
     const list: MovieDetail[] = rows.map(({ movie }) => ({
-      ...toSummary(movie),
+      ...toSummary(movie, names.get(movie.id)),
       trailerUrl: movie.trailerUrl,
     }));
     res.json(list);
@@ -153,7 +163,8 @@ export function createCatalogRouter(deps: AppDeps, limiters: Limiters): Router {
 
   r.get('/movies/:id', async (req, res) => {
     const m = await findMovie(req.params.id);
-    const detail: MovieDetail = { ...toSummary(m), trailerUrl: m.trailerUrl };
+    const names = await loadGenreNames(db, [m.id]);
+    const detail: MovieDetail = { ...toSummary(m, names.get(m.id)), trailerUrl: m.trailerUrl };
     res.json(detail);
   });
 
@@ -221,7 +232,8 @@ export function createCatalogRouter(deps: AppDeps, limiters: Limiters): Router {
 
   r.get('/showtimes/:id', async (req, res) => {
     const { row, now } = await loadShowtime(req.params.id);
-    const [seatRows, taken] = await Promise.all([
+    const [names, seatRows, taken] = await Promise.all([
+      loadGenreNames(db, [row.movie.id]),
       db
         .select()
         .from(seats)
@@ -232,7 +244,7 @@ export function createCatalogRouter(deps: AppDeps, limiters: Limiters): Router {
     const body: SeatMap = {
       showtime: {
         ...toSlot(row),
-        movie: toSummary(row.movie),
+        movie: toSummary(row.movie, names.get(row.movie.id)),
         branch: toBranch(row.branch),
         status: row.status,
       },

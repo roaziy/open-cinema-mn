@@ -5,6 +5,7 @@ import { movies, showtimes } from '../db/schema';
 import { sniffImage } from '../lib/sniff-image';
 import { pickTone } from '../shared';
 import type { StorageProvider } from '../storage';
+import { genreIdsForTmdb, setMovieGenres } from './genres';
 import { downloadTmdbImage, type TmdbFilm } from './tmdb';
 
 export type ImportResult = {
@@ -84,7 +85,6 @@ export async function importFilms(
       synopsis: f.synopsis,
       durationMin: f.durationMin,
       ageRating: f.ageRating,
-      genres: f.genres,
       posterUrl,
       backdropUrl,
       trailerUrl: f.trailerUrl,
@@ -92,14 +92,22 @@ export async function importFilms(
       releaseDate: f.releaseDate,
       status: f.status,
     };
-    await db
-      .insert(movies)
-      .values({ ...values, tmdbId: f.tmdbId })
-      .onConflictDoUpdate({
-        target: movies.tmdbId,
-        targetWhere: sql`${movies.tmdbId} is not null`,
-        set: values,
-      });
+    await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(movies)
+        .values({ ...values, tmdbId: f.tmdbId })
+        .onConflictDoUpdate({
+          target: movies.tmdbId,
+          targetWhere: sql`${movies.tmdbId} is not null`,
+          set: values,
+        })
+        .returning({ id: movies.id });
+      await setMovieGenres(
+        tx,
+        (row as { id: string }).id,
+        await genreIdsForTmdb(tx, f.genreTmdbIds),
+      );
+    });
     imported.push(f.tmdbId);
     if (known.has(f.tmdbId)) result.updated++;
     else result.created++;

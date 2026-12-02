@@ -294,7 +294,7 @@ describe('branches and movies', () => {
     expect(made.body).toMatchObject({
       status: 'soon',
       tone: '#2E6BF0',
-      genres: [],
+      genreIds: [],
       backdropUrl: null,
       shortSynopsis: '',
       logoUrl: 'http://files.test/media/logo.png',

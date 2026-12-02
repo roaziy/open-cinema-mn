@@ -21,7 +21,10 @@ export const MovieSummarySchema = z.object({
   tone: z.string(),
   ageRating: AgeRatingWire,
   durationMin: z.number().int(),
+  /** Mongolian names, main genre first; cards show only the first. */
   genres: z.array(z.string()),
+  /** The same genres in English; empty from an API that predates managed genres. */
+  genresEn: z.array(z.string()).default([]),
   status: z.enum(['now', 'soon']),
   releaseDate: z.string(),
   /** The film's title logo (transparent PNG/WebP); null until the admin uploads one. */

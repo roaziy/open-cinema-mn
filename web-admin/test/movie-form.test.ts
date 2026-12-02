@@ -35,6 +35,19 @@ describe('movie form', () => {
     });
   });
 
+  it('sends the picked genres in order, at most 5, no repeats', () => {
+    const ids = [1, 2, 3, 4, 5, 6].map((n) => `00000000-0000-4000-8000-00000000000${n}`);
+    expect(toBody({ ...filled, genreIds: ids.slice(0, 3) })).toMatchObject({
+      ok: true,
+      body: { genreIds: ids.slice(0, 3) },
+    });
+    expect(toBody({ ...filled, genreIds: ids })).toEqual({
+      ok: false,
+      problems: ['Төрөл: буруу эсвэл дутуу байна'],
+    });
+    expect(toBody({ ...filled, genreIds: [ids[0] as string, ids[0] as string] }).ok).toBe(false);
+  });
+
   it('fills an old film with no logo or blurb as empty', () => {
     const f = initialForm({
       id: '1',
@@ -44,6 +57,7 @@ describe('movie form', () => {
       durationMin: 90,
       ageRating: 'PG-13',
       genres: [],
+      genreIds: [],
       posterUrl: 'p',
       logoUrl: null,
       backdropUrl: null,

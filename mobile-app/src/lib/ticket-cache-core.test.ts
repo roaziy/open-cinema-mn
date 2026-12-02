@@ -29,6 +29,7 @@ const ticket = (id: string, over: Partial<TicketView> = {}): TicketView => ({
     ageRating: 'PG-13',
     durationMin: 100,
     genres: [],
+    genresEn: [],
     status: 'now',
     releaseDate: '2026-11-01',
     logoUrl: null,

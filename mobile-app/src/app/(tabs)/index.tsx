@@ -11,6 +11,7 @@ import { TrendingRow } from '@/components/trending-row';
 import { useI18n } from '@/i18n';
 import { useMovies, useTrending } from '@/lib/catalog';
 import { formatMonthDay } from '@/lib/format';
+import { mainGenre } from '@/lib/genres';
 import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
@@ -74,7 +75,7 @@ export default function MoviesScreen() {
           <PosterRow
             title={t('home.nowShowing')}
             movies={now.data}
-            caption={(m) => [m.ageRating, m.genres[0]].filter(Boolean).join(' · ')}
+            caption={(m) => [m.ageRating, mainGenre(m, locale)].filter(Boolean).join(' · ')}
           />
         ) : null}
 
