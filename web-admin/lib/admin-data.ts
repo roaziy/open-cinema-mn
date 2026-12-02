@@ -2,6 +2,7 @@ import 'server-only';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import {
+  AdminCouponSchema,
   AdminDashboardSchema,
   AdminHallDetailSchema,
   AdminHallSchema,
@@ -54,6 +55,8 @@ export const getShowtimes = (p: { from: string; to: string; branchId?: string })
   apiGet(`/admin/showtimes${q(p)}`, AdminShowtimeListSchema);
 
 export const getStaff = () => apiGet('/admin/staff', z.array(AdminStaffSchema));
+
+export const getCoupons = () => apiGet('/admin/coupons', z.array(AdminCouponSchema));
 
 export const getReport = (p: { from: string; to: string; branchId?: string }) =>
   apiGet(`/admin/reports${q(p)}`, AdminReportSchema);

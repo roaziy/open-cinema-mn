@@ -121,6 +121,23 @@ export default async function ReportsPage({ searchParams }: Props) {
             ))}
           </section>
 
+          <section
+            aria-label="Хөнгөлөлт"
+            className="highlight mt-3 grid divide-y divide-hairline rounded-panel border border-hairline bg-raised sm:grid-cols-2 sm:divide-x sm:divide-y-0"
+          >
+            {[
+              ['Купоны хөнгөлөлт', formatMnt(report.totals.couponDiscount)],
+              ['Оноогоор төлсөн', formatMnt(report.totals.pointsRedeemed)],
+            ].map(([label, value]) => (
+              <div key={label} className="p-5">
+                <p className="text-sm text-muted">{label}</p>
+                <p className="mt-1 text-[28px] font-semibold leading-tight text-ink tabular-nums">
+                  {value}
+                </p>
+              </div>
+            ))}
+          </section>
+
           <div className="mb-3 mt-6">
             <Tabs
               label="Харагдац"

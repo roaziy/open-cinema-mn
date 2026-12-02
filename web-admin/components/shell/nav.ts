@@ -6,6 +6,7 @@ import {
   IconDashboard,
   IconFilm,
   IconHall,
+  IconPercent,
   IconQr,
   IconTicket,
   IconUsers,
@@ -74,6 +75,19 @@ export const ADMIN_NAV: NavGroupDef[] = [
         label: 'Үзвэр',
         icon: IconTicket,
         also: 'schedule showtimes shows sessions хуваарь сеанс',
+      },
+    ],
+  },
+  {
+    key: 'promo',
+    label: 'Урамшуулал',
+    icon: IconPercent,
+    items: [
+      {
+        href: '/admin/coupons',
+        label: 'Купон',
+        icon: IconPercent,
+        also: 'coupons promo codes discount хөнгөлөлт промо код',
       },
     ],
   },

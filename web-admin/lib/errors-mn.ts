@@ -19,6 +19,7 @@ const MESSAGES: Record<string, string> = {
   not_found: 'Олдсонгүй. Хуудсыг шинэчилнэ үү.',
   file_too_large: 'Зураг хэт том байна (4 MB хүртэл). Жижиг хэмжээтэй зураг сонгоно уу.',
   unsupported_media_type: 'Зөвхөн JPG, PNG, WEBP зураг оруулна уу.',
+  coupon_code_taken: 'Ийм кодтой купон байна',
   validation_failed: 'Оруулсан мэдээллээ шалгана уу.',
   range_too_long: 'Хугацаа хэт урт байна (хамгийн ихдээ 366 хоног).',
   seat_sold: 'Зарагдсан суудлын төрлийг өөрчлөх боломжгүй.',

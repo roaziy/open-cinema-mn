@@ -8,6 +8,7 @@ import { Logo } from '@/components/ui/Logo';
 import { clientOf } from '@/lib/bff';
 import { APP_NAME } from '@/lib/env';
 import { isAppleDevice, loadGuestTickets, mapLink, walletHref } from '@/lib/guest';
+import { formatMnt } from '@/lib/shared';
 
 // Per-guest, per-request: never prerendered, never shared.
 export const dynamic = 'force-dynamic';
@@ -118,6 +119,36 @@ export default async function GuestTicketPage({
             }
           />
         ))}
+
+        {(booking.couponDiscount > 0 || booking.pointsUsed > 0) && (
+          <section
+            aria-label="Төлбөр"
+            className="rounded-panel border border-hairline bg-surface/90 p-4 text-[15px] backdrop-blur"
+          >
+            <dl className="space-y-1.5 tabular-nums">
+              <div className="flex justify-between text-body">
+                <dt>Дүн</dt>
+                <dd>{formatMnt(booking.subtotal)}</dd>
+              </div>
+              {booking.couponDiscount > 0 && (
+                <div className="flex justify-between text-body">
+                  <dt>Купоны хөнгөлөлт</dt>
+                  <dd>−{formatMnt(booking.couponDiscount)}</dd>
+                </div>
+              )}
+              {booking.pointsUsed > 0 && (
+                <div className="flex justify-between text-body">
+                  <dt>Оноогоор төлсөн</dt>
+                  <dd>−{formatMnt(booking.pointsUsed)}</dd>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-hairline pt-2 font-semibold text-ink">
+                <dt>Төлсөн дүн</dt>
+                <dd>{formatMnt(booking.total)}</dd>
+              </div>
+            </dl>
+          </section>
+        )}
 
         <p className="px-2 text-center text-[13px] leading-relaxed text-muted">
           QR кодыг хаалган дээр үзүүлнэ үү. Дэлгэцийн гэрлээ тод болгоорой.
