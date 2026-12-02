@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Play } from 'lucide-react-native';
-import { useMemo, useRef, useState } from 'react';
+import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -17,6 +17,7 @@ import { KeyArt, keyArtHeight } from '@/components/key-art';
 import { MovieMeta, MovieTitle } from '@/components/movie-headline';
 import { PosterRow } from '@/components/poster-row';
 import { Pressable } from '@/components/pressable';
+import { RatingBadge } from '@/components/rating-badge';
 import { ShowtimeDays } from '@/components/showtime-days';
 import { ShowtimeGroups } from '@/components/showtime-groups';
 import { Skeleton } from '@/components/skeleton';
@@ -28,6 +29,7 @@ import { useFromPrice, useMovie, useMovies, useShowDays, useShowtimes } from '@/
 import { formatDuration, formatMonthDay, nextUbDays } from '@/lib/format';
 import { groupByBranch } from '@/lib/showtime-groups';
 import { similarMovies } from '@/lib/similar';
+import { AGE_RATING_NOTE } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { fonts, type } from '@/theme/type';
 
@@ -169,37 +171,43 @@ export default function MovieScreen() {
           )}
         </View>
 
-        {story ? (
-          <View style={[styles.section, styles.story]}>
-            <Text style={styles.tileLabel}>{t('movie.synopsis')}</Text>
-            <View>
-              <Text style={styles.storyText} numberOfLines={open ? undefined : STORY_LINES}>
-                {story}
-              </Text>
-              {/* Unclamped copy, invisible: counts the lines so "read more" shows only when cut. */}
-              <Text
-                style={[styles.storyText, styles.measure]}
-                onTextLayout={(e) => setLines(e.nativeEvent.lines.length)}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              >
-                {story}
-              </Text>
-            </View>
-            {longStory ? (
-              <Pressable
-                style={styles.more}
-                onPress={() => setOpen((v) => !v)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: open }}
-              >
-                <Text style={styles.moreText}>
-                  {open ? t('movie.readLess') : t('movie.readMore')}
+        {/* The film's facts as one card of rows, its story at the foot. */}
+        <View style={styles.details}>
+          <Fact label={t('movie.duration')} value={formatDuration(m.durationMin, t)} first />
+          <Fact label={t('movie.release')} value={formatMonthDay(m.releaseDate, locale)} />
+          <Fact label={<RatingBadge rating={m.ageRating} />} value={AGE_RATING_NOTE[m.ageRating]} />
+          <Fact label={t('movie.genre')} value={m.genres.join(', ') || '-'} />
+          {story ? (
+            <View style={styles.story}>
+              <View>
+                <Text style={styles.storyText} numberOfLines={open ? undefined : STORY_LINES}>
+                  {story}
                 </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
+                {/* Unclamped copy, invisible: counts the lines so "read more" shows only when cut. */}
+                <Text
+                  style={[styles.storyText, styles.measure]}
+                  onTextLayout={(e) => setLines(e.nativeEvent.lines.length)}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                >
+                  {story}
+                </Text>
+              </View>
+              {longStory ? (
+                <Pressable
+                  style={styles.more}
+                  onPress={() => setOpen((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                >
+                  <Text style={styles.moreText}>
+                    {open ? t('movie.readLess') : t('movie.readMore')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
 
         {noTickets ? null : (
           <View
@@ -223,17 +231,6 @@ export default function MovieScreen() {
             />
           </View>
         )}
-
-        <View style={styles.section}>
-          <View style={styles.grid}>
-            <Tile label={t('movie.duration')} value={formatDuration(m.durationMin, t)} />
-            <Tile label={t('movie.release')} value={formatMonthDay(m.releaseDate, locale)} />
-          </View>
-          <View style={styles.grid}>
-            <Tile label={t('movie.age')} value={m.ageRating} />
-            <Tile label={t('movie.genre')} value={m.genres.join(', ') || '-'} />
-          </View>
-        </View>
 
         {similar.length > 0 ? (
           <PosterRow
@@ -288,13 +285,22 @@ function Bar({ scrollY, at, title }: { scrollY: SharedValue<number>; at: number;
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+/** One row of the facts card: what on the left, its value on the right; rows split by hairlines. */
+function Fact({
+  label,
+  value,
+  first = false,
+}: {
+  label: ReactNode;
+  value: string;
+  first?: boolean;
+}) {
   return (
-    <View style={styles.tile}>
-      <Text style={styles.tileLabel}>{label}</Text>
-      <Text style={styles.tileValue} numberOfLines={2}>
-        {value}
-      </Text>
+    <View style={[styles.fact, !first && styles.factRule]}>
+      <View style={styles.factLabel}>
+        {typeof label === 'string' ? <Text style={styles.factLabelText}>{label}</Text> : label}
+      </View>
+      <Text style={styles.factValue}>{value}</Text>
     </View>
   );
 }
@@ -345,18 +351,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   openChipText: { ...type.bodyMedium, color: colors.ink },
-  section: { paddingHorizontal: space.lg, marginTop: space.xxl, gap: space.md },
-  // The story card: one borderless surface, like the facts below.
-  story: {
+  // The facts card: one borderless surface, rows split by hairlines, the story at its foot.
+  details: {
+    marginTop: space.xxl,
     marginHorizontal: space.lg,
     paddingHorizontal: space.lg,
-    paddingVertical: space.lg,
-    gap: space.sm,
+    paddingBottom: space.sm,
     backgroundColor: colors.surface,
     borderRadius: radius.panel,
     borderCurve: 'continuous',
   },
-  storyText: { ...type.body, color: colors.body },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14 },
+  factRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
+  factLabel: { width: '38%', alignItems: 'flex-start' },
+  factLabelText: { ...type.bodyMedium, color: colors.ink },
+  factValue: { ...type.body, color: colors.body, flex: 1 },
+  story: {
+    gap: space.sm,
+    paddingTop: space.md,
+    paddingBottom: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.hairline,
+  },
+  storyText: { ...type.body, color: colors.muted },
   measure: { position: 'absolute', left: 0, right: 0, opacity: 0 },
   more: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' },
   moreText: { ...type.bodyMedium, color: colors.ink },
@@ -364,14 +381,4 @@ const styles = StyleSheet.create({
   heading: { ...type.title, color: colors.ink },
   // The day chips scroll edge to edge: cancel the section gutter (they pad themselves).
   daysBleed: { marginHorizontal: -space.lg },
-  grid: { flexDirection: 'row', gap: space.md },
-  tile: {
-    flex: 1,
-    backgroundColor: colors.raised,
-    borderRadius: radius.card,
-    padding: space.lg,
-    gap: 4,
-  },
-  tileLabel: { ...type.caption, color: colors.muted },
-  tileValue: { ...type.bodyMedium, color: colors.ink },
 });

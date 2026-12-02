@@ -34,7 +34,6 @@ export const en: Record<TKey, string> = {
   'branch.all': 'All branches',
   'branch.title': 'Choose a branch',
 
-  'movie.synopsis': 'Synopsis',
   'movie.info': 'Details',
   'movie.duration': 'Runtime',
   'movie.genre': 'Genre',

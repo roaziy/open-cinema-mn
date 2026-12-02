@@ -33,7 +33,6 @@ export const mn = {
   'branch.all': 'Бүх салбар',
   'branch.title': 'Салбар сонгох',
 
-  'movie.synopsis': 'Агуулга',
   'movie.info': 'Мэдээлэл',
   'movie.duration': 'Үргэлжлэх хугацаа',
   'movie.genre': 'Төрөл',
