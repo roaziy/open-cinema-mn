@@ -1,4 +1,5 @@
 import { WebView } from '@expo/dom-webview';
+import { useQuery } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, StyleSheet } from 'react-native';
@@ -8,17 +9,13 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { api } from '@/lib/api';
 import { API_BASE } from '@/lib/http';
+import { coverPicture, PictureBoxSchema, SCOPE } from '@/lib/trailer-crop';
 import { youtubeId } from '@/lib/youtube';
 
 /** How long the banner takes to cross between the still and the trailer. */
 const CROSS_MS = 700;
-
-/**
- * The widest picture the banner must fill. YouTube letterboxes a 2.39:1 "scope" trailer inside
- * its 16:9 player, so the player is sized for the picture, not the frame: the bars fall outside.
- */
-const WIDEST = 2.4;
 
 /**
  * Runs in every frame of the page; acts only inside YouTube's player. Hides all of the player's
@@ -81,24 +78,24 @@ export function TrailerBanner({
     return () => sub.remove();
   }, [shown]);
   const id = url ? youtubeId(url) : null;
+  const frame = useQuery({
+    queryKey: ['trailer-frame', id],
+    queryFn: async () => PictureBoxSchema.parse(await api(`/trailer/${id}/frame`, { auth: false })),
+    enabled: !!id,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
   if (!id || still || !focused || over) return null;
 
-  // The player scaled so even a scope picture covers the banner, centred: it crops like the still.
-  const w = Math.max(width, Math.round(height * WIDEST));
-  const h = Math.round((w * 9) / 16);
+  // The player scaled so the trailer's picture covers the banner: it crops like the still.
+  const player = coverPicture(frame.data ?? SCOPE, width, height);
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.clip, fade]} pointerEvents="none">
       <WebView
         key={round}
         source={{ uri: `${API_BASE}/trailer/${id}` }}
         injectedJavaScriptBeforeContentLoaded={IN_PLAYER}
-        containerStyle={{
-          position: 'absolute',
-          width: w,
-          height: h,
-          left: (width - w) / 2,
-          top: (height - h) / 2,
-        }}
+        containerStyle={{ position: 'absolute', ...player }}
         style={styles.web}
         mediaPlaybackRequiresUserAction={false}
         allowsInlineMediaPlayback

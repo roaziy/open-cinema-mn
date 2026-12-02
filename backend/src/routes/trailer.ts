@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { notFound } from '../lib/errors';
+import { type PictureBox, pictureBox, trailerFrames } from '../services/trailer-frame';
 
 /** A YouTube video id, as the TMDB import checks it. Strict: it goes into the page as is. */
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{6,20}$/;
@@ -26,8 +27,28 @@ function page(id: string): string {
 </body></html>`;
 }
 
-export function createTrailerRouter(): Router {
+/** Picture boxes already worked out, by video id (a trailer's frames never change). */
+const BOX_CACHE_MAX = 500;
+
+export function createTrailerRouter(
+  opts: { fetchFn?: (url: string, init?: RequestInit) => Promise<Response> } = {},
+): Router {
   const r = Router();
+  const boxes = new Map<string, PictureBox>();
+
+  // Where the picture sits in the video's frame, so the app crops the trailer's own black bars.
+  r.get('/trailer/:id/frame', async (req, res) => {
+    const id = req.params.id;
+    if (!YOUTUBE_ID.test(id)) throw notFound();
+    let box = boxes.get(id);
+    if (!box) {
+      box = await pictureBox(await trailerFrames(id, opts.fetchFn));
+      if (boxes.size >= BOX_CACHE_MAX) boxes.delete(boxes.keys().next().value as string);
+      boxes.set(id, box);
+    }
+    res.set('Cache-Control', 'public, max-age=86400').json(box);
+  });
+
   r.get('/trailer/:id', (req, res) => {
     const id = req.params.id;
     if (!YOUTUBE_ID.test(id)) throw notFound();
