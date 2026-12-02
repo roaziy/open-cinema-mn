@@ -61,7 +61,9 @@ export function KeyArt({
         source={mediaUrl(uri)}
         style={StyleSheet.absoluteFill}
         contentFit="cover"
-        transition={200}
+        // Fades in only when it really loads: a picture already in memory (the hero or poster it
+        // was opened from) shows at once, so the zoom never lands on a black page.
+        transition={{ duration: 200, skipOnCacheHit: 'all' }}
       />
       {children}
       <View style={[styles.top, { height: topInset + scrimDepth }]}>
