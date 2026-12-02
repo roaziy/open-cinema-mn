@@ -1,0 +1,173 @@
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type SharedValue, useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import { useI18n } from '@/i18n';
+import { mediaUrl } from '@/lib/http';
+import type { MovieDetail } from '@/shared';
+import { colors, radius, space } from '@/theme/tokens';
+import { fonts, type } from '@/theme/type';
+import { Fade } from './fade';
+import { MovieMeta, MovieTitle } from './movie-headline';
+import { Pressable } from './pressable';
+import { TrailerBanner } from './trailer-banner';
+
+/** How much of the next card shows at the edge, so the row reads as one that scrolls. */
+const PEEK = 28;
+
+/**
+ * The three trending films as big cards, one at a time (the next one peeking): the film's art,
+ * its rank and where it stands (showing / pre-order / soon), its logo and facts. The card in
+ * front plays its trailer like the movie page banner, only while the row is on screen.
+ */
+export function TrendingRow({
+  movies,
+  presale,
+  scrollY,
+}: {
+  movies: MovieDetail[];
+  /** Films that can already be booked before they open. */
+  presale: Set<string>;
+  /** The home list's scroll offset: the trailer plays only while this row is in view. */
+  scrollY: SharedValue<number>;
+}) {
+  const { t } = useI18n();
+  const { width, height: screenH } = useWindowDimensions();
+  const cardW = width - space.lg * 2 - PEEK;
+  const cardH = Math.round(cardW * 0.78);
+  const step = cardW + space.md;
+  const [active, setActive] = useState(0);
+  const [inView, setInView] = useState(false);
+  const top = useSharedValue(Number.POSITIVE_INFINITY);
+  useAnimatedReaction(
+    () => {
+      const y = top.get() - scrollY.get();
+      return y < screenH * 0.75 && y + cardH > screenH * 0.2;
+    },
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setInView, now);
+    },
+    [screenH, cardH],
+  );
+  const where = (m: MovieDetail): string =>
+    m.status === 'now'
+      ? t('home.badgeNow')
+      : presale.has(m.id)
+        ? t('home.badgePresale')
+        : t('home.badgeSoon');
+
+  return (
+    <View style={styles.section} onLayout={(e) => top.set(e.nativeEvent.layout.y)}>
+      <Text style={styles.heading} accessibilityRole="header">
+        {t('home.trending')}
+      </Text>
+      <FlatList
+        data={movies}
+        keyExtractor={(m) => m.id}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={step}
+        decelerationRate="fast"
+        disableIntervalMomentum
+        contentContainerStyle={styles.list}
+        onMomentumScrollEnd={(e) => setActive(Math.round(e.nativeEvent.contentOffset.x / step))}
+        renderItem={({ item, index }) => (
+          <Pressable
+            style={[styles.card, { width: cardW, height: cardH }]}
+            onPress={() => router.push(`/movie/${item.id}`)}
+            accessibilityRole="button"
+            accessibilityLabel={`${index + 1}. ${item.title}, ${where(item)}`}
+          >
+            <Image
+              source={mediaUrl(item.backdropUrl ?? item.posterUrl)}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              transition={200}
+            />
+            {index === active && inView ? (
+              <TrailerBanner url={item.trailerUrl} width={cardW} height={cardH} />
+            ) : null}
+            <View style={styles.foot} pointerEvents="none">
+              <Fade color="#000000" strength={0.88} />
+            </View>
+            <View style={styles.badges} pointerEvents="none">
+              <View style={styles.rank}>
+                <Text style={styles.rankText}>{index + 1}</Text>
+              </View>
+              <View style={styles.chip}>
+                <Text style={styles.chipText}>{where(item)}</Text>
+              </View>
+            </View>
+            <View style={styles.headline} pointerEvents="none">
+              <MovieTitle
+                movie={item}
+                width={Math.min(cardW - space.xxl * 2, 220)}
+                height={60}
+                titleStyle={styles.title}
+              />
+              <MovieMeta movie={item} />
+            </View>
+          </Pressable>
+        )}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: space.md, marginTop: space.xxl },
+  heading: { ...type.title, color: colors.ink, paddingHorizontal: space.lg },
+  list: { paddingHorizontal: space.lg, gap: space.md },
+  // One borderless surface with continuous corners; the art and trailer fill it.
+  card: {
+    borderRadius: radius.panel,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+  },
+  foot: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%' },
+  badges: {
+    position: 'absolute',
+    top: space.md,
+    left: space.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+  },
+  rank: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.action,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rankText: {
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.onAction,
+    fontVariant: ['tabular-nums'],
+  },
+  chip: {
+    height: 30,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    borderWidth: 1,
+    borderColor: colors.chipBorder,
+    justifyContent: 'center',
+  },
+  chipText: { ...type.footnote, fontSize: 13, color: colors.ink },
+  headline: {
+    position: 'absolute',
+    left: space.lg,
+    right: space.lg,
+    bottom: space.lg,
+    alignItems: 'center',
+    gap: space.sm,
+  },
+  title: { ...type.title, textAlign: 'center' },
+});

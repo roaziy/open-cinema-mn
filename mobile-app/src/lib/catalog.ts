@@ -8,10 +8,14 @@ import {
 } from '@/shared';
 import { api } from './api';
 
+/** `presale`: not yet open, but a show can already be booked (a subset of `soon`). */
+export type MovieList = 'now' | 'soon' | 'presale';
+
 /** The catalog is public: browsing must not create a guest account. The first hold does. */
 export const catalogKeys = {
   branches: ['branches'] as const,
-  movies: (status: 'now' | 'soon') => ['movies', status] as const,
+  movies: (status: MovieList) => ['movies', status] as const,
+  trending: ['movies', 'trending'] as const,
   movie: (id: string) => ['movie', id] as const,
   showtimes: (id: string, date: string) => ['showtimes', id, date] as const,
 };
@@ -24,11 +28,23 @@ export function useBranches() {
   });
 }
 
-export function useMovies(status: 'now' | 'soon') {
+export function useMovies(status: MovieList) {
   return useQuery({
     queryKey: catalogKeys.movies(status),
     queryFn: async () =>
       MovieSummarySchema.array().parse(await api(`/movies?status=${status}`, { auth: false })),
+    // An API from before pre-order lists refuses `presale`: no point asking three more times.
+    retry: status === 'presale' ? false : undefined,
+  });
+}
+
+/** The three trending films, with their trailers. Absent on an API from before it existed. */
+export function useTrending() {
+  return useQuery({
+    queryKey: catalogKeys.trending,
+    queryFn: async () =>
+      MovieDetailSchema.array().parse(await api('/movies/trending', { auth: false })),
+    retry: false,
   });
 }
 

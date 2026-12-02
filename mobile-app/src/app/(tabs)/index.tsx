@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -5,8 +6,9 @@ import { HeroPager, heroHeight } from '@/components/hero-pager';
 import { PosterRow, PosterRowSkeleton } from '@/components/poster-row';
 import { Skeleton } from '@/components/skeleton';
 import { EmptyState, ErrorState } from '@/components/state-views';
+import { TrendingRow } from '@/components/trending-row';
 import { useI18n } from '@/i18n';
-import { useMovies } from '@/lib/catalog';
+import { useMovies, useTrending } from '@/lib/catalog';
 import { formatMonthDay } from '@/lib/format';
 import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
@@ -18,6 +20,15 @@ export default function MoviesScreen() {
   const insets = useSafeAreaInsets();
   const now = useMovies('now');
   const soon = useMovies('soon');
+  // Both may be missing on an API from before them: their sections then simply do not show.
+  const presale = useMovies('presale');
+  const trending = useTrending();
+  const presaleIds = useMemo(() => new Set((presale.data ?? []).map((m) => m.id)), [presale.data]);
+  // Coming soon: not yet open and not bookable yet (those are under pre-order).
+  const later = useMemo(
+    () => soon.data?.filter((m) => !presaleIds.has(m.id)),
+    [soon.data, presaleIds],
+  );
   const refreshing = now.isRefetching || soon.isRefetching;
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollY = useScrollOffset(scrollRef);
@@ -36,6 +47,8 @@ export default function MoviesScreen() {
             onRefresh={() => {
               now.refetch();
               soon.refetch();
+              presale.refetch();
+              trending.refetch();
             }}
           />
         }
@@ -64,11 +77,23 @@ export default function MoviesScreen() {
           />
         ) : null}
 
-        {soon.data ? (
-          soon.data.length > 0 ? (
+        {trending.data && trending.data.length > 0 ? (
+          <TrendingRow movies={trending.data} presale={presaleIds} scrollY={scrollY} />
+        ) : null}
+
+        {presale.data && presale.data.length > 0 ? (
+          <PosterRow
+            title={t('home.presale')}
+            movies={presale.data}
+            caption={(m) => t('home.opens', { date: formatMonthDay(m.releaseDate, locale) })}
+          />
+        ) : null}
+
+        {later ? (
+          later.length > 0 ? (
             <PosterRow
               title={t('home.comingSoon')}
-              movies={soon.data}
+              movies={later}
               caption={(m) => t('home.opens', { date: formatMonthDay(m.releaseDate, locale) })}
             />
           ) : null

@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Play } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
-import { Linking, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { KeyArt, keyArtHeight } from '@/components/key-art';
 import { MovieMeta, MovieTitle } from '@/components/movie-headline';
+import { PosterRow } from '@/components/poster-row';
 import { Pressable } from '@/components/pressable';
 import { ShowtimeDays } from '@/components/showtime-days';
 import { ShowtimeGroups } from '@/components/showtime-groups';
@@ -23,9 +24,10 @@ import { ErrorState } from '@/components/state-views';
 import { TrailerBanner } from '@/components/trailer-banner';
 import { useI18n } from '@/i18n';
 import { useBranchId } from '@/lib/branch';
-import { useFromPrice, useMovie, useShowDays, useShowtimes } from '@/lib/catalog';
+import { useFromPrice, useMovie, useMovies, useShowDays, useShowtimes } from '@/lib/catalog';
 import { formatDuration, formatMonthDay, nextUbDays } from '@/lib/format';
 import { groupByBranch } from '@/lib/showtime-groups';
+import { similarMovies } from '@/lib/similar';
 import { colors, radius, space } from '@/theme/tokens';
 import { fonts, type } from '@/theme/type';
 
@@ -34,6 +36,8 @@ export { ScreenError as ErrorBoundary } from '@/components/state-views';
 const PULL_UP = 64;
 /** A title logo sits on the art's fade, like a poster's; the facts start where the art ends. */
 const LOGO_PULL_UP = 120;
+/** iOS 26+: the system draws its own glass under a bar with a title. */
+const LIQUID_GLASS = Platform.OS === 'ios' && Number.parseInt(String(Platform.Version), 10) >= 26;
 const PILL = 40;
 /** Lines of the story shown before "read more". */
 const STORY_LINES = 4;
@@ -68,6 +72,13 @@ export default function MovieScreen() {
   const groups = useMemo(() => groupByBranch(shows.data ?? [], preferred), [shows.data, preferred]);
   // "From" price: cheapest bookable slot across the loaded week (also covers presale for soon films).
   const fromPrice = useFromPrice(id, days, movie.isSuccess);
+  // "Similar films" at the foot: from the lists the home screen already holds.
+  const showing = useMovies('now').data;
+  const upcoming = useMovies('soon').data;
+  const similar = useMemo(
+    () => (movie.data ? similarMovies(movie.data, [...(showing ?? []), ...(upcoming ?? [])]) : []),
+    [movie.data, showing, upcoming],
+  );
 
   const header = (
     <Bar scrollY={scrollY} at={artHeight - insets.top - 120} title={movie.data?.title ?? ''} />
@@ -223,6 +234,14 @@ export default function MovieScreen() {
             <Tile label={t('movie.genre')} value={m.genres.join(', ') || '-'} />
           </View>
         </View>
+
+        {similar.length > 0 ? (
+          <PosterRow
+            title={t('movie.similar')}
+            movies={similar}
+            caption={(x) => [x.ageRating, x.genres[0]].filter(Boolean).join(' · ')}
+          />
+        ) : null}
       </Animated.ScrollView>
 
       {header}
@@ -262,6 +281,8 @@ function Bar({ scrollY, at, title }: { scrollY: SharedValue<number>; at: number;
       options={{
         title: step > 0 ? title : '',
         headerTitleStyle: { fontFamily: fonts.medium, color: `${colors.ink}${alpha}` },
+        // Before iOS 26 there is no glass band under a titled bar: the system blur stands in.
+        headerBlurEffect: !LIQUID_GLASS && step > 0 ? 'systemChromeMaterialDark' : 'none',
       }}
     />
   );
