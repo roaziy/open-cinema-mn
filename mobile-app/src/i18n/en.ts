@@ -81,8 +81,6 @@ export const en: Record<TKey, string> = {
   'seats.takenToast': 'That seat was just taken',
   'seats.maxToast': 'You can pick up to 10 seats at a time',
   'seats.failedToast': 'Could not pick the seat. Please try again.',
-  'seats.live': 'Live',
-  'seats.reconnecting': 'Reconnecting',
   'seats.left': '{time} left',
   'seats.expired': 'Time ran out, so seat {seats} was released',
   'seats.expiredNone': 'Time ran out, so your seats were released',

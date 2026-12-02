@@ -80,8 +80,6 @@ export const mn = {
   'seats.takenToast': 'Суудал аль хэдийн захиалагдсан',
   'seats.maxToast': 'Нэг удаад 10 хүртэл суудал сонгоно',
   'seats.failedToast': 'Суудал сонгож чадсангүй. Дахин оролдоно уу.',
-  'seats.live': 'Шууд',
-  'seats.reconnecting': 'Дахин холбогдож байна',
   'seats.left': '{time} үлдсэн',
   'seats.expired': 'Хугацаа дууссан тул {seats} суудал чөлөөлөгдлөө',
   'seats.expiredNone': 'Хугацаа дууссан тул суудлууд чөлөөлөгдлөө',

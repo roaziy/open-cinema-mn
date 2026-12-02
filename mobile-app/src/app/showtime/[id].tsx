@@ -196,7 +196,6 @@ export default function SeatMapScreen() {
                   ].join('  ·  ')}
                 </Text>
               </View>
-              <LiveBadge status={stream.status} />
             </View>
           </View>
         ) : (
@@ -302,18 +301,6 @@ export default function SeatMapScreen() {
   );
 }
 
-function LiveBadge({ status }: { status: ReturnType<typeof useSeatStream>['status'] }) {
-  const { t } = useI18n();
-  if (status === 'error') return null;
-  const live = status === 'live';
-  return (
-    <View style={styles.badge} accessibilityLiveRegion="polite">
-      <View style={[styles.badgeDot, { backgroundColor: live ? colors.action : colors.muted }]} />
-      <Text style={styles.badgeText}>{live ? t('seats.live') : t('seats.reconnecting')}</Text>
-    </View>
-  );
-}
-
 const noop = () => {};
 
 // Behind a function so render-purity lint accepts the read; the screen re-renders on data changes.
@@ -333,19 +320,6 @@ const styles = StyleSheet.create({
   headText: { flex: 1, gap: 2 },
   title: { ...type.headline, color: colors.ink },
   meta: { ...type.caption, color: colors.body },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 26,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.scrim,
-    borderWidth: 1,
-    borderColor: colors.scrimBorder,
-  },
-  badgeDot: { width: 7, height: 7, borderRadius: 4 },
-  badgeText: { ...type.footnote, color: colors.ink },
   legend: { paddingHorizontal: space.lg, paddingVertical: space.sm },
   center: { flex: 1, justifyContent: 'center' },
   skeleton: { flex: 1, padding: space.lg, gap: space.lg },
