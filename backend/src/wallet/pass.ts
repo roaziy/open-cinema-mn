@@ -4,7 +4,7 @@ import { PKPass } from 'passkit-generator';
 import { type Env, env } from '../env';
 import { BACKEND_ROOT } from '../lib/paths';
 import { avoidOrange, type TicketView, UB_OFFSET_MS } from '../shared';
-import { walletImages } from './images';
+import { walletStrip } from './strip';
 
 const MODEL = path.join(BACKEND_ROOT, 'src/wallet/model/OpenCinema.pass');
 
@@ -79,6 +79,7 @@ function loadTemplate(cfg: WalletConfig): Promise<PKPass> {
           passTypeIdentifier: cfg.passTypeId,
           teamIdentifier: cfg.teamId,
           organizationName: cfg.orgName,
+          logoText: cfg.orgName,
         },
       );
     })();
@@ -147,66 +148,42 @@ export async function buildPass(cfg: WalletConfig, t: TicketView): Promise<Buffe
     backgroundColor: colours.background,
     foregroundColor: 'rgb(255, 255, 255)',
     labelColor: colours.label,
-    footerBackgroundColor: colours.background,
   });
-  // The poster (else the banner): artwork for the iOS 27 poster face, thumbnail for the generic one.
-  const images = await walletImages(
-    [t.movie.posterUrl, t.movie.backdropUrl],
-    colours.hex,
-    t.movie.title,
-  );
-  if (images) {
-    pass.addBuffer('artwork.png', images.artwork.x1);
-    pass.addBuffer('artwork@2x.png', images.artwork.x2);
-    pass.addBuffer('artwork@3x.png', images.artwork.x3);
-    pass.addBuffer('thumbnail.png', images.thumbnail.x1);
-    pass.addBuffer('thumbnail@2x.png', images.thumbnail.x2);
-    pass.addBuffer('thumbnail@3x.png', images.thumbnail.x3);
+  // The banner (else the poster) under the header, blurring into the pass colour.
+  const strip = await walletStrip(t.movie.backdropUrl ?? t.movie.posterUrl, colours.hex);
+  if (strip) {
+    pass.addBuffer('strip.png', strip.x1);
+    pass.addBuffer('strip@2x.png', strip.x2);
+    pass.addBuffer('strip@3x.png', strip.x3);
   }
-  const poster = pass.types.find((type) => type.type === 'posterGeneric');
-  const generic = pass.types.find((type) => type.type === 'generic');
-  if (!poster || !generic) throw new WalletUnavailableError();
   // Compact 24-hour Ulaanbaatar time: a locale-formatted date and time does not fit beside the logo.
-  const when = headerTime(t.showtime.startsAt);
-  const title = { key: 'movie', label: `Movie · ${t.showtime.format}`, value: t.movie.title };
-  const seat = `${t.seat.rowLabel}${t.seat.number}`;
-  const backFields = [
-    // Wallet-only holders can still be admitted by hand: the door types the order number and code.
-    { key: 'format', label: 'Movie', value: `${t.movie.title} · ${t.showtime.format}` },
+  pass.headerFields.push({
+    key: 'when',
+    label: 'Showtime',
+    value: headerTime(t.showtime.startsAt),
+    textAlignment: 'PKTextAlignmentRight',
+  });
+  pass.secondaryFields.push({
+    key: 'movie',
+    label: `Movie · ${t.showtime.format}`,
+    value: t.movie.title,
+  });
+  pass.auxiliaryFields.push(
+    { key: 'branch', label: 'Branch', value: t.branch.name },
+    { key: 'hall', label: 'Hall', value: t.hallName },
+    {
+      key: 'seat',
+      label: 'Seat',
+      value: `${t.seat.rowLabel}${t.seat.number}`,
+      textAlignment: 'PKTextAlignmentRight',
+    },
+  );
+  // Wallet-only holders can still be admitted by hand: the door types the order number and code.
+  pass.backFields.push(
     { key: 'order', label: 'Order number', value: t.orderNo },
     { key: 'checkCode', label: 'Check code', value: t.checkCode },
     { key: 'address', label: 'Address', value: t.branch.address },
-  ];
-  // iOS 27 poster face: the film over the poster, then where to sit.
-  poster.headerFields.push({
-    key: 'when',
-    label: 'Date',
-    value: when,
-    textAlignment: 'PKTextAlignmentRight',
-  });
-  poster.primaryFields.push(
-    { key: 'time', label: 'Time', value: t.showtime.startsAt && when.split(' · ')[1] },
-    { key: 'hall', label: 'Hall', value: t.hallName },
-    { key: 'row', label: 'Row', value: t.seat.rowLabel },
-    { key: 'seat', label: 'Seat', value: String(t.seat.number) },
   );
-  // The film's title is drawn into the artwork; the footer says where.
-  poster.footerFields.push({ key: 'branch', label: 'Branch', value: t.branch.name });
-  poster.backFields.push(...backFields);
-  // Older iOS: the classic generic face.
-  generic.headerFields.push({
-    key: 'when',
-    label: 'Showtime',
-    value: when,
-    textAlignment: 'PKTextAlignmentRight',
-  });
-  generic.primaryFields.push(title);
-  generic.secondaryFields.push(
-    { key: 'branch', label: 'Branch', value: t.branch.name },
-    { key: 'hall', label: 'Hall', value: t.hallName },
-    { key: 'seat', label: 'Seat', value: seat, textAlignment: 'PKTextAlignmentRight' },
-  );
-  generic.backFields.push(...backFields);
   pass.setBarcodes({
     message: t.qrToken,
     format: 'PKBarcodeFormatQR',
