@@ -459,3 +459,10 @@ export const loyaltyEntries = pgTable(
     index('loyalty_entries_user_idx').on(t.userId, t.createdAt.desc()),
   ],
 );
+
+/** Small admin-managed settings, one JSON value per key (e.g. `trending`). */
+export const appSettings = pgTable('app_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});

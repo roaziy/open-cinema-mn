@@ -1,14 +1,15 @@
-import { and, asc, desc, eq, exists, gt, gte, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, inArray, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { AppDeps } from '../app';
-import { branches, halls, movies, seats, showtimes, tickets } from '../db/schema';
+import { branches, halls, movies, seats, showtimes } from '../db/schema';
 import { notFound } from '../lib/errors';
 import { validate } from '../lib/http';
 import type { Limiters } from '../lib/rate-limit';
 import { heldCount, SLOT_COLUMNS, toBranch, toSlot, toSummary } from '../services/catalog-views';
 import { loadGenreNames } from '../services/genres';
 import { nonFreeSeats } from '../services/seat-state';
+import { trendingMovies } from '../services/trending';
 import type { MovieDetail, MovieShowtimes, SeatDelta, SeatMap } from '../shared';
 import { ubDate, ubDayRange } from '../shared';
 
@@ -17,9 +18,6 @@ const UUID = z.string().uuid();
 
 // `presale`: films not yet open that can already be booked (a scheduled show still ahead).
 const MovieListQuery = z.object({ status: z.enum(['now', 'soon', 'presale']).default('now') });
-/** How far back ticket sales count towards "trending", and how many films it shows. */
-const TRENDING_DAYS = 7;
-const TRENDING_COUNT = 3;
 const ShowtimesQuery = z.object({
   date: z
     .string()
@@ -117,37 +115,14 @@ export function createCatalogRouter(deps: AppDeps, limiters: Limiters): Router {
     res.json(rows.map((m) => toSummary(m, names.get(m.id))));
   });
 
-  // Trending: the films (showing or not yet open) with the most valid tickets sold in the last
-  // TRENDING_DAYS, then the ones whose release is closest to today (new or about to open).
+  // Trending: see services/trending.ts (the admin's picks first, then the sales ranking).
   r.get('/movies/trending', async (_req, res) => {
-    const now = clock();
-    const since = new Date(now.getTime() - TRENDING_DAYS * 86_400_000);
-    const sold = db
-      .select({
-        movieId: showtimes.movieId,
-        n: sql<number>`count(*)::int`.as('n'),
-      })
-      .from(tickets)
-      .innerJoin(showtimes, eq(showtimes.id, tickets.showtimeId))
-      .where(and(eq(tickets.status, 'valid'), gte(tickets.createdAt, since)))
-      .groupBy(showtimes.movieId)
-      .as('sold');
-    const rows = await db
-      .select({ movie: movies })
-      .from(movies)
-      .leftJoin(sold, eq(sold.movieId, movies.id))
-      .where(inArray(movies.status, ['now', 'soon']))
-      .orderBy(
-        desc(sql`coalesce(${sold.n}, 0)`),
-        asc(sql`abs(${movies.releaseDate} - ${ubDate(now)}::date)`),
-        asc(movies.title),
-      )
-      .limit(TRENDING_COUNT);
+    const rows = await trendingMovies(db, clock());
     const names = await loadGenreNames(
       db,
-      rows.map((x) => x.movie.id),
+      rows.map((m) => m.id),
     );
-    const list: MovieDetail[] = rows.map(({ movie }) => ({
+    const list: MovieDetail[] = rows.map((movie) => ({
       ...toSummary(movie, names.get(movie.id)),
       trailerUrl: movie.trailerUrl,
     }));

@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { BrandSplash } from '@/components/brand-splash';
 import { EmailGate } from '@/components/email-gate';
 import { CenteredScreen, ErrorState } from '@/components/state-views';
 import { ToastHost } from '@/components/toast-host';
@@ -70,9 +71,11 @@ export default function RootLayout() {
     Promise.all([hydrateAuth(), hydrateLocale(), hydrateBranch()]).finally(() => setBooted(true));
   }, []);
 
+  // The native splash hands over to its twin (BrandSplash) as soon as text can be drawn; that one
+  // stays until the app has started and home's films are in.
   useEffect(() => {
-    if (booted && fontsReady) SplashScreen.hideAsync().catch(() => {});
-  }, [booted, fontsReady]);
+    if (fontsReady) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsReady]);
 
   // The splash screen stays up meanwhile; mounting text before its font exists would keep the system font.
   if (!fontsReady) return null;
@@ -194,6 +197,7 @@ export default function RootLayout() {
           </Stack>
           <EmailGate />
           <ToastHost />
+          <BrandSplash booted={booted} />
         </ThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>

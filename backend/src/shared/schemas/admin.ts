@@ -449,3 +449,29 @@ export const AdminCouponSchema = z.object({
   discountTotal: z.number().int(),
 });
 export type AdminCoupon = z.infer<typeof AdminCouponSchema>;
+
+/** The app's "trending" list: `auto` ranks by sales, `manual` puts the admin's picks first. */
+export const TrendingSetting = z.object({
+  mode: z.enum(['auto', 'manual']),
+  movieIds: z
+    .array(Uuid)
+    .max(3)
+    .refine((ids) => new Set(ids).size === ids.length, 'movies must be unique')
+    .default([]),
+});
+export type TrendingSetting = z.infer<typeof TrendingSetting>;
+
+export const AdminTrendingSchema = z.object({
+  mode: TrendingSetting.shape.mode,
+  movieIds: z.array(z.string()),
+  /** The films the app shows right now. */
+  preview: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      posterUrl: z.string(),
+      status: z.enum(['now', 'soon']),
+    }),
+  ),
+});
+export type AdminTrending = z.infer<typeof AdminTrendingSchema>;

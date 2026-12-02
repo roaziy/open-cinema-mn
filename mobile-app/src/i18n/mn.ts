@@ -23,6 +23,8 @@ export const mn = {
   'home.nowShowing': 'Үзвэрт гарч байна',
   'home.comingSoon': 'Тун удахгүй',
   'home.trending': 'Эрэлттэй',
+  'splash.loading': 'Ачаалж байна...',
+  'splash.server': 'Сервертэй холбогдож байна...',
   'home.presale': 'Урьдчилсан захиалга',
   'home.badgeNow': 'Гарч байна',
   'home.badgePresale': 'Урьдчилсан захиалга',

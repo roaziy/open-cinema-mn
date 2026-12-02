@@ -10,6 +10,7 @@ import {
   IconPercent,
   IconQr,
   IconTicket,
+  IconTrend,
   IconUsers,
 } from '@/components/icons';
 
@@ -76,6 +77,12 @@ export const ADMIN_NAV: NavGroupDef[] = [
         label: 'Төрөл',
         icon: IconList,
         also: 'genres categories төрөл жанр',
+      },
+      {
+        href: '/admin/trending',
+        label: 'Тренд',
+        icon: IconTrend,
+        also: 'trending popular featured онцлох эрэлттэй',
       },
       {
         href: '/admin/schedule',

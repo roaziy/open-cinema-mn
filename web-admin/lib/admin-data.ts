@@ -12,6 +12,7 @@ import {
   AdminScanPageSchema,
   AdminShowtimeListSchema,
   AdminStaffSchema,
+  AdminTrendingSchema,
   BranchSchema,
   TodayShowtimeSchema,
 } from '@/lib/shared';
@@ -51,6 +52,8 @@ export const getHall = (id: string) => apiGet(`/admin/halls/${id}`, AdminHallDet
 export const getMovies = () => apiGet('/admin/movies', z.array(AdminMovieSchema));
 
 export const getGenres = () => apiGet('/admin/genres', z.array(AdminGenreSchema));
+
+export const getTrending = () => apiGet('/admin/settings/trending', AdminTrendingSchema);
 
 export const getMovie = (id: string) => apiGet(`/admin/movies/${id}`, AdminMovieSchema);
 

@@ -53,7 +53,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-asset',
     [
       'expo-splash-screen',
-      { backgroundColor: CANVAS, image: './assets/images/splash-icon.png', imageWidth: 96 },
+      // Flat brand blue and the white mark: the in-app BrandSplash is its twin (same colour, size).
+      { backgroundColor: '#2B7FFF', image: './assets/images/splash-mark.png', imageWidth: 96 },
     ],
     ['expo-font', { fonts }],
     'expo-secure-store',

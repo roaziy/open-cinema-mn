@@ -8,6 +8,7 @@ import { createAdminHallsRouter } from './halls';
 import { createAdminMoviesRouter } from './movies';
 import { createAdminReportsRouter } from './reports';
 import { createAdminScansRouter } from './scans';
+import { createAdminSettingsRouter } from './settings';
 import { createAdminShowtimesRouter } from './showtimes';
 import { createAdminStaffRouter } from './staff';
 import { createAdminUploadsRouter } from './uploads';
@@ -25,6 +26,7 @@ export function createAdminRouter(deps: AppDeps): Router {
   r.use(createAdminStaffRouter(deps));
   r.use(createAdminReportsRouter(deps));
   r.use(createAdminScansRouter(deps));
+  r.use(createAdminSettingsRouter(deps));
   r.use(createAdminUploadsRouter(deps));
   return r;
 }

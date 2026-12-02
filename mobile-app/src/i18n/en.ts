@@ -23,6 +23,8 @@ export const en: Record<TKey, string> = {
 
   'home.nowShowing': 'Now showing',
   'home.trending': 'Trending',
+  'splash.loading': 'Loading...',
+  'splash.server': 'Connecting to the server...',
   'home.presale': 'Pre-order',
   'home.badgeNow': 'Now showing',
   'home.badgePresale': 'Pre-order',
