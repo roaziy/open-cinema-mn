@@ -40,7 +40,7 @@ export default function MoviesScreen() {
         ref={scrollRef}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 60 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 44 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
