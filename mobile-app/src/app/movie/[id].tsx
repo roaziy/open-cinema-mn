@@ -120,7 +120,7 @@ export default function MovieScreen() {
         ref={scrollRef}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + space.lg }}
       >
         <View style={{ height: artHeight }}>
           <KeyArt
