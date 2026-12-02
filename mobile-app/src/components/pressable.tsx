@@ -17,6 +17,13 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   feedback?: boolean;
 };
 
+/**
+ * How long a touch must stay put before it shows as a press. Like iOS's own delay in scroll views:
+ * a swipe that starts on a card scrolls the row without the card shrinking first. A quick tap
+ * still presses (pressIn then press, at once).
+ */
+const PRESS_DELAY_MS = 90;
+
 /** Press feedback used everywhere: scale 0.97 and a selection haptic. */
 export function Pressable({
   style,
@@ -31,6 +38,7 @@ export function Pressable({
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
     <AnimatedPressable
+      unstable_pressDelay={PRESS_DELAY_MS}
       {...rest}
       style={[style, anim]}
       onPressIn={(e) => {
