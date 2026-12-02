@@ -4,6 +4,8 @@ import {
   type BranchShowtimes,
   BranchShowtimesSchema,
   MovieDetailSchema,
+  type MovieShowtimes,
+  MovieShowtimesSchema,
   MovieSummarySchema,
 } from '@/shared';
 import { api } from './api';
@@ -16,7 +18,7 @@ export const catalogKeys = {
   branches: ['branches'] as const,
   movies: (status: MovieList) => ['movies', status] as const,
   trending: ['movies', 'trending'] as const,
-  branchMovies: (id: string) => ['branch-movies', id] as const,
+  branchDay: (id: string, date: string) => ['branch-day', id, date] as const,
   movie: (id: string) => ['movie', id] as const,
   showtimes: (id: string, date: string) => ['showtimes', id, date] as const,
 };
@@ -39,14 +41,32 @@ export function useMovies(status: MovieList) {
   });
 }
 
-/** The films a cinema has shows of still ahead. Absent on an API from before it existed. */
-export function useBranchMovies(id: string) {
+async function fetchBranchDay(id: string, date: string): Promise<MovieShowtimes[]> {
+  return MovieShowtimesSchema.array().parse(
+    await api(`/branches/${id}/showtimes?date=${date}`, { auth: false }),
+  );
+}
+
+/** A cinema's day: each film with its showtimes. Absent on an API from before it existed. */
+export function useBranchDay(id: string, date: string) {
   return useQuery({
-    queryKey: catalogKeys.branchMovies(id),
-    queryFn: async () =>
-      MovieSummarySchema.array().parse(await api(`/branches/${id}/movies`, { auth: false })),
+    queryKey: catalogKeys.branchDay(id, date),
+    queryFn: () => fetchBranchDay(id, date),
+    placeholderData: keepPreviousData,
     retry: false,
   });
+}
+
+/** Days (of `days`) the cinema has shows on; shares the cache with useBranchDay. */
+export function useBranchShowDays(id: string, days: string[]): string[] {
+  const results = useQueries({
+    queries: days.map((date) => ({
+      queryKey: catalogKeys.branchDay(id, date),
+      queryFn: () => fetchBranchDay(id, date),
+      retry: false,
+    })),
+  });
+  return days.filter((_, i) => (results[i]?.data ?? []).length > 0);
 }
 
 /** The three trending films, with their trailers. Absent on an API from before it existed. */

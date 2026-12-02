@@ -1,172 +1,292 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { MapPin, Navigation } from 'lucide-react-native';
-import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Map as MapIcon, MapPin, Navigation } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  useAnimatedReaction,
+  useAnimatedRef,
+  useAnimatedStyle,
+  useScrollOffset,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { BranchPhoto } from '@/components/branch-photo';
+import { CinemaMap } from '@/components/cinema-map';
 import { Fade } from '@/components/fade';
 import { Poster } from '@/components/poster';
 import { Pressable } from '@/components/pressable';
+import { RatingBadge } from '@/components/rating-badge';
+import { ShowtimeDays } from '@/components/showtime-days';
+import { pairs, Slot } from '@/components/showtime-groups';
 import { Skeleton } from '@/components/skeleton';
 import { EmptyState, ErrorState } from '@/components/state-views';
 import { useI18n } from '@/i18n';
-import { useBranches, useBranchMovies } from '@/lib/catalog';
-import { formatMonthDay } from '@/lib/format';
-import type { Branch } from '@/shared';
+import { useBranchDay, useBranches, useBranchShowDays } from '@/lib/catalog';
+import { nextUbDays } from '@/lib/format';
+import type { Branch, MovieShowtimes } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { fonts, type } from '@/theme/type';
 
 export { ScreenError as ErrorBoundary } from '@/components/state-views';
 
-/** Opens the cinema in Maps, to find the way there. */
+const MAP_H = 200;
+
+/** The cinema in the maps app (Apple Maps on iOS, Google Maps elsewhere). */
 const openMap = (b: Branch) =>
   Linking.openURL(
-    `http://maps.apple.com/?ll=${b.lat},${b.lng}&q=${encodeURIComponent(b.name)}`,
+    Platform.OS === 'ios'
+      ? `http://maps.apple.com/?ll=${b.lat},${b.lng}&q=${encodeURIComponent(b.name)}`
+      : `geo:${b.lat},${b.lng}?q=${b.lat},${b.lng}(${encodeURIComponent(b.name)})`,
+  ).catch(() => {});
+
+/** Directions to the cinema, by car, from wherever the phone is. */
+const openDirections = (b: Branch) =>
+  Linking.openURL(
+    Platform.OS === 'ios'
+      ? `http://maps.apple.com/?daddr=${b.lat},${b.lng}&dirflg=d`
+      : `https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}`,
   ).catch(() => {});
 
 /**
- * One cinema: its building photo with name and address and a way to the map, then the films it
- * has shows of still ahead, two to a row. A film opens with this cinema's showings picked.
+ * One cinema: its building photo (stretching on pull-down) with name and address, a map with
+ * the ways to get there, then its schedule: a day, and each film's times that day.
  */
 export default function CinemaScreen() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();
   const branch = useBranches().data?.find((b) => b.id === id);
-  const films = useBranchMovies(id);
-  const photoH = Math.round(width * 0.82);
-  const tileW = Math.floor((width - space.lg * 2 - space.md) / 2);
-  // Once the photo has scrolled away the bar takes the cinema's name (and iOS its glass), so
-  // the films never run bare under the back button.
+  const days = useMemo(() => nextUbDays(7), []);
+  const open = useBranchShowDays(id, days);
+  const [picked, setPicked] = useState<string | null>(null);
+  const date = picked ?? open[0] ?? (days[0] as string);
+  const day = useBranchDay(id, date);
+  const photoH = Math.round(width * 0.78);
+
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const scrollY = useScrollOffset(scrollRef);
+  // Pulled down, the photo grows to fill the gap instead of showing bare page above it.
+  const stretch = useAnimatedStyle(() => {
+    const pull = Math.max(0, -scrollY.get());
+    return pull === 0
+      ? { transform: [{ translateY: 0 }, { scale: 1 }] }
+      : { transform: [{ translateY: -pull / 2 }, { scale: (photoH + pull) / photoH }] };
+  });
+  // Once the photo has scrolled away the bar takes the cinema's name (and iOS its glass).
   const [scrolled, setScrolled] = useState(false);
-  const barAt = photoH - insets.top - 120;
+  useAnimatedReaction(
+    () => scrollY.get() > photoH - insets.top - 100,
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setScrolled, now);
+    },
+    [photoH, insets.top],
+  );
 
   return (
-    <ScrollView
-      style={styles.root}
-      onScroll={(e) => {
-        const now = e.nativeEvent.contentOffset.y > barAt;
-        if (now !== scrolled) setScrolled(now);
-      }}
-      scrollEventThrottle={32}
-      contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ paddingBottom: insets.bottom + space.lg }}
-      showsVerticalScrollIndicator={false}
-    >
+    <View style={styles.root}>
       <Stack.Screen
         options={{
           title: scrolled && branch ? branch.name : '',
           headerTitleStyle: { fontFamily: fonts.medium, color: colors.ink },
         }}
       />
-      <View style={{ height: photoH }}>
-        {branch ? (
-          <BranchPhoto
-            branch={branch}
-            style={StyleSheet.absoluteFill}
-            iconSize={40}
-            iconInset={90}
-          />
-        ) : (
-          <Skeleton height={photoH} radius={0} />
-        )}
-        <View style={styles.photoFade} pointerEvents="none">
-          <Fade color={colors.canvas} />
-        </View>
-        {branch ? (
-          <View style={styles.head}>
-            <Text style={styles.name} accessibilityRole="header">
-              {branch.name}
-            </Text>
-            <View style={styles.addrRow}>
-              <MapPin size={15} color={colors.body} strokeWidth={2} />
-              <Text style={styles.addr}>{branch.address}</Text>
+      <Animated.ScrollView
+        ref={scrollRef}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={{ paddingBottom: insets.bottom + space.lg }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={{ height: photoH }}>
+          <Animated.View style={[StyleSheet.absoluteFill, stretch]}>
+            {branch ? (
+              <BranchPhoto
+                branch={branch}
+                style={StyleSheet.absoluteFill}
+                iconSize={36}
+                iconInset={90}
+              />
+            ) : (
+              <Skeleton height={photoH} radius={0} />
+            )}
+          </Animated.View>
+          <View style={styles.photoFade} pointerEvents="none">
+            <Fade color={colors.canvas} />
+          </View>
+          {branch ? (
+            <View style={styles.head}>
+              <Text style={styles.name} accessibilityRole="header">
+                {branch.name}
+              </Text>
+              <View style={styles.addrRow}>
+                <MapPin size={14} color={colors.body} strokeWidth={2} />
+                <Text style={styles.addr}>{branch.address}</Text>
+              </View>
             </View>
-            <Pressable style={styles.map} onPress={() => openMap(branch)} accessibilityRole="link">
-              <Navigation size={15} color={colors.ink} strokeWidth={2} />
-              <Text style={styles.mapText}>{t('cinema.map')}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-      </View>
+          ) : null}
+        </View>
 
-      <View style={styles.body}>
-        <Text style={styles.heading}>{t('cinema.films')}</Text>
-        {films.isPending ? (
-          <View style={styles.grid}>
-            {[0, 1].map((i) => (
-              <Skeleton key={i} width={tileW} height={Math.round(tileW * 1.5)} radius={14} />
-            ))}
-          </View>
-        ) : films.isError ? (
-          <ErrorState error={films.error} onRetry={() => films.refetch()} />
-        ) : films.data.length === 0 ? (
-          <EmptyState title={t('cinema.empty')} />
-        ) : (
-          <View style={styles.grid}>
-            {films.data.map((m) => (
+        {branch ? (
+          <View style={styles.mapCard}>
+            <CinemaMap
+              lat={branch.lat}
+              lng={branch.lng}
+              name={branch.name}
+              width={width - space.lg * 2}
+              height={MAP_H}
+              onPress={() => openMap(branch)}
+            />
+            <View style={styles.mapActions}>
               <Pressable
-                key={m.id}
-                style={{ width: tileW }}
-                onPress={() => router.push(`/movie/${m.id}?branch=${id}`)}
-                accessibilityRole="button"
-                accessibilityLabel={m.title}
+                style={[styles.mapBtn, styles.mapBtnQuiet]}
+                onPress={() => openMap(branch)}
+                accessibilityRole="link"
               >
-                <Poster uri={m.posterUrl} width={tileW} />
-                <Text style={styles.title} numberOfLines={2}>
-                  {m.title}
-                </Text>
-                <Text style={styles.caption} numberOfLines={1}>
-                  {m.status === 'soon'
-                    ? t('home.opens', { date: formatMonthDay(m.releaseDate, locale) })
-                    : [m.ageRating, m.genres[0]].filter(Boolean).join(' · ')}
+                <MapIcon size={16} color={colors.ink} strokeWidth={2} />
+                <Text style={styles.mapBtnText}>{t('cinema.map')}</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.mapBtn, styles.mapBtnMain]}
+                onPress={() => openDirections(branch)}
+                accessibilityRole="link"
+              >
+                <Navigation size={16} color={colors.onAction} strokeWidth={2} />
+                <Text style={[styles.mapBtnText, { color: colors.onAction }]}>
+                  {t('cinema.directions')}
                 </Text>
               </Pressable>
+            </View>
+          </View>
+        ) : null}
+
+        <View style={styles.days}>
+          <ShowtimeDays days={days} value={date} onChange={setPicked} open={open} />
+        </View>
+
+        <View style={styles.body}>
+          <Text style={styles.label}>{t('cinema.films')}</Text>
+          {day.isPending ? (
+            <Skeleton height={260} radius={radius.panel} />
+          ) : day.isError ? (
+            <ErrorState error={day.error} onRetry={() => day.refetch()} />
+          ) : day.data.length === 0 ? (
+            <EmptyState title={t('showtimes.empty')} hint={t('showtimes.emptyHint')} />
+          ) : (
+            day.data.map((d) => <FilmDay key={d.movie.id} day={d} branchId={id} />)
+          )}
+        </View>
+      </Animated.ScrollView>
+    </View>
+  );
+}
+
+/** One film at this cinema on the day: poster, title, rating and genres, then its times. */
+function FilmDay({ day, branchId }: { day: MovieShowtimes; branchId: string }) {
+  const m = day.movie;
+  return (
+    <View style={styles.film}>
+      <Pressable
+        style={styles.filmTop}
+        onPress={() => router.push(`/movie/${m.id}?branch=${branchId}`)}
+        accessibilityRole="button"
+        accessibilityLabel={m.title}
+      >
+        <Poster uri={m.posterUrl} width={76} radius={10} />
+        <View style={styles.filmText}>
+          <View style={styles.titleRow}>
+            <Text style={styles.filmTitle} numberOfLines={2}>
+              {m.title}
+            </Text>
+            <RatingBadge rating={m.ageRating} />
+          </View>
+          <View style={styles.genres}>
+            {m.genres.slice(0, 3).map((g) => (
+              <View key={g} style={styles.genre}>
+                <Text style={styles.genreText}>{g}</Text>
+              </View>
             ))}
           </View>
-        )}
+        </View>
+      </Pressable>
+      <View style={styles.grid}>
+        {pairs(day.showtimes).map((row) => (
+          <View key={row[0].id} style={styles.gridRow}>
+            {row.map((s) => (
+              <Slot
+                key={s.id}
+                slot={s}
+                durationMin={m.durationMin}
+                onPress={() => router.push(`/showtime/${s.id}`)}
+              />
+            ))}
+            {row.length === 1 ? <View style={styles.slotSpace} /> : null}
+          </View>
+        ))}
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
-  photoFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '60%' },
-  head: {
-    position: 'absolute',
-    left: space.lg,
-    right: space.lg,
-    bottom: space.md,
-    gap: space.sm,
-  },
-  name: { ...type.largeTitle, fontSize: 30, lineHeight: 36, color: colors.ink },
+  photoFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%' },
+  head: { position: 'absolute', left: space.lg, right: space.lg, bottom: space.md, gap: 4 },
+  name: { ...type.title, color: colors.ink },
   addrRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  addr: { ...type.body, color: colors.body, flex: 1 },
-  map: {
-    alignSelf: 'flex-start',
-    marginTop: space.xs,
-    height: 36,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.chipFill,
-    borderWidth: 1,
-    borderColor: colors.chipBorder,
+  addr: { ...type.caption, color: colors.body, flex: 1 },
+  // The map and its two ways there: one card, the map its top.
+  mapCard: {
+    marginTop: space.lg,
+    marginHorizontal: space.lg,
+    borderRadius: radius.panel,
+    borderCurve: 'continuous',
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  mapActions: { flexDirection: 'row', gap: space.sm, padding: space.md },
+  mapBtn: {
+    flex: 1,
+    height: 46,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
+    gap: 8,
   },
-  mapText: { ...type.bodyMedium, color: colors.ink },
+  mapBtnQuiet: { backgroundColor: colors.fill },
+  mapBtnMain: { backgroundColor: colors.action },
+  mapBtnText: { ...type.bodyMedium, color: colors.ink },
+  days: { marginTop: space.xxl },
   body: { paddingHorizontal: space.lg, marginTop: space.xl, gap: space.md },
-  heading: { ...type.title, color: colors.ink },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, rowGap: space.xl },
-  title: {
-    fontFamily: fonts.medium,
-    fontSize: 15,
-    lineHeight: 20,
-    color: colors.ink,
-    marginTop: space.sm,
+  label: { ...type.footnote, fontSize: 13, color: colors.muted },
+  // A film's day: one borderless card, the film on top, its times under a hairline.
+  film: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.panel,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
   },
-  caption: { ...type.caption, color: colors.muted, marginTop: 2 },
+  filmTop: { flexDirection: 'row', gap: space.md, padding: space.md },
+  filmText: { flex: 1, gap: space.sm, paddingTop: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  filmTitle: { flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink },
+  genres: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  genre: {
+    height: 26,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    justifyContent: 'center',
+  },
+  genreText: { ...type.caption, fontSize: 12, color: colors.body },
+  grid: {
+    padding: space.md,
+    gap: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.hairline,
+  },
+  gridRow: { flexDirection: 'row', gap: space.sm },
+  slotSpace: { flex: 1 },
 });

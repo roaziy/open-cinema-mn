@@ -129,7 +129,7 @@ export function ShowtimeGroups({
 }
 
 /** The times two by two, in order. */
-function pairs<T>(items: T[]): [T, ...T[]][] {
+export function pairs<T>(items: T[]): [T, ...T[]][] {
   const out: [T, ...T[]][] = [];
   for (let i = 0; i < items.length; i += 2) {
     out.push(items.slice(i, i + 2) as [T, ...T[]]);
@@ -165,7 +165,7 @@ function Chip({
 }
 
 /** One showing: its format marks and start time, then how many seats are left. */
-function Slot({
+export function Slot({
   slot,
   durationMin,
   onPress,
