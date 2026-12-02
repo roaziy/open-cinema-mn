@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { halls, movies, showtimes } from '../db/schema';
 import { AppError } from '../lib/errors';
@@ -43,7 +43,9 @@ export async function scheduleWeek(
   const hallRows = await db
     .select({ id: halls.id, name: halls.name })
     .from(halls)
-    .where(o.branchIds ? inArray(halls.branchId, o.branchIds) : undefined)
+    .where(
+      and(isNull(halls.retiredAt), o.branchIds ? inArray(halls.branchId, o.branchIds) : undefined),
+    )
     .orderBy(asc(halls.branchId), asc(halls.name));
   if (hallRows.length === 0) throw new Error('no halls: create them first (halls:create)');
 

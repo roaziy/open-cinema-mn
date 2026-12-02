@@ -18,8 +18,8 @@ type Props = { params: Promise<{ id: string }> };
 
 export default async function BranchPage({ params }: Props) {
   const { id } = await params;
-  const [branches, halls] = await Promise.all([safely(getBranches), safely(() => getHalls(id))]);
-  if (!branches || !halls) {
+  const [branches, allHalls] = await Promise.all([safely(getBranches), safely(() => getHalls(id))]);
+  if (!branches || !allHalls) {
     return (
       <>
         <PageHeader title="Салбар" />
@@ -29,6 +29,7 @@ export default async function BranchPage({ params }: Props) {
   }
   const branch = branches.find((b) => b.id === id);
   if (!branch) notFound();
+  const halls = allHalls.filter((h) => !h.retired);
   return (
     <>
       <Photo

@@ -10,7 +10,7 @@ import type { AdminMovie, AdminShowtime } from '@/lib/shared';
 import { clickToStart, hourTicks, nowOffset, place, rangeFor } from '@/lib/timeline';
 import { type DrawerTarget, type HallOption, ShowtimeDrawer } from './ShowtimeDrawer';
 
-export type HallRow = HallOption & { branchId: string };
+export type HallRow = HallOption & { branchId: string; retired: boolean };
 
 const LABEL_W = 168;
 const ROW_H = 68;
@@ -59,6 +59,14 @@ export function ScheduleView({
   const sold = live.reduce((n, i) => n + i.s.sold, 0);
   const capacity = live.reduce((n, i) => n + i.s.capacity, 0);
 
+  // New showings go to active halls only; the hall of the showing being edited stays so its
+  // picker is not blank.
+  const editingHall = target?.mode === 'edit' ? target.showtime.hallId : null;
+  const pickable = useMemo(
+    () => halls.filter((h) => !h.retired || h.id === editingHall),
+    [halls, editingHall],
+  );
+
   const byBranch = useMemo(() => {
     const map = new Map<string, { name: string; halls: HallRow[] }>();
     for (const h of halls) {
@@ -87,7 +95,7 @@ export function ScheduleView({
         <Button
           variant="primary"
           onClick={() => setTarget({ mode: 'create', date })}
-          disabled={halls.length === 0 || movies.length === 0}
+          disabled={!halls.some((h) => !h.retired) || movies.length === 0}
         >
           <IconPlus size={16} aria-hidden />
           Шинэ үзвэр
@@ -248,7 +256,7 @@ export function ScheduleView({
         }
         target={target}
         movies={movies}
-        halls={halls}
+        halls={pickable}
         nowMs={now}
         onClose={() => setTarget(null)}
       />

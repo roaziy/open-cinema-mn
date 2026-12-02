@@ -4,9 +4,10 @@ import { useRouter } from 'next/navigation';
 import { type ChangeEvent, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
+import { Confirm } from '@/components/ui/Confirm';
 import { Labeled, Select, TextInput } from '@/components/ui/Inputs';
 import { Notice } from '@/components/ui/Notice';
-import { messageOf } from '@/lib/client-api';
+import { call, messageOf } from '@/lib/client-api';
 import {
   type AdminHallDetail,
   type HallTemplate,
@@ -136,223 +137,266 @@ export function HallEditor({
     });
   }
 
+  function setRetired(retired: boolean) {
+    if (!hall) return;
+    setErrors([]);
+    start(async () => {
+      try {
+        const next = await call<AdminHallDetail>('PATCH', `/admin/halls/${hall.id}`, { retired });
+        // An API from before retiring accepts the request and ignores it: say so.
+        if ((next.retired ?? false) !== retired) {
+          setErrors([
+            'Өөрчлөгдсөнгүй: сервер хуучин хувилбартай байна. Шинэчилсний дараа дахин оролдоно уу.',
+          ]);
+          return;
+        }
+        toast.success(retired ? 'Заал ашиглалтаас гарлаа' : 'Заал сэргээгдлээ');
+        router.refresh();
+      } catch (err) {
+        setErrors([messageOf(err)]);
+      }
+    });
+  }
+
   return (
-    <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
-      <div
-        ref={column}
-        onScroll={edges}
-        className="xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:overscroll-contain xl:pr-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-ink/15 hover:[&::-webkit-scrollbar-thumb]:bg-ink/30 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5"
-      >
-        {more.up && (
-          <div
-            aria-hidden
-            className="pointer-events-none sticky top-0 z-10 -mb-10 hidden h-10 bg-gradient-to-b from-canvas to-transparent xl:block"
-          />
-        )}
-        <div className="space-y-4">
-          {!hall && (
-            <TemplatePicker
-              onPick={edited((t: HallTemplate) => {
-                if (!name.trim()) setName(t.name);
-                setScreenW(String(t.screenW));
-                setScreenH(String(t.screenH));
-                d.applyLayout(t.gen, templateKinds(t));
-              })}
+    <div className="space-y-4">
+      {hall?.retired && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
+          <p>Энэ заал ашиглалтаас гарсан: заалны жагсаалт, хуваарьт харагдахгүй.</p>
+          <Button variant="secondary" size="sm" onClick={() => setRetired(false)} disabled={busy}>
+            Сэргээх
+          </Button>
+        </div>
+      )}
+      <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
+        <div
+          ref={column}
+          onScroll={edges}
+          className="xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:overscroll-contain xl:pr-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-ink/15 hover:[&::-webkit-scrollbar-thumb]:bg-ink/30 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5"
+        >
+          {more.up && (
+            <div
+              aria-hidden
+              className="pointer-events-none sticky top-0 z-10 -mb-10 hidden h-10 bg-gradient-to-b from-canvas to-transparent xl:block"
             />
           )}
-          <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-4">
-            <div>
-              {/* Landscape, cropped as the hall card on the list crops it. */}
-              <ImagePicker
-                key={pickerKey}
-                label="Заалны зураг"
-                url={image || null}
-                aspect="aspect-[16/10]"
-                onUploaded={edited((url: string) => setImage(url))}
-                onError={(m) => setErrors([m])}
-                onBusy={(on) => setUploads((n) => n + (on ? 1 : -1))}
-              />
-              <div className="mt-1.5 flex items-start justify-between gap-3">
-                <p className="text-xs text-muted">
-                  Заалны дотор талын бодит зураг, хэвтээ (16:10 орчим). Байхгүй бол заалны өнгөөр
-                  орлоно.
-                </p>
-                {image && (
-                  <button
-                    type="button"
-                    onClick={edited(() => {
-                      setImage('');
-                      setPickerKey((k) => k + 1);
-                    })}
-                    className="focus-ring shrink-0 rounded text-xs font-medium text-muted hover:text-ink"
-                  >
-                    Зургийг хасах
-                  </button>
-                )}
-              </div>
-            </div>
-            <Labeled label="Заалны нэр" htmlFor="h-name">
-              <TextInput
-                id="h-name"
-                value={name}
-                maxLength={120}
-                onChange={edited((e: ChangeEvent<HTMLInputElement>) => setName(e.target.value))}
-              />
-            </Labeled>
+          <div className="space-y-4">
             {!hall && (
-              <Labeled label="Салбар" htmlFor="h-branch">
-                <Select
-                  id="h-branch"
-                  value={branchId}
-                  onValueChange={edited(setBranchId)}
-                  options={branches.map((b) => ({ value: b.id, label: b.name }))}
-                />
-              </Labeled>
+              <TemplatePicker
+                onPick={edited((t: HallTemplate) => {
+                  if (!name.trim()) setName(t.name);
+                  setScreenW(String(t.screenW));
+                  setScreenH(String(t.screenH));
+                  d.applyLayout(t.gen, templateKinds(t));
+                })}
+              />
             )}
-            <div className="grid grid-cols-2 gap-3">
-              <Labeled label="Дэлгэцийн өргөн (м)" htmlFor="h-sw">
-                <TextInput
-                  id="h-sw"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.5"
-                  min={1}
-                  value={screenW}
-                  onChange={edited((e: ChangeEvent<HTMLInputElement>) =>
-                    setScreenW(e.target.value),
+            <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-4">
+              <div>
+                {/* Landscape, cropped as the hall card on the list crops it. */}
+                <ImagePicker
+                  key={pickerKey}
+                  label="Заалны зураг"
+                  url={image || null}
+                  aspect="aspect-[16/10]"
+                  onUploaded={edited((url: string) => setImage(url))}
+                  onError={(m) => setErrors([m])}
+                  onBusy={(on) => setUploads((n) => n + (on ? 1 : -1))}
+                />
+                <div className="mt-1.5 flex items-start justify-between gap-3">
+                  <p className="text-xs text-muted">
+                    Заалны дотор талын бодит зураг, хэвтээ (16:10 орчим). Байхгүй бол заалны өнгөөр
+                    орлоно.
+                  </p>
+                  {image && (
+                    <button
+                      type="button"
+                      onClick={edited(() => {
+                        setImage('');
+                        setPickerKey((k) => k + 1);
+                      })}
+                      className="focus-ring shrink-0 rounded text-xs font-medium text-muted hover:text-ink"
+                    >
+                      Зургийг хасах
+                    </button>
                   )}
+                </div>
+              </div>
+              <Labeled label="Заалны нэр" htmlFor="h-name">
+                <TextInput
+                  id="h-name"
+                  value={name}
+                  maxLength={120}
+                  onChange={edited((e: ChangeEvent<HTMLInputElement>) => setName(e.target.value))}
                 />
               </Labeled>
-              <Labeled label="Дэлгэцийн өндөр (м)" htmlFor="h-sh">
-                <TextInput
-                  id="h-sh"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.5"
-                  min={1}
-                  value={screenH}
-                  onChange={edited((e: ChangeEvent<HTMLInputElement>) =>
-                    setScreenH(e.target.value),
-                  )}
-                />
-              </Labeled>
-            </div>
-          </section>
+              {!hall && (
+                <Labeled label="Салбар" htmlFor="h-branch">
+                  <Select
+                    id="h-branch"
+                    value={branchId}
+                    onValueChange={edited(setBranchId)}
+                    options={branches.map((b) => ({ value: b.id, label: b.name }))}
+                  />
+                </Labeled>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <Labeled label="Дэлгэцийн өргөн (м)" htmlFor="h-sw">
+                  <TextInput
+                    id="h-sw"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.5"
+                    min={1}
+                    value={screenW}
+                    onChange={edited((e: ChangeEvent<HTMLInputElement>) =>
+                      setScreenW(e.target.value),
+                    )}
+                  />
+                </Labeled>
+                <Labeled label="Дэлгэцийн өндөр (м)" htmlFor="h-sh">
+                  <TextInput
+                    id="h-sh"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.5"
+                    min={1}
+                    value={screenH}
+                    onChange={edited((e: ChangeEvent<HTMLInputElement>) =>
+                      setScreenH(e.target.value),
+                    )}
+                  />
+                </Labeled>
+              </div>
+            </section>
 
-          <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-4">
-            <h2 className="text-[15px] font-semibold text-ink">Суудлын зохион байгуулалт</h2>
-            {locked && (
-              <p className="rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-                Энэ заалны суудлаар тасалбар олгогдсон тул эгнээ, суудлын тоог өөрчлөх боломжгүй.
-                Байрлал, муруйлт, будалтыг өөрчилж болно.
+            <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-4">
+              <h2 className="text-[15px] font-semibold text-ink">Суудлын зохион байгуулалт</h2>
+              {locked && (
+                <p className="rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
+                  Энэ заалны суудлаар тасалбар олгогдсон тул эгнээ, суудлын тоог өөрчлөх боломжгүй.
+                  Байрлал, муруйлт, будалтыг өөрчилж болно.
+                </p>
+              )}
+              <GeneratorFields raw={d.raw} setRaw={edited(d.setRaw)} locked={locked} />
+              {!d.genValid && (
+                <Notice>
+                  Суудлын тохиргооны утгуудыг шалгана уу. Сүүлийн зөв утгаар харуулж байна.
+                </Notice>
+              )}
+            </section>
+          </div>
+          {more.down && (
+            <div
+              aria-hidden
+              className="pointer-events-none sticky bottom-0 -mt-10 hidden h-10 bg-gradient-to-t from-canvas to-transparent xl:block"
+            />
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          <section className="highlight rounded-panel border border-hairline bg-raised p-4">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <PaintToolbar tool={d.tool} setTool={d.setTool} counts={d.counts} />
+              <p className="ml-auto text-[13px] text-muted tabular-nums">
+                Нийт {d.seats.length} суудал
+              </p>
+            </div>
+            {d.regenerate && (
+              <p className="mb-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
+                {d.keepsPaint
+                  ? 'Шинэ байрлалын урьдчилсан харагдац. Хадгалахад суудлууд шинэ байрлалд шилжиж, будалт хэвээр үлдэнэ.'
+                  : 'Шинэ зохион байгуулалтын урьдчилсан харагдац. Хадгалахад бүх суудал дахин үүсч, өмнөх будалт арилна.'}
               </p>
             )}
-            <GeneratorFields raw={d.raw} setRaw={edited(d.setRaw)} locked={locked} />
-            {!d.genValid && (
-              <Notice>
-                Суудлын тохиргооны утгуудыг шалгана уу. Сүүлийн зөв утгаар харуулж байна.
-              </Notice>
-            )}
-          </section>
-        </div>
-        {more.down && (
-          <div
-            aria-hidden
-            className="pointer-events-none sticky bottom-0 -mt-10 hidden h-10 bg-gradient-to-t from-canvas to-transparent xl:block"
-          />
-        )}
-      </div>
-
-      <div className="min-w-0 space-y-4">
-        <section className="highlight rounded-panel border border-hairline bg-raised p-4">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <PaintToolbar tool={d.tool} setTool={d.setTool} counts={d.counts} />
-            <p className="ml-auto text-[13px] text-muted tabular-nums">
-              Нийт {d.seats.length} суудал
-            </p>
-          </div>
-          {d.regenerate && (
-            <p className="mb-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-              {d.keepsPaint
-                ? 'Шинэ байрлалын урьдчилсан харагдац. Хадгалахад суудлууд шинэ байрлалд шилжиж, будалт хэвээр үлдэнэ.'
-                : 'Шинэ зохион байгуулалтын урьдчилсан харагдац. Хадгалахад бүх суудал дахин үүсч, өмнөх будалт арилна.'}
-            </p>
-          )}
-          <div className="overflow-hidden rounded-card border border-hairline bg-canvas p-3">
-            <SeatPlan
-              seats={d.seats}
-              pitchM={d.gen.seatPitchM}
-              screenWidthM={sw}
-              screenXM={screenX}
-              selected={d.selected}
-              onPaint={edited(d.paint)}
-              onPaintRow={edited(d.paintRow)}
-              onPaintMany={edited(d.paintMany)}
-              boxSelect={d.tool !== 'view'}
-              ariaLabel="Заалны суудлын зураг"
-            />
-          </div>
-          <p className="mt-2 text-xs text-muted">
-            {d.tool === 'view'
-              ? 'Суудал дээр дарж хажуугийн зүсэлт, харагдацыг үзнэ.'
-              : `“${KIND_LABEL[d.tool]}” сонгосон: суудал дээр дарж эсвэл чирж будна, хоосон газраас чирж хүрээлбэл бүгдийг нэг дор, эгнээний үсэг дээр дарвал эгнээг бүхэлд нь будна.`}
-          </p>
-        </section>
-
-        <PreviewSection
-          seats={d.seats}
-          screenW={sw}
-          screenH={sh}
-          screenX={screenX}
-          hallName={name}
-          selectedKey={d.selected}
-          eyeSeat={probe}
-        />
-
-        <section className="highlight grid gap-4 rounded-panel border border-hairline bg-raised p-4 lg:grid-cols-[minmax(0,1fr)_200px]">
-          <div>
-            <h2 className="mb-2 text-[15px] font-semibold text-ink">Хажуугийн зүсэлт</h2>
-            <div className="rounded-card border border-hairline bg-canvas p-2">
-              <SideProfile seats={d.seats} seat={probe} screenHeightM={sh} />
+            <div className="overflow-hidden rounded-card border border-hairline bg-canvas p-3">
+              <SeatPlan
+                seats={d.seats}
+                pitchM={d.gen.seatPitchM}
+                screenWidthM={sw}
+                screenXM={screenX}
+                selected={d.selected}
+                onPaint={edited(d.paint)}
+                onPaintRow={edited(d.paintRow)}
+                onPaintMany={edited(d.paintMany)}
+                boxSelect={d.tool !== 'view'}
+                ariaLabel="Заалны суудлын зураг"
+              />
             </div>
-          </div>
-          <SeatStats seat={sel ? `${sel.rowLabel}${sel.number}` : null} stats={stats} />
-        </section>
+            <p className="mt-2 text-xs text-muted">
+              {d.tool === 'view'
+                ? 'Суудал дээр дарж хажуугийн зүсэлт, харагдацыг үзнэ.'
+                : `“${KIND_LABEL[d.tool]}” сонгосон: суудал дээр дарж эсвэл чирж будна, хоосон газраас чирж хүрээлбэл бүгдийг нэг дор, эгнээний үсэг дээр дарвал эгнээг бүхэлд нь будна.`}
+            </p>
+          </section>
 
-        {errors.map((e) => (
-          <Notice key={e}>{e}</Notice>
-        ))}
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="primary"
-            onClick={save}
-            disabled={busy || uploads > 0 || (!!hall && !dirty)}
-          >
-            {uploads > 0
-              ? 'Зураг байршуулж байна…'
-              : busy
-                ? 'Хадгалж байна…'
-                : !hall
-                  ? 'Заал үүсгэх'
-                  : d.regenerate
-                    ? 'Суудлыг дахин үүсгэх'
-                    : 'Хадгалах'}
-          </Button>
-          {d.pending.size > 0 && (
-            <>
-              <span className="text-[13px] text-muted tabular-nums">
-                {d.pending.size} суудал будагдсан
+          <PreviewSection
+            seats={d.seats}
+            screenW={sw}
+            screenH={sh}
+            screenX={screenX}
+            hallName={name}
+            selectedKey={d.selected}
+            eyeSeat={probe}
+          />
+
+          <section className="highlight grid gap-4 rounded-panel border border-hairline bg-raised p-4 lg:grid-cols-[minmax(0,1fr)_200px]">
+            <div>
+              <h2 className="mb-2 text-[15px] font-semibold text-ink">Хажуугийн зүсэлт</h2>
+              <div className="rounded-card border border-hairline bg-canvas p-2">
+                <SideProfile seats={d.seats} seat={probe} screenHeightM={sh} />
+              </div>
+            </div>
+            <SeatStats seat={sel ? `${sel.rowLabel}${sel.number}` : null} stats={stats} />
+          </section>
+
+          {errors.map((e) => (
+            <Notice key={e}>{e}</Notice>
+          ))}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="primary"
+              onClick={save}
+              disabled={busy || uploads > 0 || (!!hall && !dirty)}
+            >
+              {uploads > 0
+                ? 'Зураг байршуулж байна…'
+                : busy
+                  ? 'Хадгалж байна…'
+                  : !hall
+                    ? 'Заал үүсгэх'
+                    : d.regenerate
+                      ? 'Суудлыг дахин үүсгэх'
+                      : 'Хадгалах'}
+            </Button>
+            {d.pending.size > 0 && (
+              <>
+                <span className="text-[13px] text-muted tabular-nums">
+                  {d.pending.size} суудал будагдсан
+                </span>
+                <Button variant="ghost" size="sm" onClick={edited(d.clearPending)}>
+                  Будалтыг болиулах
+                </Button>
+              </>
+            )}
+            {saved && (
+              <span role="status" className="text-[13px] text-success">
+                Хадгаллаа
               </span>
-              <Button variant="ghost" size="sm" onClick={edited(d.clearPending)}>
-                Будалтыг болиулах
-              </Button>
-            </>
-          )}
-          {saved && (
-            <span role="status" className="text-[13px] text-success">
-              Хадгаллаа
-            </span>
-          )}
+            )}
+            {hall && !hall.retired && (
+              <Confirm
+                title="Заалыг ашиглалтаас гаргах уу?"
+                description="Заалны жагсаалт, хуваарьт харагдахгүй болно. Өмнөх үзвэр, тасалбар, борлуулалт хадгалагдана. Хүссэн үедээ сэргээж болно."
+                action="Тийм, гаргах"
+                onConfirm={() => setRetired(true)}
+              >
+                <Button variant="ghost" disabled={busy}>
+                  Ашиглалтаас гаргах
+                </Button>
+              </Confirm>
+            )}
+          </div>
         </div>
       </div>
     </div>

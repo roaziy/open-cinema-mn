@@ -13,14 +13,14 @@ import { count } from '@/lib/format';
 export const metadata: Metadata = { title: 'Заал' };
 
 export default async function HallsPage() {
-  const [branches, halls] = await Promise.all([safely(getBranches), safely(() => getHalls())]);
+  const [branches, everyHall] = await Promise.all([safely(getBranches), safely(() => getHalls())]);
   const add = (
     <Link href="/admin/halls/new" className={buttonClass('primary')}>
       <IconPlus size={16} aria-hidden />
       Шинэ заал
     </Link>
   );
-  if (!branches || !halls) {
+  if (!branches || !everyHall) {
     return (
       <>
         <PageHeader title="Заал" action={add} />
@@ -28,6 +28,9 @@ export default async function HallsPage() {
       </>
     );
   }
+  const halls = everyHall.filter((h) => !h.retired);
+  const retired = everyHall.filter((h) => h.retired);
+  const branchName = new Map(branches.map((b) => [b.id, b.name]));
   return (
     <>
       <PageHeader
@@ -115,6 +118,25 @@ export default async function HallsPage() {
               </section>
             );
           })}
+          {retired.length > 0 && (
+            <section aria-labelledby="retired-halls">
+              <h2 id="retired-halls" className="mb-1.5 text-[13px] font-medium text-muted">
+                Ашиглалтаас гарсан
+              </h2>
+              <ul className="text-[13px] text-muted">
+                {retired.map((h) => (
+                  <li key={h.id}>
+                    <Link
+                      href={`/admin/halls/${h.id}`}
+                      className="focus-ring inline-block rounded py-1 hover:text-ink"
+                    >
+                      {h.name} · {branchName.get(h.branchId) ?? ''}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       )}
     </>

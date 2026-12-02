@@ -305,6 +305,18 @@ describe('scheduleWeek', () => {
     );
   }
 
+  it('leaves retired halls without showings', async () => {
+    await setup(['IMAX', 'VIP']);
+    await db.update(halls).set({ retiredAt: NOW }).where(eq(halls.name, 'VIP'));
+    await scheduleWeek(db, { now: NOW, days: 2 });
+    const rows = await db
+      .select({ hall: halls.name })
+      .from(showtimes)
+      .innerJoin(halls, eq(halls.id, showtimes.hallId));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(new Set(rows.map((r) => r.hall))).toEqual(new Set(['IMAX']));
+  });
+
   it('fills the days, skips past starts, formats by hall name, and is safe to re-run', async () => {
     await setup(['IMAX', '3D танхим', 'VIP']);
     const first = await scheduleWeek(db, { now: NOW, days: 2 });

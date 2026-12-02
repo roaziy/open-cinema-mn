@@ -77,12 +77,16 @@ export default async function SchedulePage({ searchParams }: Props) {
   }
 
   const branchName = new Map(branches.map((b) => [b.id, b.name]));
+  // A retired hall still shows on a day it had showings, so past days keep what ran.
+  const busy = new Set(showtimes.items.map((s) => s.hallId));
   const rows = halls
+    .filter((h) => !h.retired || busy.has(h.id))
     .map((h) => ({
       id: h.id,
       name: h.name,
       branchId: h.branchId,
       branchName: branchName.get(h.branchId) ?? '',
+      retired: h.retired,
     }))
     .sort(
       (a, b) =>

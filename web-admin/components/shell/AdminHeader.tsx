@@ -319,12 +319,14 @@ function SearchDialog({ data }: { data: ShellData }) {
             group: m.status === 'archived' ? 'Кино · архив' : 'Кино',
             keys: [m.title],
           })),
-          ...halls.map((h) => ({
-            href: `/admin/halls/${h.id}`,
-            label: h.name,
-            group: `Заал · ${branch.get(h.branchId) ?? ''}`,
-            keys: [h.name],
-          })),
+          ...halls
+            .filter((h) => !h.retired)
+            .map((h) => ({
+              href: `/admin/halls/${h.id}`,
+              label: h.name,
+              group: `Заал · ${branch.get(h.branchId) ?? ''}`,
+              keys: [h.name],
+            })),
         ]),
       // ponytail: pages and branches still search if this fails; nothing to tell.
       () => {},

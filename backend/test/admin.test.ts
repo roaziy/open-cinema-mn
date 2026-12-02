@@ -500,6 +500,56 @@ describe('halls', () => {
       .send({ changes: [{ seatId: f.seatId(3), kind: 'blocked' }] })
       .expect(200);
   });
+
+  it('retires and restores a hall, keeping the first retire date', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    expect((await a('get', `/halls/${f.hall.id}`).expect(200)).body.retired).toBe(false);
+
+    const gone = await a('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(200);
+    expect(gone.body.retired).toBe(true);
+    const first = one((await db.select().from(halls).where(eq(halls.id, f.hall.id)))[0]);
+    expect(first.retiredAt).toEqual(new Date(NOW));
+    expect((await a('get', '/halls').expect(200)).body[0].retired).toBe(true);
+
+    s.clock.advance(5 * MIN);
+    await a('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(200);
+    const again = one((await db.select().from(halls).where(eq(halls.id, f.hall.id)))[0]);
+    expect(again.retiredAt).toEqual(new Date(NOW));
+
+    const back = await a('patch', `/halls/${f.hall.id}`).send({ retired: false }).expect(200);
+    expect(back.body.retired).toBe(false);
+    await a('patch', `/halls/${uuid()}`).send({ retired: false }).expect(404);
+  });
+
+  it('refuses to retire a hall with an upcoming scheduled showing', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    await addShowtime(f, '2026-11-01T12:00:00Z');
+    await addShowtime(f, '2026-11-09T12:00:00Z', { status: 'cancelled' });
+    const upcoming = await addShowtime(f, '2026-11-10T12:00:00Z');
+    const res = await a('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(409);
+    expect(res.body.error).toBe('hall_has_upcoming_shows');
+    await a('post', `/showtimes/${upcoming.id}/cancel`).expect(200);
+    await a('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(200);
+  });
+
+  it('keeps the past showings and tickets of a retired hall', async () => {
+    const s = setup();
+    const f = await fixture();
+    const show = await addShowtime(f, '2026-11-08T11:00:00Z');
+    await buy(s, f, show.id, f.alice, 1);
+    s.clock.advance(3 * 60 * MIN);
+    const later = await api(s, f);
+    await later('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(200);
+    expect(await db.select().from(showtimes).where(eq(showtimes.hallId, f.hall.id))).toHaveLength(
+      1,
+    );
+    expect(await db.select().from(tickets)).toHaveLength(1);
+    expect((await later('get', `/halls/${f.hall.id}`).expect(200)).body.locked).toBe(true);
+  });
 });
 
 describe('uploads', () => {
@@ -587,6 +637,38 @@ describe('showtimes', () => {
     await a('post', '/showtimes').send(body(f, '2026-11-09T10:30:00Z')).expect(409);
     await a('post', '/showtimes').send(body(f, '2026-11-09T13:55:00Z')).expect(201);
     await a('post', '/showtimes').send(body(f, '2026-11-09T10:05:00Z')).expect(201);
+  });
+
+  it('refuses showings in a retired hall, new or moved', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    const other = one(
+      (
+        await db
+          .insert(halls)
+          .values({
+            branchId: f.branch.id,
+            name: 'Hall 2',
+            screenWidthM: 10,
+            screenHeightM: 5,
+            screenXM: 0,
+          })
+          .returning()
+      )[0],
+    );
+    const made = await a('post', '/showtimes')
+      .send(body(f, '2026-11-09T12:00:00Z', { hallId: other.id }))
+      .expect(201);
+    await a('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(200);
+    const res = await a('post', '/showtimes').send(body(f, '2026-11-10T12:00:00Z')).expect(409);
+    expect(res.body.error).toBe('hall_retired');
+    const moved = await a('patch', `/showtimes/${made.body.id}`)
+      .send({ hallId: f.hall.id })
+      .expect(409);
+    expect(moved.body.error).toBe('hall_retired');
+    await a('patch', `/halls/${f.hall.id}`).send({ retired: false }).expect(200);
+    await a('post', '/showtimes').send(body(f, '2026-11-10T12:00:00Z')).expect(201);
   });
 
   it('lets a cancelled showing free its slot, and validates prices', async () => {

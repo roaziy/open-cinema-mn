@@ -29,6 +29,7 @@ const hallColumns = {
   // the correlated `id` ambiguous.
   seatCount: sql<number>`(select count(*)::int from seats s where s.hall_id = halls.id)`,
   locked: sql<boolean>`exists (select 1 from tickets t inner join seats s on s.id = t.seat_id where s.hall_id = halls.id)`,
+  retiredAt: halls.retiredAt,
 };
 
 type HallRow = {
@@ -41,6 +42,7 @@ type HallRow = {
   imageUrl: string | null;
   seatCount: number;
   locked: boolean;
+  retiredAt: Date | null;
 };
 
 const toHall = (h: HallRow): AdminHall => ({
@@ -53,6 +55,7 @@ const toHall = (h: HallRow): AdminHall => ({
   imageUrl: h.imageUrl,
   seatCount: h.seatCount,
   locked: h.locked,
+  retired: h.retiredAt !== null,
 });
 
 async function insertSeats(

@@ -176,6 +176,8 @@ export const halls = pgTable(
     screenYM: doublePrecision('screen_y_m').notNull().default(0),
     /** A photo of the hall, uploaded by the admin; null shows the admin's placeholder. */
     imageUrl: text('image_url'),
+    /** Set when the hall is taken out of use; it keeps its history but is hidden from scheduling. */
+    retiredAt: ts('retired_at'),
     createdAt: createdAt(),
   },
   (t) => [index('halls_branch_idx').on(t.branchId)],

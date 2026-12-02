@@ -76,6 +76,8 @@ export const AdminHallPatch = z.object({
   screen_height_m: z.number().positive().max(20).optional(),
   /** Left out keeps the photo; null removes it. */
   imageUrl: HttpUrl.nullable().optional(),
+  /** True takes the hall out of use, false brings it back. */
+  retired: z.boolean().optional(),
 });
 export type AdminHallPatch = z.infer<typeof AdminHallPatch>;
 
@@ -104,6 +106,8 @@ export const AdminHallSchema = z.object({
   seatCount: z.number().int(),
   /** True once any ticket was ever issued for one of the hall's seats: it cannot be regenerated. */
   locked: z.boolean(),
+  /** Defaults so an admin talking to an older API still parses. */
+  retired: z.boolean().default(false),
 });
 export type AdminHall = z.infer<typeof AdminHallSchema>;
 

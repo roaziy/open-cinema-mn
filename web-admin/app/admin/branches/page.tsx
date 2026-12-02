@@ -23,7 +23,7 @@ export default async function BranchesPage() {
   }
   const today = new Map(shell.branches.map((b) => [b.id, b.showtimes]));
   const rows = branches.map((b) => {
-    const own = halls.filter((h) => h.branchId === b.id);
+    const own = halls.filter((h) => h.branchId === b.id && !h.retired);
     return {
       ...b,
       halls: own.length,

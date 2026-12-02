@@ -76,8 +76,13 @@ async function durationOf(tx: Tx, movieId: string): Promise<number> {
 }
 
 async function assertHallExists(tx: Tx, hallId: string): Promise<void> {
-  const [h] = await tx.select({ id: halls.id }).from(halls).where(eq(halls.id, hallId)).limit(1);
+  const [h] = await tx
+    .select({ id: halls.id, retiredAt: halls.retiredAt })
+    .from(halls)
+    .where(eq(halls.id, hallId))
+    .limit(1);
   if (!h) throw notFound('hall_not_found');
+  if (h.retiredAt) throw conflict('hall_retired');
 }
 
 export async function createShowtime(db: Db, body: AdminShowtimeBody, now: Date): Promise<string> {
