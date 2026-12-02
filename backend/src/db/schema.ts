@@ -45,7 +45,8 @@ export const paymentStatus = pgEnum('payment_status', [
   'failed',
   'refunded',
 ]);
-export const loyaltyKind = pgEnum('loyalty_kind', ['earn', 'reverse']);
+export const loyaltyKind = pgEnum('loyalty_kind', ['earn', 'reverse', 'redeem', 'restore']);
+export const couponKind = pgEnum('coupon_kind', ['percent', 'fixed']);
 export const ticketStatus = pgEnum('ticket_status', ['valid', 'cancelled']);
 export const scanResult = pgEnum('scan_result', [
   'admitted',
@@ -250,6 +251,29 @@ export const showtimes = pgTable(
   ],
 );
 
+/** Discount codes. A use is a paid booking, or a pending one that has not expired. */
+export const coupons = pgTable(
+  'coupons',
+  {
+    id: id(),
+    // Stored upper-case.
+    code: text('code').notNull().unique(),
+    kind: couponKind('kind').notNull(),
+    value: integer('value').notNull(),
+    maxUses: integer('max_uses'),
+    perUserLimit: integer('per_user_limit').notNull().default(1),
+    expiresAt: ts('expires_at'),
+    disabledAt: ts('disabled_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      'coupons_value_check',
+      sql`${t.value} > 0 and (${t.kind} <> 'percent' or ${t.value} <= 100)`,
+    ),
+  ],
+);
+
 export const bookings = pgTable(
   'bookings',
   {
@@ -261,6 +285,11 @@ export const bookings = pgTable(
       .notNull()
       .references(() => showtimes.id, { onDelete: 'restrict' }),
     status: bookingStatus('status').notNull().default('pending'),
+    // Seat prices before discounts; total = subtotal - coupon_discount - points_used = to pay.
+    subtotal: integer('subtotal').notNull(),
+    couponId: uuid('coupon_id').references(() => coupons.id, { onDelete: 'restrict' }),
+    couponDiscount: integer('coupon_discount').notNull().default(0),
+    pointsUsed: integer('points_used').notNull().default(0),
     total: integer('total').notNull(),
     contactEmail: text('contact_email'),
     idempotencyKey: uuid('idempotency_key').notNull(),
@@ -276,6 +305,7 @@ export const bookings = pgTable(
     uniqueIndex('bookings_idempotency_key_unique').on(t.idempotencyKey),
     uniqueIndex('bookings_order_no_unique').on(t.orderNo),
     index('bookings_user_idx').on(t.userId),
+    index('bookings_coupon_idx').on(t.couponId).where(sql`${t.couponId} is not null`),
     index('bookings_status_expires_idx').on(t.status, t.expiresAt),
   ],
 );

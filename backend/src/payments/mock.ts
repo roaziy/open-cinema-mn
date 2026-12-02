@@ -48,6 +48,11 @@ export class MockPaymentProvider implements PaymentProvider {
     await this.setState(invoiceId, 'paid', ['pending', 'paid']);
   }
 
+  /** Dev endpoint: the payment was declined. Failing twice is harmless. */
+  async markFailed(invoiceId: string): Promise<void> {
+    await this.setState(invoiceId, 'failed', ['pending', 'failed']);
+  }
+
   async refund(invoiceId: string): Promise<void> {
     await this.setState(invoiceId, 'refunded', ['paid', 'refunded']);
   }

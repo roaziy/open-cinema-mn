@@ -81,10 +81,12 @@ export function createLimiters() {
     api: limiter(5 * 60 * 1000, 3000),
     // Per user, not per IP (same reason): creating bookings and mock payments.
     bookings: limiter(60_000, 20, (req) => req.user?.id ?? 'anonymous'),
+    // Price quotes: a screen asks again on every seat or coupon change.
+    quote: limiter(60_000, 60, (req) => req.user?.id ?? 'anonymous'),
     // Open live seat-map streams per client.
-    stream: streamGate(8),
+    stream: streamGate(50),
     otp: limiter(15 * 60 * 1000, 20),
-    guest: limiter(60 * 60 * 1000, 30),
+    guest: limiter(60 * 60 * 1000, 300),
     login: limiter(15 * 60 * 1000, 30),
     refresh: limiter(15 * 60 * 1000, 120),
     ticketLink: limiter(15 * 60 * 1000, 60),

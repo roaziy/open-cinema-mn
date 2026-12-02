@@ -10,6 +10,10 @@ export type BookingConfirmedView = {
   hallName: string;
   seats: string[];
   startsAt: Date | string;
+  subtotal: number;
+  couponCode: string | null;
+  couponDiscount: number;
+  pointsUsed: number;
   total: number;
   ticketUrl: string;
 };
@@ -73,6 +77,13 @@ export function bookingConfirmedEmail(
 ): Rendered {
   const seats = v.seats.join(', ');
   const link = `<a href="${esc(v.ticketUrl)}" style="color:#2e6bf0">Тасалбараа харах</a>`;
+  // Price lines only when something was taken off; each hidden when 0.
+  const off: [string, string][] = [];
+  if (v.couponDiscount > 0) {
+    off.push([`Купон${v.couponCode ? ` ${v.couponCode}` : ''}`, `-${formatMnt(v.couponDiscount)}`]);
+  }
+  if (v.pointsUsed > 0) off.push(['Оноо', `-${formatMnt(v.pointsUsed)}`]);
+  const priceRows: [string, string][] = off.length ? [['Үнэ', formatMnt(v.subtotal)], ...off] : [];
   const html = layout(
     operator,
     `Захиалга баталгаажлаа ${v.orderNo}`,
@@ -82,6 +93,7 @@ export function bookingConfirmedEmail(
       ['Танхим', v.hallName],
       ['Суудал', seats],
       ['Цаг', when(v.startsAt)],
+      ...priceRows,
       ['Нийт', formatMnt(v.total)],
     ],
     link,
@@ -91,6 +103,7 @@ export function bookingConfirmedEmail(
     `${v.movieTitle}, ${v.branchName}, ${v.hallName}`,
     `Суудал: ${seats}`,
     `Цаг: ${when(v.startsAt)}`,
+    ...priceRows.map(([k, val]) => `${k}: ${val}`),
     `Нийт: ${formatMnt(v.total)}`,
     `Тасалбар: ${v.ticketUrl}`,
   ].join('\n');

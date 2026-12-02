@@ -37,6 +37,31 @@ export async function reversePoints(tx: Tx, bookingId: string): Promise<void> {
     .onConflictDoNothing();
 }
 
+/** Spends the points an order used, once it is paid. Same transaction as the payment. */
+export async function redeemPoints(
+  tx: Tx,
+  b: { id: string; userId: string; pointsUsed: number },
+): Promise<void> {
+  if (b.pointsUsed <= 0) return;
+  await tx
+    .insert(loyaltyEntries)
+    .values({ userId: b.userId, bookingId: b.id, points: -b.pointsUsed, kind: 'redeem' })
+    .onConflictDoNothing();
+}
+
+/** Gives back the points a refunded order had spent. Once per booking. */
+export async function restorePoints(tx: Tx, bookingId: string): Promise<void> {
+  const [spent] = await tx
+    .select({ userId: loyaltyEntries.userId, points: loyaltyEntries.points })
+    .from(loyaltyEntries)
+    .where(sql`${loyaltyEntries.bookingId} = ${bookingId} and ${loyaltyEntries.kind} = 'redeem'`);
+  if (!spent) return;
+  await tx
+    .insert(loyaltyEntries)
+    .values({ userId: spent.userId, bookingId, points: -spent.points, kind: 'restore' })
+    .onConflictDoNothing();
+}
+
 export async function myPoints(db: Db, userId: string, memberNo: number): Promise<MyPoints> {
   const [sum] = await db
     .select({ total: sql<number>`coalesce(sum(${loyaltyEntries.points}), 0)::int` })

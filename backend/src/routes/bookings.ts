@@ -10,8 +10,9 @@ import type { Limiters } from '../lib/rate-limit';
 import { TimeoutError } from '../lib/timeout';
 import { requireAuth } from '../middleware/auth';
 import { MockPaymentProvider } from '../payments/mock';
-import { bookingView, confirmBooking, createBooking } from '../services/bookings';
-import { BookingCreateBody } from '../shared';
+import { bookingView, cancelPending, confirmBooking, createBooking } from '../services/bookings';
+import { quoteOrder } from '../services/pricing';
+import { BookingCreateBody, PriceQuoteBody } from '../shared';
 
 const UUID = z.string().uuid();
 
@@ -46,6 +47,25 @@ export function createBookingsRouter(deps: AppDeps, limiters: Limiters): Router 
     res.json(await bookingView(db, id, clock(), user.id));
   });
 
+  r.post('/bookings/quote', auth, limiters.quote, validate(PriceQuoteBody), async (req, res) => {
+    const user = req.user as NonNullable<typeof req.user>;
+    res.json(
+      await quoteOrder(db, {
+        userId: user.id,
+        isGuest: user.role === 'guest',
+        body: req.body as PriceQuoteBody,
+        now: clock(),
+      }),
+    );
+  });
+
+  r.post('/bookings/:id/cancel', auth, limiters.bookings, async (req, res) => {
+    const user = req.user as NonNullable<typeof req.user>;
+    const id = await ownBookingId(String(req.params.id), user.id);
+    await cancelPending(db, id, clock());
+    res.json(await bookingView(db, id, clock(), user.id));
+  });
+
   // The app polls this; a pending booking is checked against its invoice on every call.
   r.get('/bookings/:id', auth, async (req, res) => {
     const user = req.user as NonNullable<typeof req.user>;
@@ -70,6 +90,20 @@ export function createBookingsRouter(deps: AppDeps, limiters: Limiters): Router 
       const [p] = await db.select().from(payments).where(eq(payments.bookingId, id)).limit(1);
       if (!p) throw conflict('invoice_missing');
       await deps.payments.markPaid(p.invoiceId);
+      await confirmBooking(db, id, deps);
+      res.json(await bookingView(db, id, clock(), user.id));
+    });
+
+    // Simulates a declined payment: the invoice fails and the order settles as failed.
+    r.post('/bookings/:id/mock-fail', auth, limiters.bookings, async (req, res) => {
+      const user = req.user as NonNullable<typeof req.user>;
+      const id = await ownBookingId(String(req.params.id), user.id);
+      if (!(deps.payments instanceof MockPaymentProvider)) throw notFound();
+      const [b] = await db.select().from(bookings).where(eq(bookings.id, id)).limit(1);
+      if (b?.status !== 'pending') throw conflict('booking_not_pending');
+      const [p] = await db.select().from(payments).where(eq(payments.bookingId, id)).limit(1);
+      if (!p) throw conflict('invoice_missing');
+      await deps.payments.markFailed(p.invoiceId);
       await confirmBooking(db, id, deps);
       res.json(await bookingView(db, id, clock(), user.id));
     });

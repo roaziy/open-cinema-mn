@@ -112,6 +112,7 @@ async function paidShowing() {
         userId: one(u).id,
         showtimeId: show.id,
         status: 'paid',
+        subtotal: 10000,
         total: 10000,
         contactEmail: `c${i}@x.mn`,
         idempotencyKey: crypto.randomUUID(),
@@ -206,6 +207,7 @@ async function lostSeatsBooking() {
     .values({
       userId: one(u).id,
       showtimeId: show.id,
+      subtotal: 10000,
       total: 10000,
       idempotencyKey: crypto.randomUUID(),
       seatIds: [one(seatRows[0]).id],

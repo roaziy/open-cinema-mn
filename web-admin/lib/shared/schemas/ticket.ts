@@ -31,6 +31,9 @@ export const PublicTicketsSchema = z.object({
   booking: z.object({
     orderNo: z.string(),
     status: BookingStatusSchema,
+    subtotal: z.number().int(),
+    couponDiscount: z.number().int(),
+    pointsUsed: z.number().int(),
     total: z.number().int(),
     showtime: SeatMapShowtimeSchema,
   }),

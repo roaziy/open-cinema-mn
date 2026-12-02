@@ -403,6 +403,7 @@ describe('paying and confirming', () => {
       .values({
         userId: f.bob.id,
         showtimeId: f.show.id,
+        subtotal: 1,
         total: 1,
         idempotencyKey: key(),
       })
@@ -595,7 +596,13 @@ describe('checkout robustness', () => {
     const holdIds = await hold(s.clock, f, f.alice.id, 1);
     const other = await db
       .insert(bookings)
-      .values({ userId: f.bob.id, showtimeId: f.show.id, total: 1, idempotencyKey: key() })
+      .values({
+        userId: f.bob.id,
+        showtimeId: f.show.id,
+        subtotal: 1,
+        total: 1,
+        idempotencyKey: key(),
+      })
       .returning();
     await db.insert(tickets).values({
       bookingId: one(other[0]).id,

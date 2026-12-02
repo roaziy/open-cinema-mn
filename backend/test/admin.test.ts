@@ -1122,7 +1122,13 @@ describe('reports and dashboard', () => {
     expect(sum).toBe(35000);
 
     const res = await a('get', '/reports?from=2026-11-08&to=2026-11-09').expect(200);
-    expect(res.body.totals).toEqual({ revenue: sum, tickets: 3, occupancy: 0.3 }); // 3 sold / (5+5) capacity
+    expect(res.body.totals).toEqual({
+      revenue: sum,
+      tickets: 3,
+      occupancy: 0.3,
+      couponDiscount: 0,
+      pointsRedeemed: 0,
+    }); // 3 sold / (5+5) capacity
     expect(res.body.byDay).toEqual([
       { date: '2026-11-08', revenue: 25000, tickets: 2, occupancy: 0.4 },
       { date: '2026-11-09', revenue: 10000, tickets: 1, occupancy: 0.2 },
@@ -1147,7 +1153,13 @@ describe('reports and dashboard', () => {
       'get',
       `/reports?from=2026-11-08&to=2026-11-09&branchId=${uuid()}`,
     ).expect(200);
-    expect(other.body.totals).toEqual({ revenue: 0, tickets: 0, occupancy: 0 });
+    expect(other.body.totals).toEqual({
+      revenue: 0,
+      tickets: 0,
+      occupancy: 0,
+      couponDiscount: 0,
+      pointsRedeemed: 0,
+    });
     await a('get', '/reports?from=2026-11-09&to=2026-11-08').expect(400);
     await a('get', '/reports?from=2025-01-01&to=2026-11-08').expect(400);
     await a('get', '/reports').expect(400);

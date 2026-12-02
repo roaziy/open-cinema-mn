@@ -290,6 +290,7 @@ describe('seat holds', () => {
             userId: f.bob.id,
             showtimeId: f.show.id,
             status: 'paid',
+            subtotal: 1,
             total: 1,
             idempotencyKey: crypto.randomUUID(),
           })

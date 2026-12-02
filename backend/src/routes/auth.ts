@@ -1,8 +1,8 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { type Request, Router } from 'express';
 import { z } from 'zod';
 import type { AppDeps } from '../app';
-import { sessions, staffAccounts, users } from '../db/schema';
+import { seatHolds, sessions, staffAccounts, users } from '../db/schema';
 import { AppError, badRequest, forbidden, isUniqueViolation, unauthorized } from '../lib/errors';
 import { validate } from '../lib/http';
 import { consumeOtp, issueOtp, type Scope } from '../lib/otp';
@@ -17,6 +17,7 @@ import {
   revokeAllSessions,
   sha256,
   toPublicUser,
+  verifyAccessToken,
 } from '../lib/tokens';
 import { otpEmail, otpSms } from '../messages/templates';
 import { MessageSendError } from '../messages/wesend';
@@ -25,6 +26,7 @@ import { myPoints } from '../services/loyalty';
 import {
   AdminLoginBody,
   AdminPasswordBody,
+  HOLD_TTL_MS,
   normalizeEmail,
   normalizePhone,
   type OtpChannel,
@@ -170,8 +172,38 @@ export function createAuthRouter(deps: AppDeps, limiters: Limiters): Router {
         .where(eq(users.id, user.id))
         .returning();
     }
+    await handOverHolds(req, user.id, now);
     res.json(await issueTokens(db, one(user), now));
   });
+
+  /**
+   * A guest who signs in keeps the seats they were holding: their unbooked live holds move to the
+   * customer and get a fresh full timer (the sign-in steps must not eat it). A missing, bad or
+   * non-guest bearer is ignored.
+   */
+  async function handOverHolds(req: Request, customerId: string, now: Date): Promise<void> {
+    const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
+    const claims = token ? await verifyAccessToken(token, now) : null;
+    if (claims?.role !== 'guest') return;
+    const [guest] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.id, claims.id), eq(users.role, 'guest')));
+    if (!guest) return;
+    await db
+      .update(seatHolds)
+      .set({
+        userId: customerId,
+        expiresAt: sql`greatest(${seatHolds.expiresAt}, ${new Date(now.getTime() + HOLD_TTL_MS).toISOString()}::timestamptz)`,
+      })
+      .where(
+        and(
+          eq(seatHolds.userId, guest.id),
+          sql`${seatHolds.bookingId} is null`,
+          sql`${seatHolds.expiresAt} > ${now.toISOString()}::timestamptz`,
+        ),
+      );
+  }
 
   r.post('/auth/guest', limiters.guest, async (_req, res) => {
     const now = clock();
@@ -252,7 +284,7 @@ export function createAuthRouter(deps: AppDeps, limiters: Limiters): Router {
 
   r.post('/auth/logout', limiters.refresh, validate(RefreshBody), async (req, res) => {
     const { refreshToken } = req.body as RefreshBody;
-    await db
+    const [revoked] = await db
       .update(sessions)
       .set({ revokedAt: clock(), revokedReason: 'logout' })
       .where(
@@ -260,7 +292,24 @@ export function createAuthRouter(deps: AppDeps, limiters: Limiters): Router {
           eq(sessions.refreshTokenHash, sha256(refreshToken)),
           sql`${sessions.revokedAt} is null`,
         ),
-      );
+      )
+      .returning();
+    // Seats a customer was still choosing are theirs no more: free them for everyone else now.
+    const owner = revoked ? ownerOfSession(revoked) : null;
+    if (owner && 'userId' in owner) {
+      const freed = await db
+        .delete(seatHolds)
+        .where(and(eq(seatHolds.userId, owner.userId), isNull(seatHolds.bookingId)))
+        .returning({ showtimeId: seatHolds.showtimeId, seatId: seatHolds.seatId });
+      const byShowtime = new Map<string, { seatId: string; state: 'free' }[]>();
+      for (const h of freed) {
+        byShowtime.set(h.showtimeId, [
+          ...(byShowtime.get(h.showtimeId) ?? []),
+          { seatId: h.seatId, state: 'free' },
+        ]);
+      }
+      for (const [showtimeId, changes] of byShowtime) deps.seatHub.publish(showtimeId, changes);
+    }
     res.status(204).end();
   });
 

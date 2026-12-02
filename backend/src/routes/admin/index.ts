@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { AppDeps } from '../../app';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { createAdminBranchesRouter } from './branches';
+import { createAdminCouponsRouter } from './coupons';
 import { createAdminHallsRouter } from './halls';
 import { createAdminMoviesRouter } from './movies';
 import { createAdminReportsRouter } from './reports';
@@ -15,6 +16,7 @@ export function createAdminRouter(deps: AppDeps): Router {
   const r = Router();
   r.use(requireAuth(deps), requireRole('admin'));
   r.use(createAdminBranchesRouter(deps));
+  r.use(createAdminCouponsRouter(deps));
   r.use(createAdminHallsRouter(deps));
   r.use(createAdminMoviesRouter(deps));
   r.use(createAdminShowtimesRouter(deps));

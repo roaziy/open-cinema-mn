@@ -52,6 +52,9 @@ export function createTicketsRouter(deps: AppDeps, limiters: Limiters): Router {
       booking: {
         orderNo: view.orderNo,
         status: view.status,
+        subtotal: view.subtotal,
+        couponDiscount: view.couponDiscount,
+        pointsUsed: view.pointsUsed,
         total: view.total,
         showtime: view.showtime,
       },

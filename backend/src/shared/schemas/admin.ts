@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { avoidOrange } from '../palette';
 import { AgeRatingSchema, AgeRatingWire } from '../rating';
+import { CouponCodeSchema, CouponKindSchema } from './coupon';
 
 export const SeatKindSchema = z.enum(['standard', 'premium', 'wheelchair', 'blocked']);
 export type SeatKind = z.infer<typeof SeatKindSchema>;
@@ -290,10 +291,15 @@ export type AdminReportQuery = z.infer<typeof AdminReportQuery>;
 
 export const AdminReportSchema = z.object({
   totals: z.object({
+    /** Money actually paid (after coupons and points). */
     revenue: z.number().int(),
     tickets: z.number().int(),
     /** Sold seats / capacity over scheduled showtimes, 0..1. */
     occupancy: z.number(),
+    /** Taken off paid orders by coupons, in MNT. */
+    couponDiscount: z.number().int(),
+    /** Paid with bonus points on paid orders, in MNT (1 point = 1₮). */
+    pointsRedeemed: z.number().int(),
   }),
   byDay: z.array(
     z.object({
@@ -364,3 +370,47 @@ export const AdminDashboardSchema = z.object({
   ),
 });
 export type AdminDashboard = z.infer<typeof AdminDashboardSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Coupons (/v1/admin/coupons)
+// ---------------------------------------------------------------------------------------------
+
+export const AdminCouponBody = z
+  .object({
+    code: CouponCodeSchema,
+    kind: CouponKindSchema,
+    /** Percent 1–100, or a fixed MNT amount. */
+    value: z.number().int().positive().max(10_000_000),
+    /** Paid orders that may use it in total; null is unlimited. */
+    maxUses: z.number().int().positive().max(1_000_000).nullable().default(null),
+    /** Paid orders one customer may use it on. */
+    perUserLimit: z.number().int().positive().max(1000).default(1),
+    /** Last moment it can be used; null never runs out. */
+    expiresAt: IsoInstant.nullable().default(null),
+  })
+  .refine((c) => c.kind !== 'percent' || c.value <= 100, {
+    path: ['value'],
+    message: 'a percent coupon is at most 100',
+  });
+export type AdminCouponBody = z.infer<typeof AdminCouponBody>;
+
+/** `PATCH /v1/admin/coupons/:id`: switch it off (or on again). Nothing else changes once used. */
+export const AdminCouponPatch = z.object({ disabled: z.boolean() });
+export type AdminCouponPatch = z.infer<typeof AdminCouponPatch>;
+
+export const AdminCouponSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  kind: CouponKindSchema,
+  value: z.number().int(),
+  maxUses: z.number().int().nullable(),
+  perUserLimit: z.number().int(),
+  expiresAt: z.string().nullable(),
+  disabledAt: z.string().nullable(),
+  createdAt: z.string(),
+  /** Paid orders that used it. */
+  uses: z.number().int(),
+  /** MNT it took off those orders. */
+  discountTotal: z.number().int(),
+});
+export type AdminCoupon = z.infer<typeof AdminCouponSchema>;

@@ -3,13 +3,24 @@ import express from 'express';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/db/client';
-import { sessions, staffAccounts, users } from '../src/db/schema';
+import {
+  branches,
+  halls,
+  movies,
+  seatHolds,
+  seats,
+  sessions,
+  showtimes,
+  staffAccounts,
+  users,
+} from '../src/db/schema';
 import type { AppError } from '../src/lib/errors';
 import { hashPassword } from '../src/lib/password';
+import { SeatHub } from '../src/lib/seat-hub';
 import { issueTokens, sha256, signAccessToken } from '../src/lib/tokens';
 import type { Messages } from '../src/messages';
 import { requireAuth, requireRole } from '../src/middleware/auth';
-import { fakeMessages, fixedClock, makeTestApp, resetDb } from './helpers';
+import { fakeMessages, fixedClock, makeTestApp, one, resetDb } from './helpers';
 
 const MIN = 60 * 1000;
 
@@ -294,8 +305,78 @@ describe('guest, refresh, logout', () => {
   it('limits guest creation per IP', async () => {
     const { app } = setup();
     let last = 0;
-    for (let i = 0; i < 31; i++) last = (await request(app).post('/v1/auth/guest')).status;
+    for (let i = 0; i < 301; i++) last = (await request(app).post('/v1/auth/guest')).status;
     expect(last).toBe(429);
+  });
+
+  it('logout frees the seats a user was still holding and tells the seat hub', async () => {
+    const hub = new SeatHub();
+    const app = makeTestApp({ clock: fixedClock('2026-11-08T03:00:00Z'), seatHub: hub });
+    const g = await request(app).post('/v1/auth/guest');
+    const b = one(
+      (
+        await db.insert(branches).values({ name: 'B', address: 'a', lat: 0, lng: 0 }).returning()
+      )[0],
+    );
+    const h = one(
+      (
+        await db
+          .insert(halls)
+          .values({ branchId: b.id, name: 'H', screenWidthM: 10, screenHeightM: 5, screenXM: 5 })
+          .returning()
+      )[0],
+    );
+    const seat = one(
+      (
+        await db
+          .insert(seats)
+          .values({ hallId: h.id, rowLabel: 'A', number: 1, xM: 1, yM: 1, kind: 'standard' })
+          .returning()
+      )[0],
+    );
+    const m = one(
+      (
+        await db
+          .insert(movies)
+          .values({
+            title: 'M',
+            durationMin: 90,
+            ageRating: 'PG-13',
+            posterUrl: 'p',
+            status: 'now',
+            releaseDate: '2026-11-01',
+          })
+          .returning()
+      )[0],
+    );
+    const show = one(
+      (
+        await db
+          .insert(showtimes)
+          .values({
+            movieId: m.id,
+            hallId: h.id,
+            startsAt: new Date('2026-11-08T11:00:00Z'),
+            priceStandard: 1,
+            pricePremium: 2,
+          })
+          .returning()
+      )[0],
+    );
+    await db.insert(seatHolds).values({
+      showtimeId: show.id,
+      seatId: seat.id,
+      userId: g.body.user.id,
+      expiresAt: new Date('2026-11-08T03:10:00Z'),
+    });
+    const seen: unknown[] = [];
+    hub.subscribe(show.id, (c) => seen.push(c));
+    await request(app)
+      .post('/v1/auth/logout')
+      .send({ refreshToken: g.body.refreshToken })
+      .expect(204);
+    expect(await db.select().from(seatHolds)).toHaveLength(0);
+    expect(seen).toEqual([[{ seatId: seat.id, state: 'free' }]]);
   });
 
   it('rejects missing, garbage and expired access tokens', async () => {
@@ -816,7 +897,7 @@ describe('trusted BFF client ip', () => {
     const { app } = setup();
     const a = { 'x-oc-bff-secret': SECRET, 'x-oc-client-ip': '203.0.113.1' };
     const b = { 'x-oc-bff-secret': SECRET, 'x-oc-client-ip': '203.0.113.2' };
-    for (let i = 0; i < 30; i++) await guest(app, a).expect(200);
+    for (let i = 0; i < 300; i++) await guest(app, a).expect(200);
     await guest(app, a).expect(429);
     await guest(app, b).expect(200);
   });
@@ -824,16 +905,16 @@ describe('trusted BFF client ip', () => {
   it('buckets IPv6 clients by /56 and falls back to the socket for a garbage address', async () => {
     const { app } = setup();
     const h = (ip: string) => ({ 'x-oc-bff-secret': SECRET, 'x-oc-client-ip': ip });
-    for (let i = 0; i < 30; i++) await guest(app, h('2001:db8:0:1::1')).expect(200);
+    for (let i = 0; i < 300; i++) await guest(app, h('2001:db8:0:1::1')).expect(200);
     await guest(app, h('2001:db8:0:ff::2')).expect(429); // same /56
     await guest(app, h('2001:db8:0:100::1')).expect(200); // next /56
-    for (let i = 0; i < 30; i++) await guest(app, h(`not-an-ip-${i}`)).expect(200);
+    for (let i = 0; i < 300; i++) await guest(app, h(`not-an-ip-${i}`)).expect(200);
     await guest(app, h('also garbage')).expect(429); // all of them were the socket's bucket
   });
 
   it('ignores the header with a wrong or missing secret', async () => {
     const { app } = setup();
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 300; i++) {
       await guest(app, { 'x-oc-bff-secret': 'wrong', 'x-oc-client-ip': `203.0.113.${i}` }).expect(
         200,
       );

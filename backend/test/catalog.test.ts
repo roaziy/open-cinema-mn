@@ -200,6 +200,7 @@ describe('catalog', () => {
       .values({
         userId: one(user).id,
         showtimeId: show.id,
+        subtotal: 15000,
         total: 15000,
         idempotencyKey: crypto.randomUUID(),
       })
@@ -256,6 +257,7 @@ describe('catalog', () => {
       .values({
         userId: one(user).id,
         showtimeId: show.id,
+        subtotal: 1,
         total: 1,
         idempotencyKey: crypto.randomUUID(),
       })

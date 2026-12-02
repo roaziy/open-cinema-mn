@@ -88,6 +88,7 @@ async function sell(
     .values({
       userId: one(user).id,
       showtimeId,
+      subtotal: 15000,
       total: 15000,
       idempotencyKey: crypto.randomUUID(),
     })

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SeatMapShowtimeSchema } from './catalog';
+import { CouponCodeSchema, CouponErrorSchema, CouponKindSchema } from './coupon';
 
 /** At most this many seats in one booking. */
 export const MAX_SEATS_PER_BOOKING = 10;
@@ -33,12 +34,58 @@ export const HoldCreateBody = z.object({
 });
 export type HoldCreateBody = z.infer<typeof HoldCreateBody>;
 
+/** The discounts a customer asks for; the server works out what they are worth. */
+const Discounts = {
+  couponCode: CouponCodeSchema.optional(),
+  /** Pay with as many points as allowed (balance, minus other unpaid orders, up to the cap). */
+  usePoints: z.boolean().optional(),
+};
+
 export const BookingCreateBody = z.object({
   holdIds: z.array(z.string().uuid()).min(1).max(MAX_SEATS_PER_BOOKING),
   idempotencyKey: z.string().uuid(),
   contactEmail: z.string().email().optional(),
+  ...Discounts,
 });
 export type BookingCreateBody = z.infer<typeof BookingCreateBody>;
+
+/** `POST /v1/bookings/quote`: the price of the caller's live holds with the asked-for discounts. */
+export const PriceQuoteBody = z.object({
+  holdIds: z.array(z.string().uuid()).min(1).max(MAX_SEATS_PER_BOOKING),
+  ...Discounts,
+});
+export type PriceQuoteBody = z.infer<typeof PriceQuoteBody>;
+
+export const PriceQuoteSchema = z.object({
+  /** Seat prices added up. */
+  subtotal: z.number().int(),
+  /** The applied coupon, or null (none typed, or `couponError` says why not). */
+  coupon: z
+    .object({
+      code: z.string(),
+      kind: CouponKindSchema,
+      value: z.number().int(),
+      discount: z.number().int(),
+    })
+    .nullable(),
+  couponError: CouponErrorSchema.nullable(),
+  /** Null for guests: only signed-in customers have points. */
+  points: z
+    .object({
+      /** Points on the account. */
+      balance: z.number().int().nonnegative(),
+      /** Balance minus points other unpaid orders are using. */
+      available: z.number().int().nonnegative(),
+      /** Most this order may use (half of the amount after the coupon). */
+      cap: z.number().int().nonnegative(),
+      /** Used by this quote: min(available, cap) when asked for, else 0. */
+      used: z.number().int().nonnegative(),
+    })
+    .nullable(),
+  /** What the customer pays: subtotal − coupon discount − points used. */
+  total: z.number().int().nonnegative(),
+});
+export type PriceQuote = z.infer<typeof PriceQuoteSchema>;
 
 export const InvoiceSchema = z.object({
   invoiceId: z.string(),
@@ -55,6 +102,12 @@ export const BookingViewSchema = z.object({
   id: z.string(),
   orderNo: z.string(),
   status: BookingStatusSchema,
+  /** Seat prices before discounts. */
+  subtotal: z.number().int(),
+  couponCode: z.string().nullable(),
+  couponDiscount: z.number().int(),
+  pointsUsed: z.number().int(),
+  /** Paid (or to pay): subtotal − couponDiscount − pointsUsed. */
   total: z.number().int(),
   expiresAt: z.string(),
   seatsLost: z.boolean(),
