@@ -52,7 +52,13 @@ const EnvSchema = z
       .string()
       .regex(/^[A-Z]{2}$/)
       .default('US'),
-    PAYMENT_PROVIDER: z.enum(['mock']).default('mock'),
+    // mock: test screen in the app; byl: real QPay through byl.mn (needs the three BYL_* keys).
+    PAYMENT_PROVIDER: z.enum(['mock', 'byl']).default('mock'),
+    // Byl.mn project: API token (project Settings -> API token), project id (project settings)
+    // and the webhook endpoint's signing secret (Webhooks -> endpoint -> Signing secret).
+    BYL_API_TOKEN: optional(z.string()),
+    BYL_PROJECT_ID: optional(z.string().regex(/^\d+$/, 'is the numeric project id')),
+    BYL_WEBHOOK_SECRET: optional(z.string()),
     // Production refuses the mock provider (anyone can mark an order paid) unless this is set.
     ALLOW_MOCK_PAYMENTS: flag.default(false),
     // Product name used in customer-facing text such as the invoice description.
@@ -71,6 +77,17 @@ const EnvSchema = z
     SEED_ADMIN_PASSWORD: z.string().min(8).default('change-me-admin'),
   })
   .superRefine((e, ctx) => {
+    if (e.PAYMENT_PROVIDER === 'byl') {
+      for (const key of ['BYL_API_TOKEN', 'BYL_PROJECT_ID', 'BYL_WEBHOOK_SECRET'] as const) {
+        if (e[key] === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'is required for PAYMENT_PROVIDER=byl',
+          });
+        }
+      }
+    }
     if (e.NODE_ENV === 'production') {
       for (const key of ['JWT_SECRET', 'QR_SECRET', 'LINK_SECRET'] as const) {
         if (e[key].length < 32) {

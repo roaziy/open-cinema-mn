@@ -21,6 +21,7 @@ import { badRequest, conflict, isUniqueViolation, notFound } from '../lib/errors
 import { signLink, signQr } from '../lib/sign';
 import { withTimeout } from '../lib/timeout';
 import { bookingConfirmedEmail } from '../messages/templates';
+import { BYL_PROVIDER } from '../payments/byl';
 import type { MockRaw } from '../payments/mock';
 import {
   type BookingCreateBody,
@@ -318,7 +319,7 @@ async function ensureInvoice(db: Db, deps: Deps, bookingId: string): Promise<voi
     .insert(payments)
     .values({
       bookingId,
-      provider: env.PAYMENT_PROVIDER,
+      provider: deps.payments.name,
       invoiceId: inv.invoiceId,
       amount: b.total,
       raw,
@@ -378,6 +379,7 @@ export async function bookingView(
       payment && raw && b.status === 'pending'
         ? {
             invoiceId: payment.invoiceId,
+            provider: payment.provider === BYL_PROVIDER ? BYL_PROVIDER : 'mock',
             qrText: raw.qrText,
             deeplinks: raw.deeplinks,
             expiresAt: clampIso(raw.expiresAt, b.expiresAt),

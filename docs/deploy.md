@@ -64,7 +64,7 @@ Set at least these for production (every variable is described in `backend/.env.
 | `DATABASE_SSL`                           | `verify` with `DATABASE_CA_FILE` (recommended), or `require`; see 1.2.1         |
 | `JWT_SECRET`, `QR_SECRET`, `LINK_SECRET` | three different random strings of 32+ characters                                |
 | `BFF_SECRET`                             | random, 32+ characters; the same value goes into the admin web                  |
-| `ALLOW_MOCK_PAYMENTS`                    | `1`; the mock provider is the only one today and production refuses it without this |
+| `PAYMENT_PROVIDER`, `BYL_*`              | `byl` plus `BYL_API_TOKEN`, `BYL_PROJECT_ID`, `BYL_WEBHOOK_SECRET` (credentials.md 6); or `ALLOW_MOCK_PAYMENTS=1` for a mock demo |
 | `APP_NAME`                               | optional product name (default `Open Cinema`)                                   |
 | `API_PUBLIC_URL`                         | `https://api.example.com`                                                       |
 | `WEB_PUBLIC_URL`                         | `https://cinema.example.com`                                                    |
@@ -72,9 +72,9 @@ Set at least these for production (every variable is described in `backend/.env.
 | `TRUST_PROXY`                            | `1` behind one reverse proxy (see 1.5)                                          |
 
 Also set `MESSAGES_PROVIDER` (and optionally `STORAGE_PROVIDER` and Wallet) as described in
-[`credentials.md`](credentials.md), which also covers generating secrets. Payments: `mock` is the only
-provider today; a real one means implementing the `PaymentProvider` interface in
-`backend/src/payments/provider.ts`.
+[`credentials.md`](credentials.md), which also covers generating secrets. Payments: `byl` (QPay through
+byl.mn) needs its webhook `https://<api host>/v1/payments/callback/byl` registered in the Byl
+dashboard (credentials.md 6).
 
 The API reads `backend/.env` (the pm2 file passes `--env-file-if-exists=.env` to node, with
 `backend/` as the working directory). Variables already set in the environment win over the file.
@@ -281,8 +281,8 @@ sweeper`) and the sweeper pays them in its first pass, 30 s after the restart. C
 after 25 s are destroyed and the process exits with code 1 after 28 s at the latest, inside pm2's
 `kill_timeout` of 30 s. A provider call still running at the hard exit is killed; its refund is
 stored as `refunding` and re-claimed by the sweeper after its TTL, so it is retried rather than lost.
-Whether that retry can double-refund depends on the provider honouring an idempotency key, which
-must be confirmed when a real payment provider is added (the mock provider has no such risk).
+Neither provider can double-refund: the mock is idempotent and Byl refunds are paid back by hand
+(the API only logs them).
 
 **pm2 remembers its configuration.** It stores app settings (such as `kill_timeout`) when the
 process is first started, and a reload does not always pick up changes. After the ecosystem file

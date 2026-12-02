@@ -16,6 +16,7 @@ import { createAuthRouter } from './routes/auth';
 import { createBookingsRouter } from './routes/bookings';
 import { createCatalogRouter } from './routes/catalog';
 import { createHoldsRouter } from './routes/holds';
+import { createPaymentCallbackRouter } from './routes/payments';
 import { createStaffRouter } from './routes/staff';
 import { createTicketsRouter } from './routes/tickets';
 import { createTrailerRouter } from './routes/trailer';
@@ -68,6 +69,8 @@ export function createApp(over: Partial<AppDeps> = {}): Express {
     .map((s) => s.trim())
     .filter(Boolean);
   app.use(cors({ origin: origins }));
+  // Before the JSON parser: provider webhooks verify a signature over the raw body.
+  app.use('/v1/payments/callback', createPaymentCallbackRouter(deps));
   app.use(express.json({ limit: '1mb' }));
 
   const v1 = express.Router();

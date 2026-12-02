@@ -109,10 +109,5 @@ export function createBookingsRouter(deps: AppDeps, limiters: Limiters): Router 
     });
   }
 
-  // Stub: the real QPay callback will verify the provider and call confirmBooking.
-  r.post('/payments/callback/:provider', (_req, res) => {
-    res.status(204).end();
-  });
-
   return r;
 }

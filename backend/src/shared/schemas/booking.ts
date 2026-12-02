@@ -89,6 +89,9 @@ export type PriceQuote = z.infer<typeof PriceQuoteSchema>;
 
 export const InvoiceSchema = z.object({
   invoiceId: z.string(),
+  /** mock: test screen with "mark paid"; byl: the deep link opens Byl's QPay page. */
+  provider: z.enum(['mock', 'byl']).default('mock'),
+  /** byl: the payment page URL (scannable from another phone), not a QPay QR payload. */
   qrText: z.string(),
   deeplinks: z.array(z.object({ name: z.string(), url: z.string() })),
   expiresAt: z.string(),

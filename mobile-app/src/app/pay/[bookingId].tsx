@@ -3,7 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { FlaskConical } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/pressable';
@@ -137,6 +137,18 @@ export default function PayScreen() {
     }
   };
 
+  // Byl: the deep link opens Byl's QPay page (QR and bank-app buttons); the poll sees the payment.
+  const payLink = data?.invoice?.provider === 'byl' ? data.invoice.deeplinks[0]?.url : undefined;
+  const openPay = async () => {
+    if (!payLink) return;
+    try {
+      await Linking.openURL(payLink);
+    } catch {
+      haptic.error();
+      showToast(t('pay.openFailed'), 'error');
+    }
+  };
+
   const dead = data && data.status !== 'pending' && data.status !== 'paid';
 
   return (
@@ -185,19 +197,21 @@ export default function PayScreen() {
             { paddingTop: headerHeight + space.lg, paddingBottom: 190 + insets.bottom },
           ]}
         >
-          <View style={styles.testBadge}>
-            <FlaskConical size={16} strokeWidth={1.75} color={colors.warning} />
-            <Text style={styles.testBadgeText}>{t('pay.test')}</Text>
-          </View>
+          {payLink ? null : (
+            <View style={styles.testBadge}>
+              <FlaskConical size={16} strokeWidth={1.75} color={colors.warning} />
+              <Text style={styles.testBadgeText}>{t('pay.test')}</Text>
+            </View>
+          )}
 
           <View style={styles.panel}>
             <View style={styles.qrCard}>
-              <Text style={styles.qrHint}>{t('pay.scan')}</Text>
+              <Text style={styles.qrHint}>{t(payLink ? 'pay.scanOther' : 'pay.scan')}</Text>
               <View
                 style={styles.qr}
                 accessible
                 accessibilityRole="image"
-                accessibilityLabel={t('pay.scan')}
+                accessibilityLabel={t(payLink ? 'pay.scanOther' : 'pay.scan')}
               >
                 <QRCode
                   value={data.invoice?.qrText ?? data.id}
@@ -233,37 +247,43 @@ export default function PayScreen() {
             </View>
           </View>
 
-          {/* A plain list of supported banks, not buttons: nothing here is tappable in the mock. */}
-          <Text style={styles.group}>{t('pay.banks')}</Text>
-          <View style={styles.grid}>
-            {BANKS.map(([id, key]) => (
-              <View key={id} style={styles.bank} accessible accessibilityLabel={t(key)}>
-                <View style={styles.bankTile}>
-                  <Text style={styles.bankInitials}>{initials(t(key))}</Text>
-                </View>
-                <Text style={styles.bankName} numberOfLines={2}>
-                  {t(key)}
-                </Text>
+          {payLink ? (
+            <Text style={styles.sub}>{t('pay.bylHint')}</Text>
+          ) : (
+            <>
+              {/* A plain list of supported banks, not buttons: nothing here is tappable in the mock. */}
+              <Text style={styles.group}>{t('pay.banks')}</Text>
+              <View style={styles.grid}>
+                {BANKS.map(([id, key]) => (
+                  <View key={id} style={styles.bank} accessible accessibilityLabel={t(key)}>
+                    <View style={styles.bankTile}>
+                      <Text style={styles.bankInitials}>{initials(t(key))}</Text>
+                    </View>
+                    <Text style={styles.bankName} numberOfLines={2}>
+                      {t(key)}
+                    </Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
+            </>
+          )}
         </ScrollView>
       )}
 
       {data && !dead ? (
         <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
-          <Text style={styles.barHint}>{t('pay.testHint')}</Text>
+          {payLink ? null : <Text style={styles.barHint}>{t('pay.testHint')}</Text>}
           <Pressable
             style={[styles.cta, (paying || changing) && styles.disabled]}
             disabled={paying || changing}
-            onPress={markPaid}
+            onPress={payLink ? openPay : markPaid}
             accessibilityRole="button"
             accessibilityState={{ busy: paying, disabled: paying }}
           >
             {paying ? (
               <ActivityIndicator color={colors.onAction} />
             ) : (
-              <Text style={styles.ctaText}>{t('pay.markPaid')}</Text>
+              <Text style={styles.ctaText}>{t(payLink ? 'pay.open' : 'pay.markPaid')}</Text>
             )}
           </Pressable>
           <View style={styles.links}>
@@ -276,15 +296,17 @@ export default function PayScreen() {
             >
               <Text style={styles.linkText}>{t('pay.change')}</Text>
             </Pressable>
-            <Pressable
-              disabled={paying || changing}
-              onPress={markFailed}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: paying || changing }}
-            >
-              <Text style={styles.linkText}>{t('pay.mockFail')}</Text>
-            </Pressable>
+            {payLink ? null : (
+              <Pressable
+                disabled={paying || changing}
+                onPress={markFailed}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: paying || changing }}
+              >
+                <Text style={styles.linkText}>{t('pay.mockFail')}</Text>
+              </Pressable>
+            )}
           </View>
         </View>
       ) : null}

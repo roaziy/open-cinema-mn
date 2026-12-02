@@ -457,9 +457,9 @@ describe('paying and confirming', () => {
     expect(again.body.error).toBe('booking_not_pending');
   });
 
-  it('answers the provider callback stub', async () => {
+  it('has no Byl webhook while the mock provider runs', async () => {
     const s = setup();
-    await request(s.app).post('/v1/payments/callback/qpay').send({}).expect(204);
+    await request(s.app).post('/v1/payments/callback/byl').send({}).expect(404);
   });
 });
 

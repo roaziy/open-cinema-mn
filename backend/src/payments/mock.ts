@@ -21,6 +21,8 @@ export type MockRaw = {
  * written by the booking service) and the "bank screen" is the dev endpoint calling `markPaid`.
  */
 export class MockPaymentProvider implements PaymentProvider {
+  readonly name = MOCK_PROVIDER;
+
   constructor(
     private readonly db: Db,
     private readonly clock: () => Date,
