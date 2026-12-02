@@ -9,12 +9,8 @@ import Animated, {
 import { mediaUrl } from '@/lib/http';
 import { Fade } from './fade';
 
-/**
- * The key art's height on a screen this wide (683pt on a 402pt phone): most of the screen, the
- * home hero's next row still peeking under it; capped for tablets. The home hero and the movie
- * page share it, so the art does not jump between them.
- */
-export const keyArtHeight = (width: number): number => Math.min(Math.round(width * 1.7), 760);
+/** The movie page's key art height on a screen this wide: 2:3 like a poster, capped for tablets. */
+export const keyArtHeight = (width: number): number => Math.min(Math.round(width * 1.5), 720);
 
 /**
  * The film's own key art, sharp and edge to edge, fading into `pageColor` at the bottom.

@@ -17,14 +17,19 @@ import type { MovieSummary } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 import { Fade } from './fade';
-import { KeyArt, keyArtHeight } from './key-art';
+import { KeyArt } from './key-art';
 import { blurbOf, MovieMeta, MovieTitle } from './movie-headline';
 import { Pressable } from './pressable';
 
 /** Room under the button for the page dots. */
 const DOTS_ROOM = 38;
-/** The hero's height: the movie page's key art, then the dots. */
-export const heroHeight = (width: number): number => keyArtHeight(width) + DOTS_ROOM;
+/**
+ * The hero's art: taller than the movie page's (683pt on a 402pt phone), most of the screen with
+ * the next row's heading still peeking under it; capped for tablets.
+ */
+const heroArtHeight = (width: number): number => Math.min(Math.round(width * 1.7), 760);
+/** The hero's height: its art, then the dots. */
+export const heroHeight = (width: number): number => heroArtHeight(width) + DOTS_ROOM;
 /** How far a pull-down may stretch a page's backdrop upward before it is clipped. */
 const STRETCH_ROOM = 1000;
 /** How long a film stays up before the pager moves on by itself. */
@@ -137,7 +142,7 @@ function Page({
   const book = () => router.push(`/movie/${movie.id}/showtimes`);
   // The movie page's header, page by page: the film's clean key art (no printed title) filling the
   // hero, its logo, facts and blurb on the art's foot, then the button.
-  const artH = keyArtHeight(width);
+  const artH = heroArtHeight(width);
   const blurb = blurbOf(movie);
   return (
     <View style={{ width, height: heroHeight(width) }}>

@@ -59,7 +59,7 @@ export default function MovieScreen() {
   const date = picked ?? showDays[0] ?? (days[0] as string);
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState(0);
-  // As tall as the home hero's art, so the art carries the top of the page.
+  // 2:3 like a poster, so the art carries the top of the page.
   const artHeight = keyArtHeight(width);
   const preferred = useBranchId();
   const shows = useShowtimes(id, date);
