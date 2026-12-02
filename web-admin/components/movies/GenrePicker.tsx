@@ -23,7 +23,9 @@ export function GenrePicker({
 }) {
   const byId = new Map(genres.map((g) => [g.id, g]));
   const full = value.length >= MAX_MOVIE_GENRES;
-  const offered = genres.filter((g) => !g.hidden && !value.includes(g.id));
+  const offered = genres
+    .filter((g) => !g.hidden && !value.includes(g.id))
+    .sort((a, b) => a.nameMn.localeCompare(b.nameMn, 'mn'));
 
   return (
     <div id={id} className="space-y-3 rounded-card border border-hairline bg-raised p-3">

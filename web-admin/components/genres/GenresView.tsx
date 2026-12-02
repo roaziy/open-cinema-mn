@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { IconChevronDown, IconChevronUp, IconPen, IconPlus } from '@/components/icons';
+import { IconPen, IconPlus } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { Confirm } from '@/components/ui/Confirm';
 import { Drawer } from '@/components/ui/Drawer';
@@ -14,13 +14,12 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { call, messageOf } from '@/lib/client-api';
 import type { AdminGenre } from '@/lib/shared';
 
-/** The picker shows genres in this order; sort values are re-spaced by 10 on every move. */
-const STEP = 10;
-
 type Editing = { genre: AdminGenre | null } | null;
 
-export function GenresView({ genres }: { genres: AdminGenre[] }) {
+export function GenresView({ genres: listed }: { genres: AdminGenre[] }) {
   const router = useRouter();
+  // Alphabetical: a film's main genre is simply the one picked first, so the list has no order.
+  const genres = [...listed].sort((a, b) => a.nameMn.localeCompare(b.nameMn, 'mn'));
   const [editing, setEditing] = useState<Editing>(null);
   const [nameMn, setNameMn] = useState('');
   const [nameEn, setNameEn] = useState('');
@@ -72,25 +71,6 @@ export function GenresView({ genres }: { genres: AdminGenre[] }) {
     });
   }
 
-  function move(index: number, by: -1 | 1) {
-    const next = [...genres];
-    const [item] = next.splice(index, 1);
-    if (!item) return;
-    next.splice(index + by, 0, item);
-    setListError(null);
-    start(async () => {
-      try {
-        for (const [i, g] of next.entries()) {
-          const sort = (i + 1) * STEP;
-          if (g.sort !== sort) await call('PATCH', `/admin/genres/${g.id}`, { sort });
-        }
-      } catch (err) {
-        setListError(messageOf(err));
-      }
-      router.refresh();
-    });
-  }
-
   function remove(g: AdminGenre) {
     setListError(null);
     start(async () => {
@@ -128,7 +108,6 @@ export function GenresView({ genres }: { genres: AdminGenre[] }) {
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead>
               <tr className="border-b border-hairline text-xs text-muted">
-                <th className="w-24 px-4 py-3 font-medium">Дараалал</th>
                 <th className="px-4 py-3 font-medium">Монгол нэр</th>
                 <th className="px-4 py-3 font-medium">Англи нэр</th>
                 <th className="px-4 py-3 text-right font-medium">Кино</th>
@@ -137,32 +116,8 @@ export function GenresView({ genres }: { genres: AdminGenre[] }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
-              {genres.map((g, i) => (
+              {genres.map((g) => (
                 <tr key={g.id} className={g.hidden ? 'text-muted' : undefined}>
-                  <td className="px-4 py-2">
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-8 px-0"
-                        disabled={pending || i === 0}
-                        onClick={() => move(i, -1)}
-                        aria-label={`${g.nameMn}-г дээш`}
-                      >
-                        <IconChevronUp size={16} aria-hidden />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-8 px-0"
-                        disabled={pending || i === genres.length - 1}
-                        onClick={() => move(i, 1)}
-                        aria-label={`${g.nameMn}-г доош`}
-                      >
-                        <IconChevronDown size={16} aria-hidden />
-                      </Button>
-                    </div>
-                  </td>
                   <td className="px-4 py-2.5 font-medium text-ink">{g.nameMn}</td>
                   <td className="px-4 py-2.5">{g.nameEn}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{g.movieCount}</td>
