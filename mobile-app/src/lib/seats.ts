@@ -112,6 +112,8 @@ export function useSeatActions(showtimeId: string, t: (key: TKey) => string, pat
                 // The seat is part of an unpaid order: finish or let that order lapse.
                 showToast(t('checkout.pendingOrder'), 'error', 5000);
                 router.push(`/pay/${mine.bookingId}`);
+              } else if (e instanceof ApiError && e.status === 429) {
+                showToast(t('seats.busyToast'), 'error');
               } else {
                 showToast(t('seats.failedToast'), 'error');
               }
@@ -160,6 +162,8 @@ export function useSeatActions(showtimeId: string, t: (key: TKey) => string, pat
             showToast(t('seats.closedToast'), 'error');
           } else if (e instanceof ApiError && e.code === 'too_many_seats') {
             showToast(t('seats.maxToast'), 'error');
+          } else if (e instanceof ApiError && e.status === 429) {
+            showToast(t('seats.busyToast'), 'error');
           } else {
             showToast(t('seats.failedToast'), 'error');
           }

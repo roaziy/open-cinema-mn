@@ -37,20 +37,30 @@ export function useSeatStream(showtimeId: string | null | undefined) {
     id: string;
     seats: Record<string, SeatLiveState>;
     status: SeatStreamStatus;
+    /** A snapshot has arrived: seats missing from `seats` are free (the server lists only non-free ones). */
+    synced: boolean;
   } | null>(null);
 
   useEffect(() => {
     if (!showtimeId) return;
 
     const patch = (
-      update: (cur: { seats: Record<string, SeatLiveState>; status: SeatStreamStatus }) => {
+      update: (cur: {
         seats: Record<string, SeatLiveState>;
         status: SeatStreamStatus;
+        synced: boolean;
+      }) => {
+        seats: Record<string, SeatLiveState>;
+        status: SeatStreamStatus;
+        synced?: boolean;
       },
     ) =>
       setLive((prev) => {
-        const cur = prev?.id === showtimeId ? prev : { seats: {}, status: 'connecting' as const };
-        return { id: showtimeId, ...update(cur) };
+        const cur =
+          prev?.id === showtimeId
+            ? prev
+            : { seats: {}, status: 'connecting' as const, synced: false };
+        return { id: showtimeId, synced: cur.synced, ...update(cur) };
       });
 
     const es = new EventSource<'snapshot' | 'delta' | 'ping'>(
@@ -123,7 +133,7 @@ export function useSeatStream(showtimeId: string | null | undefined) {
       if (!list.success) return;
       const seats = Object.fromEntries(list.data.map((s) => [s.seatId, s.state]));
       attempt = 0;
-      patch(() => ({ seats, status: 'live' }));
+      patch(() => ({ seats, status: 'live', synced: true }));
     });
 
     es.addEventListener('delta', (e) => {
@@ -159,7 +169,7 @@ export function useSeatStream(showtimeId: string | null | undefined) {
         const cur =
           prev?.id === showtimeId
             ? prev
-            : { id: showtimeId, seats: {}, status: 'connecting' as const };
+            : { id: showtimeId, seats: {}, status: 'connecting' as const, synced: false };
         const seats = { ...cur.seats };
         for (const c of changes) seats[c.seatId] = c.state;
         return { ...cur, seats };
@@ -172,6 +182,7 @@ export function useSeatStream(showtimeId: string | null | undefined) {
   return {
     seats: current?.seats ?? EMPTY,
     status: current?.status ?? ('connecting' as SeatStreamStatus),
+    synced: current?.synced ?? false,
     patch,
   };
 }

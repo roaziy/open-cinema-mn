@@ -82,9 +82,11 @@ describe('ticket cache', () => {
     expect(listFrom(c, 'upcoming')).toBeNull();
   });
 
-  it('treats only no-connection and server errors as offline', () => {
+  it('treats only no-connection, timeout, rate-limit and server errors as offline', () => {
     expect(isOfflineError({ status: 0 })).toBe(true);
     expect(isOfflineError({ status: 503 })).toBe(true);
+    expect(isOfflineError({ status: 408 })).toBe(true);
+    expect(isOfflineError({ status: 429 })).toBe(true);
     expect(isOfflineError({ status: 404 })).toBe(false);
     expect(isOfflineError({ status: 401 })).toBe(false);
     expect(isOfflineError(new Error('x'))).toBe(false);

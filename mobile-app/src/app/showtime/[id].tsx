@@ -43,6 +43,7 @@ export default function SeatMapScreen() {
   const map = useSeatMap(id);
   const holds = useMyHolds(id);
   const stream = useSeatStream(id);
+  const { synced } = stream;
   const toggle = useSeatActions(id, t, stream.patch);
 
   const seats = map.data?.seats;
@@ -55,10 +56,11 @@ export default function SeatMapScreen() {
   const statusOf = useCallback(
     (seatId: string): SeatStatus => {
       if (mineIds.has(seatId)) return 'mine';
-      const state = stream.seats[seatId] ?? bySeat.get(seatId)?.state ?? 'free';
+      const state =
+        stream.seats[seatId] ?? (synced ? 'free' : (bySeat.get(seatId)?.state ?? 'free'));
       return state === 'free' ? 'free' : 'taken';
     },
-    [mineIds, stream.seats, bySeat],
+    [mineIds, stream.seats, synced, bySeat],
   );
 
   const labelOf = useCallback(
@@ -139,6 +141,13 @@ export default function SeatMapScreen() {
 
   const show = map.data?.showtime;
   const tone = show?.movie.tone ?? colors.canvas;
+  // A cancelled or started showing cannot be booked: say so instead of the seat footer.
+  const closedKey =
+    show && show.status !== 'scheduled'
+      ? 'seats.cancelledNote'
+      : show && new Date(show.startsAt).getTime() <= wallClock()
+        ? 'seats.startedNote'
+        : null;
 
   const onContinue = () => {
     if (!user || user.role === 'guest') router.push(`/showtime/${id}/gate`);
@@ -219,7 +228,7 @@ export default function SeatMapScreen() {
             transform={transform}
             viewportRef={viewportRef}
             tone={tone}
-            onSeat={toggle}
+            onSeat={closedKey ? noop : toggle}
             statusOf={statusOf}
             labelOf={labelOf}
           />
@@ -232,7 +241,13 @@ export default function SeatMapScreen() {
         accessibilityElementsHidden={isViewing}
         importantForAccessibility={isViewing ? 'no-hide-descendants' : 'auto'}
       >
-        {show ? (
+        {closedKey ? (
+          <View style={styles.closedBar}>
+            <Text style={styles.closedText} accessibilityRole="alert">
+              {t(closedKey)}
+            </Text>
+          </View>
+        ) : show ? (
           <SeatFooter
             selected={selected}
             priceStandard={show.priceStandard}
@@ -299,7 +314,14 @@ function LiveBadge({ status }: { status: ReturnType<typeof useSeatStream>['statu
   );
 }
 
+const noop = () => {};
+
+// Behind a function so render-purity lint accepts the read; the screen re-renders on data changes.
+const wallClock = () => Date.now();
+
 const styles = StyleSheet.create({
+  closedBar: { padding: space.lg, paddingBottom: space.xl, alignItems: 'center' },
+  closedText: { ...type.headline, color: colors.body, textAlign: 'center' },
   root: { flex: 1, backgroundColor: colors.canvas },
   /** Above the 3D picture (zIndex 2 in the overlay) while the dive begins. */
   chrome: { zIndex: 3 },

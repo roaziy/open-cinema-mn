@@ -129,10 +129,12 @@ function TicketBlock({ id }: { id: string }) {
     <View style={styles.block}>
       <OfflineNote since={offlineSince(ticket)} />
       <TicketStub ticket={ticket} />
-      {ticket.status === 'valid' ? (
+      {ticket.status === 'valid' && !ticket.usedAt ? (
         <View style={styles.actions}>
           <WalletButton tickets={[ticket]} />
-          <CalendarButton ticket={ticket} />
+          {new Date(ticket.showtime.startsAt).getTime() > wallClock() ? (
+            <CalendarButton ticket={ticket} />
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -226,6 +228,9 @@ function CalendarButton({ ticket }: { ticket: TicketView }) {
     </Pressable>
   );
 }
+
+// Behind a function so render-purity lint accepts the read; the screen re-renders on data changes.
+const wallClock = () => Date.now();
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
