@@ -1,10 +1,10 @@
-import { BadgeCheck, Mail, Phone } from 'lucide-react-native';
+import { BadgeCheck, Mail, PenLine, Phone } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EmailEditor } from '@/components/email-editor';
 import { Field } from '@/components/field';
 import { Pressable } from '@/components/pressable';
-import { ICON_STROKE, SettingsRow, SettingsSection } from '@/components/settings-list';
+import { SettingsRow, SettingsSection } from '@/components/settings-list';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
@@ -21,6 +21,7 @@ export default function AccountScreen() {
   const saved = user?.name ?? '';
   const [name, setName] = useState(saved);
   const [busy, setBusy] = useState(false);
+  const [editingEmail, setEditingEmail] = useState(false);
   const trimmed = name.trim();
   const dirty = trimmed.length > 0 && trimmed !== saved;
 
@@ -84,17 +85,29 @@ export default function AccountScreen() {
         <SettingsRow
           icon={Mail}
           label={t('profile.email')}
-          value={user.email ?? t('account.emailMissing')}
+          detail={user.email ?? t('account.emailMissing')}
+          trailing={
+            user.email && user.emailVerified ? (
+              // The status sits on the row it describes, not as loose text under the card.
+              <View style={styles.verified}>
+                <BadgeCheck size={14} color={colors.success} strokeWidth={2} />
+                <Text style={styles.verifiedText}>{t('profile.verified')}</Text>
+              </View>
+            ) : undefined
+          }
+        />
+        <SettingsRow
+          icon={PenLine}
+          label={t(user.email ? 'profile.emailChange' : 'profile.emailAdd')}
+          onPress={() => setEditingEmail(true)}
         />
       </SettingsSection>
-      {user.email && user.emailVerified ? (
-        <View style={styles.verified}>
-          <BadgeCheck size={16} color={colors.success} strokeWidth={ICON_STROKE} />
-          <Text style={styles.verifiedText}>{t('profile.verified')}</Text>
-        </View>
-      ) : null}
 
-      <EmailEditor hasEmail={!!user.email} />
+      <EmailEditor
+        hasEmail={!!user.email}
+        open={editingEmail}
+        onOpenChange={setEditingEmail}
+      />
     </ScrollView>
   );
 }
@@ -116,9 +129,11 @@ const styles = StyleSheet.create({
   verified: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.xs,
-    marginTop: -space.sm,
-    marginLeft: space.xs,
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: `${colors.success}1F`,
   },
-  verifiedText: { ...type.caption, color: colors.success },
+  verifiedText: { ...type.footnote, color: colors.success },
 });

@@ -23,6 +23,8 @@ export function EmailEditor({
   defaultOpen = false,
   initialEmail = '',
   onDone,
+  open: openProp,
+  onOpenChange,
 }: {
   hasEmail: boolean;
   /** Start in the entry form and never collapse (the required-email screen). */
@@ -31,9 +33,13 @@ export function EmailEditor({
   initialEmail?: string;
   /** Called once the code is accepted and the email is saved. */
   onDone?: () => void;
+  /** Opened and closed by the screen (a row there opens it); no link of its own then. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(defaultOpen);
+  const [openState, setOpen] = useState(defaultOpen);
+  const open = openProp ?? openState;
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState(initialEmail);
   const [error, setError] = useState<string | null>(null);
@@ -41,13 +47,15 @@ export function EmailEditor({
   const normalized = normalizeEmail(email);
 
   const close = () => {
-    setOpen(defaultOpen);
+    if (openProp !== undefined) onOpenChange?.(false);
+    else setOpen(defaultOpen);
     setStep('email');
     setEmail(initialEmail);
     setError(null);
   };
 
   if (!open) {
+    if (openProp !== undefined) return null;
     return (
       <Pressable style={styles.linkRow} onPress={() => setOpen(true)} accessibilityRole="button">
         <Text style={styles.link}>{t(hasEmail ? 'profile.emailChange' : 'profile.emailAdd')}</Text>

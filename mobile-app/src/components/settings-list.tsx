@@ -32,13 +32,23 @@ type RowProps = {
   value?: string;
   /** A second, muted line under the label (an address); the row grows to fit it. */
   detail?: string;
+  /** Something small at the end of the row instead of a value (a status pill). */
+  trailing?: ReactNode;
   onPress?: () => void;
   /** Hide the trailing chevron (a row that acts in place). */
   noChevron?: boolean;
 };
 
 /** Icon, label, optional muted value, chevron. 54 pt tall (taller with a detail line). */
-export function SettingsRow({ icon: Icon, label, value, detail, onPress, noChevron }: RowProps) {
+export function SettingsRow({
+  icon: Icon,
+  label,
+  value,
+  detail,
+  trailing,
+  onPress,
+  noChevron,
+}: RowProps) {
   const body = (
     <>
       <Icon size={20} color={colors.muted} strokeWidth={ICON_STROKE} />
@@ -61,6 +71,7 @@ export function SettingsRow({ icon: Icon, label, value, detail, onPress, noChevr
           {value}
         </Text>
       ) : null}
+      {trailing}
       {onPress && !noChevron ? (
         <ChevronRight size={18} color={colors.muted} strokeWidth={ICON_STROKE} />
       ) : null}
