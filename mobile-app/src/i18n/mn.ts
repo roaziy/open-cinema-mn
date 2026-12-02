@@ -151,7 +151,6 @@ export const mn = {
   'checkout.method': 'Төлбөрийн хэлбэр',
   'checkout.qpay': 'QPay',
   'checkout.qpayHint': 'Банкны апп-аар QR уншуулж төлнө.',
-  'checkout.testMode': 'Туршилтын горим: бодит мөнгө шилжихгүй.',
   'checkout.receipt': 'Баримт илгээх имэйл',
   'checkout.receiptNone': 'Имэйл нэмбэл баримт ирнэ',
   'checkout.receiptAdd': 'Профайлд нэмэх',

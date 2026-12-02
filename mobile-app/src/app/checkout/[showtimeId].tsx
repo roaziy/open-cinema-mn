@@ -447,7 +447,6 @@ export default function CheckoutScreen() {
             ) : null}
           </View>
 
-          <Text style={styles.testNote}>{t('checkout.testMode')}</Text>
         </ScrollView>
       )}
 
@@ -554,7 +553,6 @@ const styles = StyleSheet.create({
   couponErr: { ...type.caption, color: colors.danger },
   pointsRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   link: { ...type.bodyMedium, color: colors.action },
-  testNote: { ...type.caption, color: colors.muted, textAlign: 'center', marginTop: space.sm },
   bar: {
     position: 'absolute',
     left: 0,

@@ -152,7 +152,6 @@ export const en: Record<TKey, string> = {
   'checkout.method': 'Payment method',
   'checkout.qpay': 'QPay',
   'checkout.qpayHint': 'Scan the QR with your bank app.',
-  'checkout.testMode': 'Test mode: no real money moves.',
   'checkout.receipt': 'Receipt email',
   'checkout.receiptNone': 'Add an email to get a receipt',
   'checkout.receiptAdd': 'Add in profile',
