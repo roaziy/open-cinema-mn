@@ -11,7 +11,7 @@ import {
   tickets,
   users,
 } from '../src/db/schema';
-import { MovieDetailSchema } from '../src/shared';
+import { MovieDetailSchema, MovieShowtimesSchema } from '../src/shared';
 import { fixedClock, makeTestApp, one, resetDb } from './helpers';
 
 // 12:00 in Ulaanbaatar on 2026-11-08
@@ -152,30 +152,41 @@ describe('movie lists', () => {
     expect(list[0]?.trailerUrl).toBe('https://youtu.be/Hotxxxx');
   });
 
-  it("lists a cinema's films with a scheduled show still ahead, showing first", async () => {
+  it("gives a cinema's day: each film with its shows still ahead, earliest first", async () => {
     const here = await hallWithSeats(1);
     const there = await hallWithSeats(1);
-    const older = await film('Older', 'now', '2026-10-01');
-    const newer = await film('Newer', 'now', '2026-11-01');
-    const pre = await film('Pre', 'soon', '2026-12-01');
+    const late = await film('Late', 'now', '2026-10-01');
+    const early = await film('Early', 'soon', '2026-12-01');
     const elsewhere = await film('Elsewhere', 'now', '2026-11-02');
-    const past = await film('Past', 'now', '2026-11-03');
-    const cancelled = await film('Cancelled', 'now', '2026-11-04');
     const gone = await film('Gone', 'archived', '2026-11-05');
-    await show(older.id, here.hallId, '2026-11-09T11:00:00Z');
-    await show(newer.id, here.hallId, '2026-11-08T11:00:00Z');
-    await show(pre.id, here.hallId, '2026-12-01T11:00:00Z');
-    await show(elsewhere.id, there.hallId, '2026-11-09T11:00:00Z');
-    await show(past.id, here.hallId, '2026-11-08T02:00:00Z'); // already started
-    await show(cancelled.id, here.hallId, '2026-11-09T12:00:00Z', { status: 'cancelled' });
-    await show(gone.id, here.hallId, '2026-11-09T13:00:00Z');
-    const { branchId } = here;
+    await show(late.id, here.hallId, '2026-11-08T13:00:00Z'); // 21:00 UB
+    await show(late.id, here.hallId, '2026-11-08T11:00:00Z'); // 19:00 UB
+    await show(early.id, here.hallId, '2026-11-08T06:00:00Z'); // 14:00 UB
+    await show(early.id, here.hallId, '2026-11-08T02:00:00Z'); // already started
+    await show(early.id, here.hallId, '2026-11-08T12:00:00Z', { status: 'cancelled' });
+    await show(early.id, here.hallId, '2026-11-09T06:00:00Z'); // next day
+    await show(elsewhere.id, there.hallId, '2026-11-08T09:00:00Z');
+    await show(gone.id, here.hallId, '2026-11-08T09:00:00Z');
 
     const app = makeTestApp({ clock });
-    const res = await request(app).get(`/v1/branches/${branchId}/movies`).expect(200);
-    expect(res.body.map((m: { title: string }) => m.title)).toEqual(['Newer', 'Older', 'Pre']);
-    await request(app).get('/v1/branches/not-a-uuid/movies').expect(404);
-    await request(app).get('/v1/branches/00000000-0000-4000-8000-000000000000/movies').expect(404);
+    const res = await request(app)
+      .get(`/v1/branches/${here.branchId}/showtimes?date=2026-11-08`)
+      .expect(200);
+    const day = MovieShowtimesSchema.array().parse(res.body);
+    expect(day.map((d) => d.movie.title)).toEqual(['Early', 'Late']);
+    expect(day[0]?.showtimes.map((x) => x.startsAt)).toEqual(['2026-11-08T06:00:00.000Z']);
+    expect(day[1]?.showtimes.map((x) => x.startsAt)).toEqual([
+      '2026-11-08T11:00:00.000Z',
+      '2026-11-08T13:00:00.000Z',
+    ]);
+    const next = await request(app)
+      .get(`/v1/branches/${here.branchId}/showtimes?date=2026-11-09`)
+      .expect(200);
+    expect(next.body.map((d: { movie: { title: string } }) => d.movie.title)).toEqual(['Early']);
+    await request(app).get('/v1/branches/not-a-uuid/showtimes').expect(404);
+    await request(app)
+      .get('/v1/branches/00000000-0000-4000-8000-000000000000/showtimes')
+      .expect(404);
   });
 
   it('trends nothing when there are no films', async () => {

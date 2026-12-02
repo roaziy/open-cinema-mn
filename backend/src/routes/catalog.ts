@@ -8,7 +8,7 @@ import { validate } from '../lib/http';
 import type { Limiters } from '../lib/rate-limit';
 import { heldCount, SLOT_COLUMNS, toBranch, toSlot, toSummary } from '../services/catalog-views';
 import { nonFreeSeats } from '../services/seat-state';
-import type { MovieDetail, SeatDelta, SeatMap } from '../shared';
+import type { MovieDetail, MovieShowtimes, SeatDelta, SeatMap } from '../shared';
 import { ubDate, ubDayRange } from '../shared';
 
 const HEARTBEAT_MS = 20_000;
@@ -42,35 +42,49 @@ export function createCatalogRouter(deps: AppDeps, limiters: Limiters): Router {
     res.json(rows.map(toBranch));
   });
 
-  // The films a cinema has a scheduled show of still ahead: showing first, then not yet open,
-  // each in release order (newest showing first, soonest opening first).
-  r.get('/branches/:id/movies', async (req, res) => {
+  // One cinema's day: each film with its showtimes still ahead that UB day, the film with the
+  // earliest show first.
+  r.get('/branches/:id/showtimes', validate(ShowtimesQuery, 'query'), async (req, res) => {
     const id = String(req.params.id);
     if (!UUID.safeParse(id).success) throw notFound();
     const [b] = await db.select({ id: branches.id }).from(branches).where(eq(branches.id, id));
     if (!b) throw notFound();
-    const shown = db
-      .select({ one: sql`1` })
+    const now = clock();
+    const { date } = res.locals.query as z.infer<typeof ShowtimesQuery>;
+    const { start, end } = ubDayRange(date ?? ubDate(now));
+    const rows = await db
+      .select({ ...SLOT_COLUMNS, held: heldCount(now), movieId: showtimes.movieId })
       .from(showtimes)
       .innerJoin(halls, eq(halls.id, showtimes.hallId))
+      .innerJoin(movies, eq(movies.id, showtimes.movieId))
       .where(
         and(
-          eq(showtimes.movieId, movies.id),
           eq(halls.branchId, id),
           eq(showtimes.status, 'scheduled'),
-          gt(showtimes.startsAt, clock()),
+          inArray(movies.status, ['now', 'soon']),
+          gt(showtimes.startsAt, now),
+          sql`${showtimes.startsAt} >= ${start.toISOString()}::timestamptz`,
+          sql`${showtimes.startsAt} < ${end.toISOString()}::timestamptz`,
         ),
-      );
-    const rows = await db
-      .select()
-      .from(movies)
-      .where(and(inArray(movies.status, ['now', 'soon']), exists(shown)))
-      .orderBy(
-        desc(sql`${movies.status} = 'now'`),
-        sql`case when ${movies.status} = 'now' then ${movies.releaseDate} end desc nulls last`,
-        asc(movies.releaseDate),
-      );
-    res.json(rows.map(toSummary));
+      )
+      .orderBy(asc(showtimes.startsAt));
+    const movieIds = [...new Set(rows.map((x) => x.movieId))];
+    const movieRows = movieIds.length
+      ? await db.select().from(movies).where(inArray(movies.id, movieIds))
+      : [];
+    const byId = new Map(movieRows.map((m) => [m.id, m]));
+    const day: MovieShowtimes[] = movieIds.flatMap((movieId) => {
+      const m = byId.get(movieId);
+      return m
+        ? [
+            {
+              movie: toSummary(m),
+              showtimes: rows.filter((x) => x.movieId === movieId).map(toSlot),
+            },
+          ]
+        : [];
+    });
+    res.json(day);
   });
 
   r.get('/movies', validate(MovieListQuery, 'query'), async (_req, res) => {

@@ -58,6 +58,13 @@ export const BranchShowtimesSchema = z.object({
 });
 export type BranchShowtimes = z.infer<typeof BranchShowtimesSchema>;
 
+/** One film's showtimes at one cinema on one day (a cinema's day lists these). */
+export const MovieShowtimesSchema = z.object({
+  movie: MovieSummarySchema,
+  showtimes: z.array(ShowtimeSlotSchema),
+});
+export type MovieShowtimes = z.infer<typeof MovieShowtimesSchema>;
+
 export const SeatStateValueSchema = z.enum(['free', 'held', 'sold']);
 export type SeatStateValue = z.infer<typeof SeatStateValueSchema>;
 
