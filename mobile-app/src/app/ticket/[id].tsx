@@ -25,15 +25,13 @@ import { addToCalendar, addToWallet } from '@/lib/ticket-actions';
 import { showToast } from '@/lib/toast';
 import type { BookingView, TicketView } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
+import { type } from '@/theme/type';
 import { AddPassButton, canAddPasses } from '../../../modules/wallet-pass/src';
 
 export { ScreenError as ErrorBoundary } from '@/components/state-views';
 
 /** Apple's own Wallet button, when this build has the module and the device can add passes. */
 const NativeWallet = AddPassButton && canAddPasses() ? AddPassButton : null;
-/** Fill and ink Apple draws in its dark Wallet button; the Calendar button copies them. */
-const PASS_FILL = '#1D1E1E';
-const PASS_INK = '#FFFFFF';
 
 /** One ticket, or the printed receipt of a booking when opened right after paying (`?booking=`). */
 export default function TicketScreen() {
@@ -172,17 +170,18 @@ function WalletButton({ tickets }: { tickets: TicketView[] }) {
   };
 
   if (NativeWallet) {
-    // Apple draws the button, its artwork and its label; the frame (height, radius) is the app's.
+    // Apple's button as Apple draws it (shape, artwork, label): the outlined variant, which is the
+    // one for dark backgrounds. The app only gives it a height.
     return (
-      <View style={[styles.action, styles.walletFrame, busy && styles.busy]}>
-        <NativeWallet variant="black" onPress={wallet} style={styles.passButton} />
+      <View style={[styles.wallet, busy && styles.busy]}>
+        <NativeWallet variant="blackOutline" onPress={wallet} style={StyleSheet.absoluteFill} />
       </View>
     );
   }
   if (process.env.EXPO_OS !== 'ios') return null;
   return (
     <Pressable
-      style={[styles.action, busy && styles.busy]}
+      style={[styles.wallet, styles.walletFallback, busy && styles.busy]}
       onPress={wallet}
       disabled={busy}
       accessibilityRole="button"
@@ -191,7 +190,7 @@ function WalletButton({ tickets }: { tickets: TicketView[] }) {
       {busy ? (
         <ActivityIndicator color={colors.ink} />
       ) : (
-        <Text style={styles.passLabel}>{t('ticket.wallet')}</Text>
+        <Text style={styles.walletLabel}>{t('ticket.wallet')}</Text>
       )}
     </Pressable>
   );
@@ -222,9 +221,10 @@ function CalendarButton({ ticket }: { ticket: TicketView }) {
   };
 
   return (
-    <Pressable style={styles.action} onPress={calendar} accessibilityRole="button">
-      <CalendarPlus size={23} strokeWidth={2} color={PASS_INK} />
-      <Text style={styles.passLabel}>{t('ticket.calendar')}</Text>
+    // A quiet link under Apple's button: a second filled button beside it read as a copy of Apple's.
+    <Pressable style={styles.calendar} onPress={calendar} accessibilityRole="button">
+      <CalendarPlus size={19} strokeWidth={2} color={colors.action} />
+      <Text style={styles.calendarLabel}>{t('ticket.calendar')}</Text>
     </Pressable>
   );
 }
@@ -236,22 +236,24 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   pad: { paddingHorizontal: space.lg, gap: space.xxl },
   block: { gap: space.md },
-  actions: { gap: space.sm },
-  // Twin of Apple's dark PKAddPassButton at this height (measured on device): same fill, a 20 pt
-  // tall glyph, a 20 pt system-font label 10 pt after it.
-  action: {
+  actions: { gap: space.xs },
+  wallet: { height: 50 },
+  // Only when this build lacks the native button: the app's own card button.
+  walletFallback: {
     borderCurve: 'continuous',
-    height: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.card,
+    backgroundColor: colors.raised,
+  },
+  walletLabel: { ...type.bodyMedium, color: colors.ink },
+  busy: { opacity: 0.6 },
+  calendar: {
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    borderRadius: radius.card,
-    backgroundColor: PASS_FILL,
+    gap: space.sm,
   },
-  busy: { opacity: 0.6 },
-  walletFrame: { overflow: 'hidden' },
-  passButton: StyleSheet.absoluteFill,
-  // The system font, like Apple's label: a real weight, not a synthesized one.
-  passLabel: { fontSize: 20, fontWeight: '600', color: PASS_INK },
+  calendarLabel: { ...type.bodyMedium, color: colors.action },
 });
