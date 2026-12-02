@@ -76,6 +76,10 @@ export default function PayScreen() {
     data?.invoice?.provider === 'byl' && data.invoice.deeplinks[0]
       ? `${data.invoice.deeplinks[0].url}${data.invoice.deeplinks[0].url.includes('?') ? '&' : '?'}theme=dark`
       : undefined;
+  // The test screen (QR, "mark paid") only for the mock provider, by name: a paid booking carries
+  // no invoice at all, and reading "no Byl link" as "mock" flashed the test screen after a real
+  // payment while the tickets were on their way.
+  const mock = data?.invoice?.provider === 'mock';
   const sheetOpen = useRef(false);
   const refetch = booking.refetch;
   const openPay = useCallback(async () => {
@@ -195,6 +199,11 @@ export default function PayScreen() {
         <View style={[styles.pad, { paddingTop: headerHeight + space.lg }]}>
           <Skeleton height={300} radius={radius.card} />
         </View>
+      ) : data.status === 'paid' ? (
+        <View style={[styles.center, styles.pad, { paddingTop: headerHeight }]}>
+          <ActivityIndicator color={colors.ink} />
+          <Text style={styles.deadTitle}>{t('pay.confirmed')}</Text>
+        </View>
       ) : dead ? (
         <View style={[styles.center, styles.pad, { paddingTop: headerHeight }]}>
           <Text style={styles.deadTitle}>
@@ -222,16 +231,16 @@ export default function PayScreen() {
             { paddingTop: headerHeight + space.lg, paddingBottom: 190 + insets.bottom },
           ]}
         >
-          {payLink ? null : (
+          {mock ? (
             <View style={styles.testBadge}>
               <FlaskConical size={16} strokeWidth={1.75} color={colors.warning} />
               <Text style={styles.testBadgeText}>{t('pay.test')}</Text>
             </View>
-          )}
+          ) : null}
 
           <View style={styles.panel}>
             <View style={styles.qrCard}>
-              {payLink ? null : (
+              {mock ? (
                 <>
                   <Text style={styles.qrHint}>{t('pay.scan')}</Text>
                   <View
@@ -249,7 +258,7 @@ export default function PayScreen() {
                     />
                   </View>
                 </>
-              )}
+              ) : null}
               {data.couponDiscount + data.pointsUsed > 0 ? (
                 <View style={styles.breakdown}>
                   <PayLine label={t('receipt.subtotal')} value={formatMnt(data.subtotal)} />
@@ -278,7 +287,7 @@ export default function PayScreen() {
 
           {payLink ? (
             <Text style={styles.sub}>{t('pay.bylHint')}</Text>
-          ) : (
+          ) : mock ? (
             <>
               {/* A plain list of supported banks, not buttons: nothing here is tappable in the mock. */}
               <Text style={styles.group}>{t('pay.banks')}</Text>
@@ -295,13 +304,13 @@ export default function PayScreen() {
                 ))}
               </View>
             </>
-          )}
+          ) : null}
         </ScrollView>
       )}
 
-      {data && !dead ? (
+      {data?.status === 'pending' && (payLink || mock) ? (
         <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
-          {payLink ? null : <Text style={styles.barHint}>{t('pay.testHint')}</Text>}
+          {mock ? <Text style={styles.barHint}>{t('pay.testHint')}</Text> : null}
           <Pressable
             style={[styles.cta, (paying || changing) && styles.disabled]}
             disabled={paying || changing}
@@ -325,7 +334,7 @@ export default function PayScreen() {
             >
               <Text style={styles.linkText}>{t('pay.change')}</Text>
             </Pressable>
-            {payLink ? null : (
+            {mock ? (
               <Pressable
                 disabled={paying || changing}
                 onPress={markFailed}
@@ -335,7 +344,7 @@ export default function PayScreen() {
               >
                 <Text style={styles.linkText}>{t('pay.mockFail')}</Text>
               </Pressable>
-            )}
+            ) : null}
           </View>
         </View>
       ) : null}

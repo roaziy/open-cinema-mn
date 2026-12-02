@@ -244,6 +244,7 @@ export const en: Record<TKey, string> = {
   'pay.open': 'Pay with QPay',
   'pay.bylHint': 'Pick your bank and pay: your ticket appears right away.',
   'pay.openFailed': 'Could not open the payment page. Try again.',
+  'pay.confirmed': 'Payment confirmed',
   'bank.khan': 'Khan Bank',
   'bank.golomt': 'Golomt Bank',
   'bank.tdb': 'Trade and Development Bank',
