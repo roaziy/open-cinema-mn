@@ -140,7 +140,6 @@ export const en: Record<TKey, string> = {
   'checkout.seats': 'Seats',
   'checkout.total': 'Total',
   'checkout.method': 'Payment method',
-  'checkout.qpay': 'QPay',
   'checkout.qpayHint': 'Scan the QR with your bank app.',
   'checkout.pay': 'Pay {total}',
   'checkout.confirmFree': 'Confirm free order',

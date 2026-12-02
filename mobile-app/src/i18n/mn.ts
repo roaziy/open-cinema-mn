@@ -139,7 +139,6 @@ export const mn = {
   'checkout.seats': 'Суудал',
   'checkout.total': 'Нийт',
   'checkout.method': 'Төлбөрийн хэлбэр',
-  'checkout.qpay': 'QPay',
   'checkout.qpayHint': 'Банкны апп-аар QR уншуулж төлнө.',
   'checkout.pay': 'Төлөх {total}',
   'checkout.confirmFree': 'Үнэгүй баталгаажуулах',

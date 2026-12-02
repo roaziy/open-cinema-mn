@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { Clock, QrCode, X } from 'lucide-react-native';
+import { Clock, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,6 +33,7 @@ import {
   useMyHolds,
   useSeatMap,
 } from '@/lib/seats';
+import { QpayLogo } from '@/components/qpay-logo';
 import { showToast } from '@/lib/toast';
 import {
   type BookingView,
@@ -513,9 +514,8 @@ export default function CheckoutScreen() {
 
           <Text style={styles.group}>{t('checkout.method')}</Text>
           <View style={styles.row}>
-            <QrCode size={22} color={colors.muted} strokeWidth={1.75} />
-            <View style={styles.rowText}>
-              <Text style={styles.rowTitle}>{t('checkout.qpay')}</Text>
+            <View style={[styles.rowText, styles.qpay]}>
+              <QpayLogo />
               <Text style={styles.rowHint}>{t('checkout.qpayHint')}</Text>
             </View>
             <View style={styles.radio}>
@@ -596,6 +596,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.raised,
   },
   rowText: { flex: 1, gap: 1 },
+  // The logo stands in for the title, so it needs room above the hint.
+  qpay: { gap: space.sm, alignItems: 'flex-start' },
   rowTitle: { ...type.bodyMedium, color: colors.ink },
   rowHint: { ...type.caption, color: colors.muted },
   radio: {
