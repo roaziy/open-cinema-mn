@@ -1,10 +1,11 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, Stack, useIsFocused, useLocalSearchParams, usePathname } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { Clock, Mail, QrCode } from 'lucide-react-native';
+import { Clock, Mail, QrCode, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Field } from '@/components/field';
 import { Poster } from '@/components/poster';
 import { Pressable } from '@/components/pressable';
 import { Skeleton } from '@/components/skeleton';
@@ -19,8 +20,10 @@ import {
   setAttemptBooking,
 } from '@/lib/checkout-store';
 import { haptic } from '@/lib/haptics';
-import { needsEmail } from '@/lib/member';
-import { createBooking, newIdempotencyKey, orderKeys } from '@/lib/orders';
+import { formatPoints } from '@/lib/member';
+import { createBooking, fetchQuote, newIdempotencyKey, orderKeys } from '@/lib/orders';
+import { pushEmailRequired } from '@/lib/purchase-flow';
+import { queryKeys } from '@/lib/queries';
 import {
   formatCountdown,
   liveHolds,
@@ -30,7 +33,15 @@ import {
   useSeatMap,
 } from '@/lib/seats';
 import { showToast } from '@/lib/toast';
-import { formatMnt, formatUbTime, normalizeEmail, seatPrice } from '@/shared';
+import {
+  type BookingView,
+  CouponCodeSchema,
+  type CouponError,
+  formatMnt,
+  formatUbTime,
+  normalizeEmail,
+  seatPrice,
+} from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
@@ -45,6 +56,17 @@ function errorKey(e: unknown): TKey {
   return 'checkout.err.generic';
 }
 
+const COUPON_ERRORS = [
+  'coupon_not_found',
+  'coupon_disabled',
+  'coupon_expired',
+  'coupon_used_up',
+  'coupon_already_used',
+  'coupon_login_required',
+] as const satisfies readonly CouponError[];
+const isCouponError = (c: string): c is CouponError =>
+  (COUPON_ERRORS as readonly string[]).includes(c);
+
 export default function CheckoutScreen() {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
@@ -55,6 +77,7 @@ export default function CheckoutScreen() {
   const map = useSeatMap(showtimeId);
   const holds = useMyHolds(showtimeId);
   const focused = useIsFocused();
+  const pathname = usePathname();
 
   const live = useMemo(() => liveHolds(holds.data), [holds.data]);
   // Server expiry of the earliest hold, not a local 10-minute timer.
@@ -94,8 +117,14 @@ export default function CheckoutScreen() {
   );
   const attempt = signature ? getAttempt(signature, newIdempotencyKey) : null;
   // The server knows which holds are already inside an unpaid order (also after a restart).
-  const serverBooking = live.find((h) => h.bookingId)?.bookingId ?? null;
-  const existingBooking = serverBooking ?? attempt?.bookingId ?? null;
+  const isPending = (id: string) => {
+    const status = qc.getQueryData<BookingView>(orderKeys.booking(id))?.status;
+    return !status || status === 'pending';
+  };
+  const serverBooking = live.find((h) => h.bookingId && isPending(h.bookingId))?.bookingId ?? null;
+  // A local attempt only counts while its order is still pending (a cancelled one is not paid for).
+  const attemptId = attempt?.bookingId ?? null;
+  const existingBooking = serverBooking ?? (attemptId && isPending(attemptId) ? attemptId : null);
   useEffect(() => {
     if (existingBooking && !submitted.current) {
       submitted.current = true;
@@ -119,15 +148,49 @@ export default function CheckoutScreen() {
       }),
     [live, seatsById, show],
   );
-  const total = lines.reduce((sum, l) => sum + l.price, 0);
-
-  // A customer without a verified email cannot book: the required-email modal opens over this screen.
-  const emailMissing = needsEmail(user);
-  useEffect(() => {
-    if (emailMissing && focused) router.push('/email-required');
-  }, [emailMissing, focused]);
+  const localTotal = lines.reduce((sum, l) => sum + l.price, 0);
 
   const isGuest = !user || user.role === 'guest';
+
+  // Coupon and points: the server prices them; a failed quote just means no discounts.
+  const [draft, setDraft] = useState('');
+  const [applied, setApplied] = useState<string | null>(null);
+  const [usePoints, setUsePoints] = useState(false);
+  const [couponError, setCouponError] = useState<CouponError | null>(null);
+  const holdIds = useMemo(() => live.map((h) => h.id).sort(), [live]);
+  const quote = useQuery({
+    queryKey: ['quote', showtimeId, user?.id ?? null, holdIds, applied, usePoints],
+    queryFn: () =>
+      fetchQuote({
+        holdIds,
+        ...(applied ? { couponCode: applied } : {}),
+        ...(usePoints ? { usePoints: true } : {}),
+      }),
+    enabled: holdIds.length > 0 && !existingBooking,
+    placeholderData: keepPreviousData,
+    retry: false,
+    staleTime: 0,
+  });
+  const q = quote.data;
+  const quoteCoupon = q?.coupon ?? null;
+  const quoteError = couponError ?? q?.couponError ?? null;
+  const pointsUsed = q?.points?.used ?? 0;
+  const total = q?.total ?? localTotal;
+  const quoting = quote.isFetching && quote.isPlaceholderData;
+
+  const applyCoupon = () => {
+    const code = CouponCodeSchema.safeParse(draft);
+    setCouponError(null);
+    if (isGuest) setCouponError('coupon_login_required');
+    else if (!code.success) setCouponError('coupon_not_found');
+    else setApplied(code.data);
+  };
+  const removeCoupon = () => {
+    setApplied(null);
+    setDraft('');
+    setCouponError(null);
+  };
+
   const guestEmail = getContactEmail(showtimeId);
   const receipt = isGuest ? guestEmail : user.email;
 
@@ -140,6 +203,8 @@ export default function CheckoutScreen() {
         holdIds: live.map((h) => h.id),
         idempotencyKey: attempt.key,
         ...(contact ? { contactEmail: contact } : {}),
+        ...(quoteCoupon ? { couponCode: quoteCoupon.code } : {}),
+        ...(pointsUsed > 0 ? { usePoints: true } : {}),
       });
       submitted.current = true;
       setAttemptBooking(signature, booking.id);
@@ -151,7 +216,20 @@ export default function CheckoutScreen() {
       if (e instanceof ApiError && e.code === 'email_required') {
         // The server's word wins over the stored profile: mark it unverified and open the modal.
         if (user) void updateUser({ ...user, emailVerified: false });
-        router.push('/email-required');
+        // EmailGate copies `/me` over the profile: refresh it so a stale copy does not undo this.
+        void qc.invalidateQueries({ queryKey: queryKeys.me });
+        pushEmailRequired(() => router.push('/email-required'), {
+          navReady: true,
+          missing: true,
+          pathname,
+        });
+        return;
+      }
+      if (e instanceof ApiError && e.status === 409 && isCouponError(e.code)) {
+        // The code stopped working since the quote: drop it, refresh the price, stay here.
+        setApplied(null);
+        setCouponError(e.code);
+        qc.invalidateQueries({ queryKey: ['quote', showtimeId] });
         return;
       }
       const key = errorKey(e);
@@ -231,10 +309,112 @@ export default function CheckoutScreen() {
               </View>
             ))}
             <View style={styles.rule} />
+            {quoteCoupon || pointsUsed > 0 ? (
+              <>
+                <View style={styles.line}>
+                  <Text style={styles.lineKind}>{t('checkout.subtotal')}</Text>
+                  <Text style={styles.linePrice}>{formatMnt(q?.subtotal ?? localTotal)}</Text>
+                </View>
+                {quoteCoupon ? (
+                  <View style={styles.line}>
+                    <Text style={styles.lineKind}>
+                      {t('checkout.couponLine', { code: quoteCoupon.code })}
+                    </Text>
+                    <Text style={styles.discount}>−{formatMnt(quoteCoupon.discount)}</Text>
+                  </View>
+                ) : null}
+                {pointsUsed > 0 ? (
+                  <View style={styles.line}>
+                    <Text style={styles.lineKind}>{t('checkout.pointsLine')}</Text>
+                    <Text style={styles.discount}>−{formatMnt(pointsUsed)}</Text>
+                  </View>
+                ) : null}
+                <View style={styles.rule} />
+              </>
+            ) : null}
             <View style={styles.line}>
               <Text style={styles.totalLabel}>{t('checkout.total')}</Text>
               <Text style={styles.total}>{formatMnt(total)}</Text>
             </View>
+          </View>
+
+          <Text style={styles.group}>{t('checkout.discounts')}</Text>
+          <View style={styles.discountCard}>
+            {quoteCoupon ? (
+              <View style={styles.couponOn}>
+                <Text style={[styles.rowTitle, styles.rowText]} numberOfLines={1}>
+                  {quoteCoupon.code}
+                </Text>
+                <Text style={styles.discount}>−{formatMnt(quoteCoupon.discount)}</Text>
+                <Pressable
+                  onPress={removeCoupon}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('coupon.remove')}
+                >
+                  <X size={18} color={colors.muted} strokeWidth={2} />
+                </Pressable>
+              </View>
+            ) : (
+              <View style={styles.couponRow}>
+                <Field
+                  onCanvas
+                  containerStyle={styles.couponField}
+                  error={quoteError !== null}
+                  value={draft}
+                  onChangeText={(v) => {
+                    setDraft(v.toUpperCase());
+                    setCouponError(null);
+                    setApplied(null);
+                  }}
+                  placeholder={t('coupon.placeholder')}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  returnKeyType="done"
+                  onSubmitEditing={applyCoupon}
+                  accessibilityLabel={t('coupon.placeholder')}
+                />
+                <Pressable
+                  style={[styles.applyBtn, !draft.trim() && styles.disabled]}
+                  disabled={!draft.trim()}
+                  onPress={applyCoupon}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('coupon.apply')}
+                >
+                  <Text style={styles.applyText}>{t('coupon.apply')}</Text>
+                </Pressable>
+              </View>
+            )}
+            {quoteError ? (
+              <Text style={styles.couponErr}>{t(`coupon.err.${quoteError}`)}</Text>
+            ) : null}
+            <View style={styles.rule} />
+            {isGuest ? (
+              <Text style={styles.rowHint}>{t('checkout.pointsGuest')}</Text>
+            ) : q?.points ? (
+              <View style={styles.pointsRow}>
+                <View style={styles.rowText}>
+                  <Text style={styles.rowTitle}>{t('checkout.points')}</Text>
+                  <Text style={styles.rowHint}>
+                    {t('checkout.pointsInfo', {
+                      balance: formatPoints(q.points.balance),
+                      max: formatPoints(Math.min(q.points.available, q.points.cap)),
+                    })}
+                  </Text>
+                  <Text style={styles.rowHint}>{t('checkout.pointsRule')}</Text>
+                </View>
+                <Switch
+                  value={usePoints}
+                  onValueChange={(v) => {
+                    haptic.select();
+                    setUsePoints(v);
+                  }}
+                  disabled={Math.min(q.points.available, q.points.cap) === 0}
+                  trackColor={{ false: colors.track, true: colors.action }}
+                  accessibilityLabel={t('checkout.points')}
+                />
+              </View>
+            ) : null}
           </View>
 
           <Text style={styles.group}>{t('checkout.method')}</Text>
@@ -273,16 +453,20 @@ export default function CheckoutScreen() {
 
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
         <Pressable
-          style={[styles.cta, (!ready || busy || left === 0) && styles.disabled]}
-          disabled={!ready || busy || left === 0}
+          style={[styles.cta, (!ready || busy || quoting || left === 0) && styles.disabled]}
+          disabled={!ready || busy || quoting || left === 0}
           onPress={pay}
           accessibilityRole="button"
-          accessibilityState={{ disabled: !ready || busy || left === 0, busy }}
+          accessibilityState={{ disabled: !ready || busy || quoting || left === 0, busy }}
         >
           {busy ? (
             <ActivityIndicator color={colors.onAction} />
           ) : (
-            <Text style={styles.ctaText}>{t('checkout.pay', { total: formatMnt(total) })}</Text>
+            <Text style={styles.ctaText}>
+              {total === 0
+                ? t('checkout.confirmFree')
+                : t('checkout.pay', { total: formatMnt(total) })}
+            </Text>
           )}
         </Pressable>
       </View>
@@ -347,6 +531,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.action },
+  discount: { ...type.number, color: colors.success },
+  discountCard: {
+    borderCurve: 'continuous',
+    gap: space.sm,
+    padding: space.md,
+    borderRadius: radius.panel,
+    backgroundColor: colors.raised,
+  },
+  couponRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  couponField: { flex: 1 },
+  applyBtn: {
+    height: 52,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.action,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  applyText: { ...type.bodyMedium, color: colors.onAction },
+  couponOn: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  couponErr: { ...type.caption, color: colors.danger },
+  pointsRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   link: { ...type.bodyMedium, color: colors.action },
   testNote: { ...type.caption, color: colors.muted, textAlign: 'center', marginTop: space.sm },
   bar: {

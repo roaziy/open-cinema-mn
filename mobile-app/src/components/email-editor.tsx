@@ -21,15 +21,21 @@ const mapEmailError = (e: unknown): TKey | null =>
 export function EmailEditor({
   hasEmail,
   defaultOpen = false,
+  initialEmail = '',
+  onDone,
 }: {
   hasEmail: boolean;
   /** Start in the entry form and never collapse (the required-email screen). */
   defaultOpen?: boolean;
+  /** Prefill for the entry form. */
+  initialEmail?: string;
+  /** Called once the code is accepted and the email is saved. */
+  onDone?: () => void;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(defaultOpen);
   const [step, setStep] = useState<'email' | 'code'>('email');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const normalized = normalizeEmail(email);
@@ -37,7 +43,7 @@ export function EmailEditor({
   const close = () => {
     setOpen(defaultOpen);
     setStep('email');
-    setEmail('');
+    setEmail(initialEmail);
     setError(null);
   };
 
@@ -110,6 +116,7 @@ export function EmailEditor({
             haptic.success();
             showToast(t('profile.emailSaved'));
             close();
+            onDone?.();
           }}
           onResend={() => requestEmailCode(normalized ?? email)}
           onChange={() => setStep('email')}

@@ -1,4 +1,4 @@
-import { Coins } from 'lucide-react-native';
+import { Coins, RotateCcw, Ticket } from 'lucide-react-native';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Skeleton } from '@/components/skeleton';
@@ -61,9 +61,22 @@ export default function PointsScreen() {
             <View style={styles.list}>
               {data.entries.map((e, i) => (
                 <View key={e.id} style={[styles.row, i > 0 && styles.divider]}>
+                  {e.kind === 'redeem' || e.kind === 'restore' ? (
+                    <View style={styles.kindIcon} accessibilityElementsHidden>
+                      {e.kind === 'redeem' ? (
+                        <Ticket size={18} color={colors.muted} strokeWidth={1.75} />
+                      ) : (
+                        <RotateCcw size={18} color={colors.muted} strokeWidth={1.75} />
+                      )}
+                    </View>
+                  ) : null}
                   <View style={styles.rowText}>
                     <Text style={styles.rowTitle} numberOfLines={1}>
-                      {e.movieTitle ?? t('points.bonus')}
+                      {e.kind === 'redeem'
+                        ? t('points.redeem')
+                        : e.kind === 'restore'
+                          ? t('points.restore')
+                          : (e.movieTitle ?? t('points.bonus'))}
                     </Text>
                     <Text style={styles.rowSub}>
                       {[
@@ -118,6 +131,7 @@ const styles = StyleSheet.create({
   },
   divider: { borderTopWidth: hairlineWidth, borderTopColor: colors.hairline },
   rowText: { flex: 1, gap: 2 },
+  kindIcon: { width: 24, alignItems: 'center' },
   rowTitle: { ...type.bodyMedium, color: colors.ink },
   rowSub: { ...type.caption, color: colors.muted },
   amount: { ...type.number },

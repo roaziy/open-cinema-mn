@@ -37,3 +37,10 @@ export function setAttemptBooking(signature: string, bookingId: string) {
   const a = attempts.get(signature);
   if (a) a.bookingId = bookingId;
 }
+
+/** Forget the attempts of a cancelled order (also those keyed by hold ids): the next order gets a fresh key. */
+export function clearAttempts(showtimeId: string, bookingId: string) {
+  for (const [sig, a] of attempts) {
+    if (a.bookingId === bookingId || sig.startsWith(`${showtimeId}:`)) attempts.delete(sig);
+  }
+}

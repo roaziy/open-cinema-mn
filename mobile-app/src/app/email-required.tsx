@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { Mail } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import {
@@ -17,6 +17,7 @@ import { Pressable } from '@/components/pressable';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { needsEmail } from '@/lib/member';
+import { shouldCloseEmailRequired } from '@/lib/purchase-flow';
 import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
@@ -30,10 +31,13 @@ export default function EmailRequiredScreen() {
   const [leaving, setLeaving] = useState(false);
   const missing = needsEmail(user);
 
-  // Verified (or signed out): the way back is open.
+  // Verified (or signed out): close whenever this is the front screen, so no copy is left behind.
+  const focused = useIsFocused();
   useEffect(() => {
-    if (!missing && router.canDismiss()) router.dismiss();
-  }, [missing]);
+    if (shouldCloseEmailRequired({ missing, focused, canDismiss: router.canDismiss() })) {
+      router.dismiss();
+    }
+  }, [missing, focused]);
 
   // Android back must not close it either.
   useEffect(() => {

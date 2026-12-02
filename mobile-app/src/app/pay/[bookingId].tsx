@@ -11,11 +11,12 @@ import { Skeleton } from '@/components/skeleton';
 import { ErrorState } from '@/components/state-views';
 import { type TKey, useI18n } from '@/i18n';
 import { ApiError } from '@/lib/api';
+import { clearAttempts } from '@/lib/checkout-store';
 import { haptic } from '@/lib/haptics';
-import { mockPay, orderKeys, useBooking } from '@/lib/orders';
+import { cancelBooking, mockFail, mockPay, orderKeys, useBooking } from '@/lib/orders';
 import { formatCountdown, useCountdown } from '@/lib/seats';
 import { showToast } from '@/lib/toast';
-import { formatMnt } from '@/shared';
+import { formatMnt, type Hold } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
@@ -45,6 +46,15 @@ const initials = (name: string) =>
     .slice(0, 2)
     .toUpperCase();
 
+function PayLine({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.payLine}>
+      <Text style={styles.payLineText}>{label}</Text>
+      <Text style={styles.payLineText}>{value}</Text>
+    </View>
+  );
+}
+
 export default function PayScreen() {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
@@ -54,6 +64,7 @@ export default function PayScreen() {
   const booking = useBooking(bookingId);
   const data = booking.data;
   const [paying, setPaying] = useState(false);
+  const [changing, setChanging] = useState(false);
   const moved = useRef(false);
 
   const left = useCountdown(data?.status === 'pending' ? data.expiresAt : null);
@@ -80,6 +91,47 @@ export default function PayScreen() {
         haptic.error();
         showToast(t('pay.markFailed'), 'error');
       }
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  // Give the order up: the seats stay held, and the next order starts with a fresh key.
+  const change = async () => {
+    if (!data || changing || paying) return;
+    setChanging(true);
+    try {
+      const cancelled = await cancelBooking(bookingId);
+      // A poll already in flight must not write `pending` back over the cancelled order.
+      await qc.cancelQueries({ queryKey: orderKeys.booking(bookingId) });
+      qc.setQueryData(orderKeys.booking(bookingId), cancelled);
+      clearAttempts(data.showtime.id, bookingId);
+      // The cached holds still point at the order: detach them now, or checkout sends us back here.
+      const holdsKey = ['holds', data.showtime.id];
+      qc.setQueriesData<Hold[]>({ queryKey: holdsKey }, (cur) =>
+        cur?.map((h) => (h.bookingId === bookingId ? { ...h, bookingId: null } : h)),
+      );
+      await qc.invalidateQueries({ queryKey: holdsKey });
+      moved.current = true;
+      router.replace(`/checkout/${data.showtime.id}`);
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'booking_not_pending') booking.refetch();
+      else {
+        haptic.error();
+        showToast(t('pay.changeFailed'), 'error');
+      }
+    } finally {
+      setChanging(false);
+    }
+  };
+
+  const markFailed = async () => {
+    if (paying || changing) return;
+    setPaying(true);
+    try {
+      qc.setQueryData(orderKeys.booking(bookingId), await mockFail(bookingId));
+    } catch {
+      booking.refetch();
     } finally {
       setPaying(false);
     }
@@ -130,7 +182,7 @@ export default function PayScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.pad,
-            { paddingTop: headerHeight + space.lg, paddingBottom: 150 + insets.bottom },
+            { paddingTop: headerHeight + space.lg, paddingBottom: 190 + insets.bottom },
           ]}
         >
           <View style={styles.testBadge}>
@@ -155,6 +207,20 @@ export default function PayScreen() {
                   ecl="M"
                 />
               </View>
+              {data.couponDiscount + data.pointsUsed > 0 ? (
+                <View style={styles.breakdown}>
+                  <PayLine label={t('receipt.subtotal')} value={formatMnt(data.subtotal)} />
+                  {data.couponDiscount > 0 ? (
+                    <PayLine
+                      label={`${t('receipt.coupon')}${data.couponCode ? ` (${data.couponCode})` : ''}`}
+                      value={`−${formatMnt(data.couponDiscount)}`}
+                    />
+                  ) : null}
+                  {data.pointsUsed > 0 ? (
+                    <PayLine label={t('receipt.points')} value={`−${formatMnt(data.pointsUsed)}`} />
+                  ) : null}
+                </View>
+              ) : null}
               <Text style={styles.amount}>{formatMnt(data.total)}</Text>
               <View style={styles.waiting}>
                 <ActivityIndicator size="small" color={colors.paperMuted} />
@@ -188,8 +254,8 @@ export default function PayScreen() {
         <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
           <Text style={styles.barHint}>{t('pay.testHint')}</Text>
           <Pressable
-            style={[styles.cta, paying && styles.disabled]}
-            disabled={paying}
+            style={[styles.cta, (paying || changing) && styles.disabled]}
+            disabled={paying || changing}
             onPress={markPaid}
             accessibilityRole="button"
             accessibilityState={{ busy: paying, disabled: paying }}
@@ -200,6 +266,26 @@ export default function PayScreen() {
               <Text style={styles.ctaText}>{t('pay.markPaid')}</Text>
             )}
           </Pressable>
+          <View style={styles.links}>
+            <Pressable
+              disabled={paying || changing}
+              onPress={change}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityState={{ busy: changing, disabled: paying || changing }}
+            >
+              <Text style={styles.linkText}>{t('pay.change')}</Text>
+            </Pressable>
+            <Pressable
+              disabled={paying || changing}
+              onPress={markFailed}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: paying || changing }}
+            >
+              <Text style={styles.linkText}>{t('pay.mockFail')}</Text>
+            </Pressable>
+          </View>
         </View>
       ) : null}
     </View>
@@ -281,6 +367,11 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.hairline,
   },
+  breakdown: { alignSelf: 'stretch', gap: 2 },
+  payLine: { flexDirection: 'row', justifyContent: 'space-between' },
+  payLineText: { ...type.caption, color: colors.paperMuted, fontVariant: ['tabular-nums'] },
+  links: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: space.xs },
+  linkText: { ...type.bodyMedium, color: colors.muted },
   barHint: { ...type.caption, color: colors.muted, textAlign: 'center' },
   cta: {
     height: 52,

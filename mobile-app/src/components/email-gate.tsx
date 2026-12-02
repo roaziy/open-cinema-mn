@@ -2,12 +2,13 @@ import { usePathname, useRootNavigationState, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { updateUser, useAuth } from '@/lib/auth';
 import { needsEmail } from '@/lib/member';
+import { pushEmailRequired, settleEmailRequired } from '@/lib/purchase-flow';
 import { useMe } from '@/lib/queries';
 
 /**
  * Renders nothing. A signed-in customer without a verified email is sent to the full-screen
- * `/email-required` modal, on sign-in and on app start. It waits while the login modal is still
- * on screen so that modal's own dismiss never closes it.
+ * `/email-required` modal, on app start or when the login modal is cancelled mid-way. It never opens over the login
+ * modal (which has its own email step) or over itself.
  */
 export function EmailGate() {
   const router = useRouter();
@@ -24,10 +25,10 @@ export function EmailGate() {
     if (JSON.stringify(me.data) !== JSON.stringify(user)) void updateUser(me.data);
   }, [me.data, user]);
 
+  // The one place that opens /email-required (checkout does it only for a 403, via the same guard).
   useEffect(() => {
-    if (!navReady || !missing) return;
-    if (pathname === '/login' || pathname === '/email-required') return;
-    router.push('/email-required');
+    if (pathname === '/email-required' || !missing) settleEmailRequired();
+    else pushEmailRequired(() => router.push('/email-required'), { navReady, missing, pathname });
   }, [navReady, missing, pathname, router]);
 
   return null;

@@ -1,5 +1,13 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
-import { type BookingView, BookingViewSchema, type TicketView, TicketViewSchema } from '@/shared';
+import {
+  type BookingView,
+  BookingViewSchema,
+  type PriceQuote,
+  type PriceQuoteBody,
+  PriceQuoteSchema,
+  type TicketView,
+  TicketViewSchema,
+} from '@/shared';
 import { ApiError, api } from './api';
 import { getUserId, useAuth } from './auth';
 import { loadCache, saveList, saveTicket } from './ticket-cache';
@@ -26,12 +34,29 @@ export async function createBooking(args: {
   holdIds: string[];
   idempotencyKey: string;
   contactEmail?: string;
+  couponCode?: string;
+  usePoints?: boolean;
 }): Promise<BookingView> {
   return BookingViewSchema.parse(await api('/bookings', { method: 'POST', json: args }));
 }
 
 export async function mockPay(bookingId: string): Promise<BookingView> {
   return BookingViewSchema.parse(await api(`/bookings/${bookingId}/mock-pay`, { method: 'POST' }));
+}
+
+/** Give up a pending order; its live holds go back to the customer. */
+export async function cancelBooking(bookingId: string): Promise<BookingView> {
+  return BookingViewSchema.parse(await api(`/bookings/${bookingId}/cancel`, { method: 'POST' }));
+}
+
+/** Test mode: the provider reports the payment as failed. */
+export async function mockFail(bookingId: string): Promise<BookingView> {
+  return BookingViewSchema.parse(await api(`/bookings/${bookingId}/mock-fail`, { method: 'POST' }));
+}
+
+/** Price of the live holds with the asked-for discounts. */
+export async function fetchQuote(body: PriceQuoteBody): Promise<PriceQuote> {
+  return PriceQuoteSchema.parse(await api('/bookings/quote', { method: 'POST', json: body }));
 }
 
 /** The booking, re-read every 2.5 s while it is pending (each read also checks the invoice). */

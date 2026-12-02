@@ -247,6 +247,29 @@ export function ReceiptPrinter({
                   <Text style={styles.value}>{formatMnt(seatPrice(tk.seat.kind, show))}</Text>
                 </View>
               ))}
+              {booking.couponDiscount + booking.pointsUsed > 0 ? (
+                <>
+                  <View style={styles.row}>
+                    <Text style={styles.muted}>{t('receipt.subtotal')}</Text>
+                    <Text style={styles.value}>{formatMnt(booking.subtotal)}</Text>
+                  </View>
+                  {booking.couponDiscount > 0 ? (
+                    <View style={styles.row}>
+                      <Text style={styles.muted}>
+                        {t('receipt.coupon')}
+                        {booking.couponCode ? ` (${booking.couponCode})` : ''}
+                      </Text>
+                      <Text style={styles.value}>−{formatMnt(booking.couponDiscount)}</Text>
+                    </View>
+                  ) : null}
+                  {booking.pointsUsed > 0 ? (
+                    <View style={styles.row}>
+                      <Text style={styles.muted}>{t('receipt.points')}</Text>
+                      <Text style={styles.value}>−{formatMnt(booking.pointsUsed)}</Text>
+                    </View>
+                  ) : null}
+                </>
+              ) : null}
               <View style={[styles.row, styles.totalRow]}>
                 <Text style={styles.totalLabel}>{t('receipt.paid')}</Text>
                 <Text style={styles.total}>{formatMnt(booking.total)}</Text>
@@ -256,7 +279,10 @@ export function ReceiptPrinter({
               <Line label={t('ticket.date')} value={date} />
               <Line label={t('ticket.time')} value={time} />
               <Line label={t('ticket.order', { no: '' }).trim()} value={booking.orderNo} />
-              <Line label={t('receipt.paidWith')} value="QPay" />
+              <Line
+                label={t('receipt.paidWith')}
+                value={booking.total === 0 ? t('receipt.paidByDiscount') : 'QPay'}
+              />
 
               {tickets.map((tk, i) => (
                 <View key={tk.id} style={styles.code}>

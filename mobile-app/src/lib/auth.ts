@@ -222,8 +222,14 @@ export async function loginWithOtp(
   code: string,
 ): Promise<PublicUser> {
   await hydrateAuth();
+  // A guest's token lets the server hand the guest's live holds to the account.
+  const guest = state.session?.user.role === 'guest' ? state.session.accessToken : null;
   const tokens = AuthTokensSchema.parse(
-    await rawRequest('/auth/otp/verify', { method: 'POST', json: { channel, target, code } }),
+    await rawRequest('/auth/otp/verify', {
+      method: 'POST',
+      json: { channel, target, code },
+      bearer: guest,
+    }),
   );
   await applyTokens(tokens);
   return tokens.user;

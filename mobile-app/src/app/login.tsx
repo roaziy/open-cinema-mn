@@ -11,15 +11,19 @@ import {
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EmailEditor } from '@/components/email-editor';
 import { Field } from '@/components/field';
 import { OtpEntry } from '@/components/otp-entry';
 import { Pressable } from '@/components/pressable';
 import { useI18n } from '@/i18n';
-import { requestOtp } from '@/lib/auth';
+import { getUser, requestOtp } from '@/lib/auth';
+import { getContactEmail } from '@/lib/checkout-store';
 import { haptic } from '@/lib/haptics';
 import { localPhone } from '@/lib/local-phone';
 import { loginKeepingHolds } from '@/lib/login-flow';
+import { needsEmail } from '@/lib/member';
 import { otpErrorKey } from '@/lib/otp-errors';
+import { afterCode, afterLogin } from '@/lib/purchase-flow';
 import { seatKeys, seatLabel } from '@/lib/seats';
 import { showToast } from '@/lib/toast';
 import { normalizeEmail, normalizePhone, type OtpChannel, type SeatMap } from '@/shared';
@@ -47,6 +51,8 @@ export default function LoginScreen() {
   const [target, setTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Step 2 of the same sign-in: the email tickets are sent to (phone accounts only).
+  const [pendingExit, setPendingExit] = useState<{ held: number; lost: string[] } | null>(null);
 
   const channel: OtpChannel = mode === 'phone' ? 'sms' : 'email';
   const normalized = mode === 'phone' ? normalizePhone(value) : normalizeEmail(value);
@@ -74,26 +80,30 @@ export default function LoginScreen() {
     const seatMap = showtimeId ? qc.getQueryData<SeatMap>(seatKeys.map(showtimeId)) : undefined;
     const { lostSeatIds, heldCount } = await loginKeepingHolds(channel, target, digits, showtimeId);
     haptic.success();
-    const lost = lostLabels(seatMap, lostSeatIds);
-    if (showtimeId && next === 'checkout' && heldCount === 0) {
-      // Nothing left to pay for (the holds ran out or were taken): back to the map.
-      router.dismissTo(`/showtime/${showtimeId}`);
-      const msg =
-        lost.length > 0 ? t('seats.lost', { seats: lost.join(', ') }) : t('seats.expiredNone');
-      setTimeout(() => showToast(msg, 'error', 5000), 400);
-    } else if (showtimeId && next === 'checkout' && lost.length === 0) {
-      router.dismissTo(`/showtime/${showtimeId}`);
-      router.push(`/checkout/${showtimeId}`);
-    } else if (showtimeId) {
-      router.dismissTo(`/showtime/${showtimeId}`);
-      if (lost.length > 0) {
-        setTimeout(
-          () => showToast(t('seats.lost', { seats: lost.join(', ') }), 'error', 5000),
-          400,
+    const exit = { held: heldCount, lost: lostLabels(seatMap, lostSeatIds) };
+    if (afterCode({ needsEmail: needsEmail(getUser()) }) === 'email') setPendingExit(exit);
+    else finish(exit);
+  };
+
+  const finish = ({ held, lost }: { held: number; lost: string[] }) => {
+    const toast = (msg: string) => setTimeout(() => showToast(msg, 'error', 5000), 400);
+    switch (afterLogin({ showtimeId, next, heldCount: held, lostCount: lost.length })) {
+      case 'seats-empty':
+        router.dismissTo(`/showtime/${showtimeId}`);
+        toast(
+          lost.length > 0 ? t('seats.lost', { seats: lost.join(', ') }) : t('seats.expiredNone'),
         );
-      }
-    } else {
-      router.dismiss();
+        break;
+      case 'checkout':
+        router.dismissTo(`/showtime/${showtimeId}`);
+        router.push(`/checkout/${showtimeId}`);
+        break;
+      case 'seats':
+        router.dismissTo(`/showtime/${showtimeId}`);
+        if (lost.length > 0) toast(t('seats.lost', { seats: lost.join(', ') }));
+        break;
+      default:
+        router.dismiss();
     }
   };
 
@@ -121,7 +131,11 @@ export default function LoginScreen() {
       >
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">
-            {step === 'contact' ? t('login.title') : t('login.codeTitle')}
+            {pendingExit
+              ? t('login.emailStepTitle')
+              : step === 'contact'
+                ? t('login.title')
+                : t('login.codeTitle')}
           </Text>
           <Pressable
             style={styles.close}
@@ -133,7 +147,17 @@ export default function LoginScreen() {
           </Pressable>
         </View>
 
-        {step === 'contact' ? (
+        {pendingExit ? (
+          <Animated.View entering={FadeIn.duration(160)} style={styles.stack}>
+            <Text style={styles.fieldLabel}>{t('login.emailStep')}</Text>
+            <EmailEditor
+              hasEmail={false}
+              defaultOpen
+              initialEmail={showtimeId ? (getContactEmail(showtimeId) ?? '') : ''}
+              onDone={() => finish(pendingExit)}
+            />
+          </Animated.View>
+        ) : step === 'contact' ? (
           <Animated.View entering={FadeIn.duration(160)} style={styles.stack}>
             <View style={styles.segment} accessibilityRole="tablist">
               {(['phone', 'email'] as const).map((m) => (
