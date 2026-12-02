@@ -96,11 +96,12 @@ export function TrendingRow({
             <View style={styles.tab} pointerEvents="none">
               <Text style={styles.tabText}>{index + 1}</Text>
             </View>
+            {/* Where the film stands, in the top right corner across from the rank. */}
+            <View style={styles.where} pointerEvents="none">
+              <View style={styles.dot} />
+              <Text style={styles.whereText}>{where(item)}</Text>
+            </View>
             <View style={styles.headline} pointerEvents="none">
-              <View style={styles.where}>
-                <View style={styles.dot} />
-                <Text style={styles.whereText}>{where(item)}</Text>
-              </View>
               <MovieTitle
                 movie={item}
                 width={Math.min(cardW - space.xxl * 2, 220)}
@@ -148,9 +149,20 @@ const styles = StyleSheet.create({
     color: colors.onAction,
     fontVariant: ['tabular-nums'],
   },
-  where: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  where: {
+    position: 'absolute',
+    top: space.md,
+    right: space.md,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.action },
-  whereText: { ...type.footnote, fontSize: 13, color: colors.body },
+  whereText: { ...type.footnote, fontSize: 12, color: colors.ink },
   headline: {
     position: 'absolute',
     left: space.lg,

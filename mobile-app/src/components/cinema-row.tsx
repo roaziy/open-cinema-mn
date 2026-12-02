@@ -3,7 +3,7 @@ import { FlatList, Linking, StyleSheet, Text, useWindowDimensions, View } from '
 import { useI18n } from '@/i18n';
 import { useBranches } from '@/lib/catalog';
 import type { Branch } from '@/shared';
-import { colors, hueFor, radius, space } from '@/theme/tokens';
+import { colors, radius, space } from '@/theme/tokens';
 import { fonts, type } from '@/theme/type';
 import { BranchPhoto } from './branch-photo';
 import { Fade } from './fade';
@@ -13,15 +13,6 @@ import { Pressable } from './pressable';
 const PEEK = 40;
 const CARD_H = 172;
 
-/** The first letters of a branch's first two words: its mark until branches have logos. */
-const initials = (name: string): string =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0] ?? '')
-    .join('')
-    .toUpperCase();
-
 /** Opens the branch in Maps, to find the way there. */
 const openMap = (b: Branch) =>
   Linking.openURL(
@@ -29,8 +20,8 @@ const openMap = (b: Branch) =>
   ).catch(() => {});
 
 /**
- * The cinemas at the foot of home: each its building photo with the branch's mark, name and
- * address over a fade; one card at a time, the next peeking. A tap opens it in Maps.
+ * The cinemas at the foot of home: each its building photo with the branch's name and address
+ * over a fade; one card at a time, the next peeking. A tap opens it in Maps.
  */
 export function CinemaRow() {
   const { t } = useI18n();
@@ -68,9 +59,6 @@ export function CinemaRow() {
               <Fade color="#000000" strength={0.85} />
             </View>
             <View style={styles.foot} pointerEvents="none">
-              <View style={[styles.mark, { backgroundColor: hueFor(item.id) }]}>
-                <Text style={styles.markText}>{initials(item.name)}</Text>
-              </View>
               <View style={styles.text}>
                 <Text style={styles.name} numberOfLines={1}>
                   {item.name}
@@ -111,16 +99,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
   },
-  mark: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.7)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  markText: { fontFamily: fonts.semibold, fontSize: 17, color: '#FFFFFF' },
   text: { flex: 1, gap: 4 },
   name: { fontFamily: fonts.medium, fontSize: 18, lineHeight: 23, color: colors.ink },
   addrRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
