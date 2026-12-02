@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { type SharedValue, useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
@@ -74,45 +74,51 @@ export function TrendingRow({
         contentContainerStyle={styles.list}
         onMomentumScrollEnd={(e) => setActive(Math.round(e.nativeEvent.contentOffset.x / step))}
         renderItem={({ item, index }) => (
-          <Pressable
-            style={[styles.card, { width: cardW, height: cardH }]}
-            onPress={() => router.push(`/movie/${item.id}`)}
-            accessibilityRole="button"
-            accessibilityLabel={`${index + 1}. ${item.title}, ${where(item)}`}
-          >
-            <Image
-              source={mediaUrl(item.backdropUrl ?? item.posterUrl)}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-              transition={200}
-            />
-            {index === active && inView ? (
-              <TrailerBanner url={item.trailerUrl} width={cardW} height={cardH} />
-            ) : null}
-            <View style={styles.foot} pointerEvents="none">
-              <Fade color="#000000" strength={0.88} />
-            </View>
-            {/* The rank hangs from the card's top edge like a tab. */}
-            <View style={styles.tab} pointerEvents="none">
-              <Text style={styles.tabText}>{index + 1}</Text>
-            </View>
-            {/* Not yet open: pre-order or soon, top right across from the rank. Showing needs no label. */}
-            {item.status === 'now' ? null : (
-              <View style={styles.where} pointerEvents="none">
-                <View style={styles.dot} />
-                <Text style={styles.whereText}>{where(item)}</Text>
-              </View>
-            )}
-            <View style={styles.headline} pointerEvents="none">
-              <MovieTitle
-                movie={item}
-                width={Math.min(cardW - space.xxl * 2, 220)}
-                height={60}
-                titleStyle={styles.title}
-              />
-              <MovieMeta movie={item} />
-            </View>
-          </Pressable>
+          // A Link, so the whole card zooms into the movie page's key art (iOS 18+).
+          <View style={{ width: cardW, height: cardH }}>
+            <Link href={`/movie/${item.id}`} asChild>
+              <Link.Trigger withAppleZoom>
+                <Pressable
+                  style={StyleSheet.flatten([styles.card, { width: cardW, height: cardH }])}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${index + 1}. ${item.title}, ${where(item)}`}
+                >
+                  <Image
+                    source={mediaUrl(item.backdropUrl ?? item.posterUrl)}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                    transition={200}
+                  />
+                  {index === active && inView ? (
+                    <TrailerBanner url={item.trailerUrl} width={cardW} height={cardH} />
+                  ) : null}
+                  <View style={styles.foot} pointerEvents="none">
+                    <Fade color="#000000" strength={0.88} />
+                  </View>
+                  {/* The rank hangs from the card's top edge like a tab. */}
+                  <View style={styles.tab} pointerEvents="none">
+                    <Text style={styles.tabText}>{index + 1}</Text>
+                  </View>
+                  {/* Not yet open: pre-order or soon, top right across from the rank. Showing needs no label. */}
+                  {item.status === 'now' ? null : (
+                    <View style={styles.where} pointerEvents="none">
+                      <View style={styles.dot} />
+                      <Text style={styles.whereText}>{where(item)}</Text>
+                    </View>
+                  )}
+                  <View style={styles.headline} pointerEvents="none">
+                    <MovieTitle
+                      movie={item}
+                      width={Math.min(cardW - space.xxl * 2, 220)}
+                      height={60}
+                      titleStyle={styles.title}
+                    />
+                    <MovieMeta movie={item} />
+                  </View>
+                </Pressable>
+              </Link.Trigger>
+            </Link>
+          </View>
         )}
       />
     </View>

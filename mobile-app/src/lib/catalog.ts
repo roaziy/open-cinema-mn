@@ -1,11 +1,13 @@
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BranchSchema,
   type BranchShowtimes,
   BranchShowtimesSchema,
+  type MovieDetail,
   MovieDetailSchema,
   type MovieShowtimes,
   MovieShowtimesSchema,
+  type MovieSummary,
   MovieSummarySchema,
 } from '@/shared';
 import { api } from './api';
@@ -80,9 +82,19 @@ export function useTrending() {
 }
 
 export function useMovie(id: string) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: catalogKeys.movie(id),
     queryFn: async () => MovieDetailSchema.parse(await api(`/movies/${id}`, { auth: false })),
+    // Opened from a list, the film is already known: draw its page (and the zoom's landing
+    // art) at once from that, the trailer link coming with the full detail.
+    placeholderData: (): MovieDetail | undefined => {
+      for (const [, list] of qc.getQueriesData<MovieSummary[]>({ queryKey: ['movies'] })) {
+        const m = list?.find((x) => x.id === id);
+        if (m) return { trailerUrl: null, ...m };
+      }
+      return undefined;
+    },
   });
 }
 

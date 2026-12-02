@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { Map as MapIcon, MapPin, Navigation } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -185,29 +185,33 @@ function FilmDay({ day, branchId }: { day: MovieShowtimes; branchId: string }) {
   const m = day.movie;
   return (
     <View style={styles.film}>
-      <Pressable
-        style={styles.filmTop}
-        onPress={() => router.push(`/movie/${m.id}?branch=${branchId}`)}
-        accessibilityRole="button"
-        accessibilityLabel={m.title}
-      >
-        <Poster uri={m.posterUrl} width={76} radius={10} />
-        <View style={styles.filmText}>
-          <View style={styles.titleRow}>
-            <Text style={styles.filmTitle} numberOfLines={2}>
-              {m.title}
-            </Text>
-            <RatingBadge rating={m.ageRating} />
-          </View>
-          <View style={styles.genres}>
-            {m.genres.slice(0, 3).map((g) => (
-              <View key={g} style={styles.genre}>
-                <Text style={styles.genreText}>{g}</Text>
+      {/* A Link, so the poster zooms into the movie page's key art (iOS 18+). */}
+      <Link href={`/movie/${m.id}?branch=${branchId}`} asChild>
+        <Link.Trigger>
+          <Pressable style={styles.filmTop} accessibilityRole="button" accessibilityLabel={m.title}>
+            <Link.AppleZoom>
+              <View>
+                <Poster uri={m.posterUrl} width={76} radius={10} />
               </View>
-            ))}
-          </View>
-        </View>
-      </Pressable>
+            </Link.AppleZoom>
+            <View style={styles.filmText}>
+              <View style={styles.titleRow}>
+                <Text style={styles.filmTitle} numberOfLines={2}>
+                  {m.title}
+                </Text>
+                <RatingBadge rating={m.ageRating} />
+              </View>
+              <View style={styles.genres}>
+                {m.genres.slice(0, 3).map((g) => (
+                  <View key={g} style={styles.genre}>
+                    <Text style={styles.genreText}>{g}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          </Pressable>
+        </Link.Trigger>
+      </Link>
       <View style={styles.grid}>
         {pairs(day.showtimes).map((row) => (
           <View key={row[0].id} style={styles.gridRow}>

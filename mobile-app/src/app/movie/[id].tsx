@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { Play } from 'lucide-react-native';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -125,29 +125,32 @@ export default function MovieScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.lg }}
       >
-        <View style={{ height: artHeight }}>
-          <KeyArt
-            uri={m.backdropUrl ?? m.posterUrl}
-            pageColor={page}
-            height={artHeight}
-            topInset={insets.top}
-            scrollY={scrollY}
-          >
-            <TrailerBanner url={trailerUrl} width={width} height={artHeight} />
-          </KeyArt>
-          {trailerUrl ? (
-            <Pressable
-              style={[styles.trailer, { bottom: pull + space.md }]}
-              onPress={() => {
-                Linking.openURL(trailerUrl).catch(() => {});
-              }}
-              accessibilityRole="link"
+        {/* Where a poster's zoom lands; inert when the page was opened any other way. */}
+        <Link.AppleZoomTarget>
+          <View style={{ height: artHeight }}>
+            <KeyArt
+              uri={m.backdropUrl ?? m.posterUrl}
+              pageColor={page}
+              height={artHeight}
+              topInset={insets.top}
+              scrollY={scrollY}
             >
-              <Play size={16} color={colors.ink} fill={colors.ink} strokeWidth={2} />
-              <Text style={styles.trailerText}>{t('movie.trailer')}</Text>
-            </Pressable>
-          ) : null}
-        </View>
+              <TrailerBanner url={trailerUrl} width={width} height={artHeight} />
+            </KeyArt>
+            {trailerUrl ? (
+              <Pressable
+                style={[styles.trailer, { bottom: pull + space.md }]}
+                onPress={() => {
+                  Linking.openURL(trailerUrl).catch(() => {});
+                }}
+                accessibilityRole="link"
+              >
+                <Play size={16} color={colors.ink} fill={colors.ink} strokeWidth={2} />
+                <Text style={styles.trailerText}>{t('movie.trailer')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </Link.AppleZoomTarget>
 
         <View style={[styles.titleBlock, { marginTop: -pull }]}>
           <MovieTitle movie={m} width={Math.min(width - space.xxxl * 2, 300)} height={112} />
