@@ -71,12 +71,7 @@ export default async function MoviesPage() {
                           tone={m.tone}
                           className="aspect-[2/3] w-full rounded-panel border border-hairline transition-transform duration-200 group-hover:-translate-y-0.5"
                         />
-                        <div className="mt-2.5 flex items-start gap-2">
-                          <span
-                            aria-hidden
-                            className="mt-1.5 size-2.5 shrink-0 rounded-full"
-                            style={{ background: m.tone }}
-                          />
+                        <div className="mt-2.5">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-ink">{m.title}</p>
                             <p className="flex items-center gap-1.5 text-xs text-muted">

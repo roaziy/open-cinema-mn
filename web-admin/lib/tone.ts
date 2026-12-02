@@ -35,16 +35,3 @@ export async function suggestTone(file: Blob): Promise<string> {
     URL.revokeObjectURL(url);
   }
 }
-
-export const TONE_PRESETS = [
-  '#2E6BF0',
-  '#5B6CFF',
-  '#8B5CF6',
-  '#EC4899',
-  '#FF5A5F',
-  '#F5C542',
-  '#30C46B',
-  '#14B8A6',
-  '#38BDF8',
-  '#3B7C99',
-] as const;

@@ -1,7 +1,6 @@
 import { Fragment } from 'react';
 import { RatingBadge } from '@/components/ui/RatingBadge';
 import { dotDate } from '@/lib/shared';
-import { readableOn } from '@/lib/tone';
 import type { Form } from './movieForm';
 
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}ц ${min % 60}м` : `${min}м`);
@@ -60,18 +59,9 @@ export function MoviePreview({ f }: { f: Form }) {
               ))}
           </p>
           {blurb && <p className="line-clamp-3 text-[13px] leading-snug text-body">{blurb}</p>}
-          <div
-            className="flex items-center justify-between rounded-card px-3.5 py-2.5 text-left text-[13px] font-medium"
-            style={{ background: f.tone, color: readableOn(f.tone) }}
-          >
-            <span>Тасалбарын зурвас</span>
-            <span className="tabular-nums">{f.tone.toUpperCase()}</span>
-          </div>
         </div>
       </div>
-      <p className="mt-2 px-1 text-xs text-muted">
-        Апп-ын киноны дэлгэцийн толгой. Өнгө нь суудлын дэлгэцийн гэрэл, тасалбарт хэрэглэгдэнэ.
-      </p>
+      <p className="mt-2 px-1 text-xs text-muted">Апп-ын киноны дэлгэцийн толгой.</p>
     </aside>
   );
 }

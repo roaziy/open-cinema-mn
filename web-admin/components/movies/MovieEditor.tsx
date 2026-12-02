@@ -13,14 +13,12 @@ import { ImagePicker } from './ImagePicker';
 import { MovieFields } from './MovieFields';
 import { MoviePreview } from './MoviePreview';
 import { type Form, initialForm, toBody } from './movieForm';
-import { ToneField } from './ToneField';
 
 export function MovieEditor({ movie, genres }: { movie: AdminMovie | null; genres: AdminGenre[] }) {
   const router = useRouter();
   const [f, setF] = useState<Form>(() => initialForm(movie));
   const [errors, setErrors] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
-  const [toneSuggested, setToneSuggested] = useState(false);
   const [uploads, setUploads] = useState(0);
   const [deleteBlocked, setDeleteBlocked] = useState(false);
   const [pending, start] = useTransition();
@@ -34,11 +32,11 @@ export function MovieEditor({ movie, genres }: { movie: AdminMovie | null; genre
 
   async function onPoster(url: string, file: File) {
     set('posterUrl', url);
+    // The film colour (seat-view screen glow, Wallet pass, placeholders) comes from the poster.
     try {
       set('tone', await suggestTone(file));
-      setToneSuggested(true);
     } catch {
-      /* the picker keeps whatever tone was there */
+      /* keeps the previous colour */
     }
   }
 
@@ -141,14 +139,6 @@ export function MovieEditor({ movie, genres }: { movie: AdminMovie | null; genre
                   оронд гарна. Заавал оруулна.
                 </p>
               </div>
-              <ToneField
-                value={f.tone}
-                suggested={toneSuggested}
-                onChange={(hex) => {
-                  setToneSuggested(false);
-                  set('tone', hex);
-                }}
-              />
             </div>
           </div>
         </section>
