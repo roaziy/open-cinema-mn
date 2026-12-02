@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizePhone } from '../normalize';
 import { SeatMapShowtimeSchema } from './catalog';
 import { CouponCodeSchema, CouponErrorSchema, CouponKindSchema } from './coupon';
 
@@ -44,6 +45,13 @@ const Discounts = {
 export const BookingCreateBody = z.object({
   holdIds: z.array(z.string().uuid()).min(1).max(MAX_SEATS_PER_BOOKING),
   idempotencyKey: z.string().uuid(),
+  /** Checkout contact, asked of everyone. The ticket and receipt go to `contactEmail`. */
+  contactName: z.string().trim().min(1).max(80).optional(),
+  /** Mongolian mobile: 8 digits, or with +976. */
+  contactPhone: z
+    .string()
+    .refine((v) => normalizePhone(v) !== null, 'must be a Mongolian mobile number')
+    .optional(),
   contactEmail: z.string().email().optional(),
   ...Discounts,
 });

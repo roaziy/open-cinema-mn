@@ -134,6 +134,13 @@
       "when": 1796200996885,
       "tag": "0018_app_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796230006035,
+      "tag": "0019_booking_contact",
+      "breakpoints": true
     }
   ]
 }

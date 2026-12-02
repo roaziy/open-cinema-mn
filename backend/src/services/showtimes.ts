@@ -444,7 +444,7 @@ async function sendCancellationEmail(db: Db, deps: Deps, bookingId: string): Pro
       .where(eq(bookings.id, bookingId))
       .limit(1);
     if (!row) return;
-    const to = row.verifiedAt && row.userEmail ? row.userEmail : row.contactEmail;
+    const to = row.contactEmail ?? (row.verifiedAt ? row.userEmail : null);
     if (!to) return;
     const mail = showtimeCancelledEmail({
       movieTitle: row.movieTitle,

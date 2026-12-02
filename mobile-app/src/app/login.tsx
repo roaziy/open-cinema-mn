@@ -17,7 +17,7 @@ import { OtpEntry } from '@/components/otp-entry';
 import { Pressable } from '@/components/pressable';
 import { useI18n } from '@/i18n';
 import { getUser, requestOtp } from '@/lib/auth';
-import { getContactEmail } from '@/lib/checkout-store';
+import { getContact } from '@/lib/checkout-store';
 import { haptic } from '@/lib/haptics';
 import { localPhone } from '@/lib/local-phone';
 import { loginKeepingHolds } from '@/lib/login-flow';
@@ -153,7 +153,7 @@ export default function LoginScreen() {
             <EmailEditor
               hasEmail={false}
               defaultOpen
-              initialEmail={showtimeId ? (getContactEmail(showtimeId) ?? '') : ''}
+              initialEmail={getContact()?.email ?? ''}
               onDone={() => finish(pendingExit)}
             />
           </Animated.View>

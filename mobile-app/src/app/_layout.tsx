@@ -133,16 +133,6 @@ export default function RootLayout() {
               }}
             />
             <Stack.Screen name="showtime/[id]" dangerouslySingular />
-            <Stack.Screen
-              name="showtime/[id]/gate"
-              dangerouslySingular
-              options={{
-                presentation: 'formSheet',
-                sheetAllowedDetents: [0.7, 1],
-                sheetGrabberVisible: true,
-                contentStyle: { backgroundColor: colors.canvas },
-              }}
-            />
             <Stack.Screen name="checkout/[showtimeId]" dangerouslySingular />
             <Stack.Screen name="pay/[bookingId]" dangerouslySingular />
             <Stack.Screen name="ticket/[id]" dangerouslySingular />

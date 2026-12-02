@@ -319,6 +319,9 @@ export const bookings = pgTable(
     couponDiscount: integer('coupon_discount').notNull().default(0),
     pointsUsed: integer('points_used').notNull().default(0),
     total: integer('total').notNull(),
+    // Who the order is for, as typed at checkout (also by guests). Phone is +976XXXXXXXX.
+    contactName: text('contact_name'),
+    contactPhone: text('contact_phone'),
     contactEmail: text('contact_email'),
     idempotencyKey: uuid('idempotency_key').notNull(),
     orderNo: text('order_no').notNull().default(sql`'OC-' || nextval('booking_order_seq')`),

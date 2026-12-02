@@ -155,7 +155,13 @@ class SpyPayments extends MockPaymentProvider {
 const book = (
   app: ReturnType<typeof makeTestApp>,
   auth: string,
-  body: { holdIds: string[]; idempotencyKey?: string; contactEmail?: string },
+  body: {
+    holdIds: string[];
+    idempotencyKey?: string;
+    contactEmail?: string;
+    contactName?: string;
+    contactPhone?: string;
+  },
 ) =>
   request(app)
     .post('/v1/bookings')
@@ -205,9 +211,20 @@ describe('creating a booking', () => {
     const holdIds = await hold(s.clock, f, g.id, 1);
     const no = await book(s.app, g.auth, { holdIds }).expect(400);
     expect(no.body.error).toBe('contact_email_required');
-    await book(s.app, g.auth, { holdIds, contactEmail: 'Guest@Mail.MN' }).expect(200);
+    const badPhone = { holdIds, contactEmail: 'g@mail.mn', contactPhone: '1234' };
+    await book(s.app, g.auth, badPhone).expect(400);
+    await book(s.app, g.auth, {
+      holdIds,
+      contactEmail: 'Guest@Mail.MN',
+      contactName: '  Бат  ',
+      contactPhone: '9911 2233',
+    }).expect(200);
     const [row] = await db.select().from(bookings);
-    expect(row?.contactEmail).toBe('guest@mail.mn');
+    expect(row).toMatchObject({
+      contactEmail: 'guest@mail.mn',
+      contactName: 'Бат',
+      contactPhone: '+97699112233',
+    });
     const aliceHolds = await hold(s.clock, f, f.alice.id, 2);
     await book(s.app, f.alice.auth, { holdIds: aliceHolds }).expect(200);
   });
@@ -311,14 +328,19 @@ describe('paying and confirming', () => {
     expect(sent[0]?.body).toContain('A1, A2');
   });
 
-  it('emails the verified profile email in preference to the contact email', async () => {
+  it('emails the address typed at checkout, else the verified profile email', async () => {
     const s = setup();
     const f = await fixture(s.clock);
     const carol = await f.user({ email: 'carol@mail.mn', emailVerifiedAt: s.clock() });
-    const holdIds = await hold(s.clock, f, carol.id, 1);
-    const created = await book(s.app, carol.auth, { holdIds, contactEmail: 'other@mail.mn' });
-    await pay(s.app, carol.auth, created.body.id).expect(200);
+    const typed = await book(s.app, carol.auth, {
+      holdIds: await hold(s.clock, f, carol.id, 1),
+      contactEmail: 'other@mail.mn',
+    });
+    await pay(s.app, carol.auth, typed.body.id).expect(200);
+    const plain = await book(s.app, carol.auth, { holdIds: await hold(s.clock, f, carol.id, 2) });
+    await pay(s.app, carol.auth, plain.body.id).expect(200);
     expect((s.messages as ReturnType<typeof fakeMessages>).sent.map((m) => m.to)).toEqual([
+      'other@mail.mn',
       'carol@mail.mn',
     ]);
   });
@@ -799,6 +821,12 @@ describe('bonus points', () => {
     const res = await book(s.app, f.alice.auth, { holdIds }).expect(403);
     expect(res.body.error).toBe('email_required');
     expect(await db.select().from(payments)).toHaveLength(0);
+    // An address typed at checkout is enough; the profile stays unverified.
+    const typed = await book(s.app, f.alice.auth, {
+      holdIds: await hold(s.clock, f, f.alice.id, 2),
+      contactEmail: 'typed@mail.mn',
+    }).expect(200);
+    expect(typed.body.status).toBe('pending');
     await db
       .update(users)
       .set({ email: 'a@mail.mn', emailVerifiedAt: s.clock() })

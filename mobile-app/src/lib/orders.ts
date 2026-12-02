@@ -1,5 +1,6 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import {
+  type BookingCreateBody,
   type BookingView,
   BookingViewSchema,
   type PriceQuote,
@@ -30,13 +31,7 @@ export function newIdempotencyKey(): string {
   });
 }
 
-export async function createBooking(args: {
-  holdIds: string[];
-  idempotencyKey: string;
-  contactEmail?: string;
-  couponCode?: string;
-  usePoints?: boolean;
-}): Promise<BookingView> {
+export async function createBooking(args: BookingCreateBody): Promise<BookingView> {
   return BookingViewSchema.parse(await api('/bookings', { method: 'POST', json: args }));
 }
 

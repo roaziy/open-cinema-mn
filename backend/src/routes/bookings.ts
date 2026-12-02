@@ -36,8 +36,10 @@ export function createBookingsRouter(deps: AppDeps, limiters: Limiters): Router 
         .select({ verifiedAt: users.emailVerifiedAt })
         .from(users)
         .where(eq(users.id, user.id));
-      // Before any hold or payment work: the ticket and receipt go to a verified address.
-      if (!u?.verifiedAt) throw forbidden('email_required');
+      // The ticket and receipt need an address: the one typed at checkout, or a verified one.
+      if (!u?.verifiedAt && !(req.body as BookingCreateBody).contactEmail) {
+        throw forbidden('email_required');
+      }
     }
     const id = await createBooking(db, deps, {
       userId: user.id,

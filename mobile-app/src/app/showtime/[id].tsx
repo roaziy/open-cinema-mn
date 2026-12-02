@@ -19,7 +19,6 @@ import { ErrorState } from '@/components/state-views';
 import { SeatViewOverlay } from '@/features/seat-view/SeatViewOverlay';
 import { useSeatView } from '@/features/seat-view/use-seat-view';
 import { useI18n } from '@/i18n';
-import { useAuth } from '@/lib/auth';
 import { layoutSeats } from '@/lib/seat-layout';
 import { liveHolds, seatLabel, useMyHolds, useSeatActions, useSeatMap } from '@/lib/seats';
 import { useSeatStream } from '@/lib/sse';
@@ -37,7 +36,6 @@ export default function SeatMapScreen() {
   const { id, mode, hold } = useLocalSearchParams<{ id: string; mode?: string; hold?: string }>();
   const { width } = useWindowDimensions();
   const headerHeight = useHeaderHeight();
-  const { user } = useAuth();
   const qc = useQueryClient();
 
   const map = useSeatMap(id);
@@ -149,10 +147,8 @@ export default function SeatMapScreen() {
         ? 'seats.startedNote'
         : null;
 
-  const onContinue = () => {
-    if (!user || user.role === 'guest') router.push(`/showtime/${id}/gate`);
-    else router.push(`/checkout/${id}`);
-  };
+  // No login wall: checkout asks everyone for name, phone and email; logging in stays optional.
+  const onContinue = () => router.push(`/checkout/${id}`);
 
   return (
     <View ref={rootRef} style={styles.root} collapsable={false}>

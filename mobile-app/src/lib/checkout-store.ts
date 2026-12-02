@@ -1,16 +1,15 @@
-// In-memory only: the contact email a guest typed at the gate, per showtime, for checkout.
-const contactEmails = new Map<string, string>();
+export type Contact = { name: string; phone: string; email: string };
 
-export function setContactEmail(showtimeId: string, email: string) {
-  contactEmails.set(showtimeId, email);
+// In-memory only: the last contact typed in checkout, offered again on the next checkout and to
+// the login modal's email step.
+let lastContact: Contact | null = null;
+
+export function setContact(contact: Contact) {
+  lastContact = contact;
 }
 
-export function getContactEmail(showtimeId: string): string | null {
-  return contactEmails.get(showtimeId) ?? null;
-}
-
-export function clearContactEmail(showtimeId: string) {
-  contactEmails.delete(showtimeId);
+export function getContact(): Contact | null {
+  return lastContact;
 }
 
 // One order attempt per (showtime, set of holds). Re-entering checkout with the same holds

@@ -27,6 +27,7 @@ import {
   type BookingCreateBody,
   type BookingView,
   MAX_SEATS_PER_BOOKING,
+  normalizePhone,
   type SeatDelta,
 } from '../shared';
 import { heldCount, SLOT_COLUMNS, toBranch, toSlot, toSummary } from './catalog-views';
@@ -56,6 +57,8 @@ export async function createBooking(
 ): Promise<string> {
   const contactEmail = body.contactEmail?.trim().toLowerCase() || null;
   if (isGuest && !contactEmail) throw badRequest('contact_email_required');
+  const contactName = body.contactName?.trim() || null;
+  const contactPhone = body.contactPhone ? normalizePhone(body.contactPhone) : null;
   const holdIds = [...new Set(body.holdIds)];
   if (holdIds.length > MAX_SEATS_PER_BOOKING) throw badRequest('too_many_seats');
   const key = body.idempotencyKey;
@@ -86,6 +89,8 @@ export async function createBooking(
         isGuest,
         showtimeId,
         holdIds,
+        contactName,
+        contactPhone,
         contactEmail,
         key,
         couponCode: body.couponCode,
@@ -114,6 +119,8 @@ async function createInTransaction(
     showtimeId: string;
     isGuest: boolean;
     holdIds: string[];
+    contactName: string | null;
+    contactPhone: string | null;
     contactEmail: string | null;
     key: string;
     couponCode?: string;
@@ -203,6 +210,8 @@ async function createInTransaction(
       total: price.total,
       // A free order is settled below, in this same transaction.
       ...(free && { status: 'paid' as const, paidAt: a.now }),
+      contactName: a.contactName,
+      contactPhone: a.contactPhone,
       contactEmail: a.contactEmail,
       idempotencyKey: a.key,
       seatIds,
@@ -623,7 +632,8 @@ async function sendConfirmationEmail(db: Db, bookingId: string, deps: Deps): Pro
       .where(eq(bookings.id, bookingId))
       .limit(1);
     if (!row) return;
-    const to = row.verifiedAt && row.userEmail ? row.userEmail : row.booking.contactEmail;
+    // The address typed at checkout wins; older orders without one use the verified account email.
+    const to = row.booking.contactEmail ?? (row.verifiedAt ? row.userEmail : null);
     if (!to) return;
     const seatRows = await db
       .select({ rowLabel: seats.rowLabel, number: seats.number })

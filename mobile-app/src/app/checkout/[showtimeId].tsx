@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, Stack, useIsFocused, useLocalSearchParams, usePathname } from 'expo-router';
+import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { Clock, Mail, QrCode, X } from 'lucide-react-native';
+import { Clock, QrCode, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,18 +12,19 @@ import { Skeleton } from '@/components/skeleton';
 import { ErrorState } from '@/components/state-views';
 import { type TKey, useI18n } from '@/i18n';
 import { ApiError } from '@/lib/api';
-import { updateUser, useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
 import {
   attemptSignature,
   getAttempt,
-  getContactEmail,
+  getContact,
   setAttemptBooking,
+  setContact,
 } from '@/lib/checkout-store';
+import { confirmGuestLogin } from '@/lib/guest-login';
 import { haptic } from '@/lib/haptics';
+import { localPhone } from '@/lib/local-phone';
 import { formatPoints } from '@/lib/member';
 import { createBooking, fetchQuote, newIdempotencyKey, orderKeys } from '@/lib/orders';
-import { pushEmailRequired } from '@/lib/purchase-flow';
-import { queryKeys } from '@/lib/queries';
 import {
   formatCountdown,
   liveHolds,
@@ -40,6 +41,7 @@ import {
   formatMnt,
   formatUbTime,
   normalizeEmail,
+  normalizePhone,
   seatPrice,
 } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
@@ -77,7 +79,6 @@ export default function CheckoutScreen() {
   const map = useSeatMap(showtimeId);
   const holds = useMyHolds(showtimeId);
   const focused = useIsFocused();
-  const pathname = usePathname();
 
   const live = useMemo(() => liveHolds(holds.data), [holds.data]);
   // Server expiry of the earliest hold, not a local 10-minute timer.
@@ -191,18 +192,50 @@ export default function CheckoutScreen() {
     setCouponError(null);
   };
 
-  const guestEmail = getContactEmail(showtimeId);
-  const receipt = isGuest ? guestEmail : user.email;
+  // Contact for everyone: a signed-in customer starts from the profile, a guest from what they
+  // typed earlier for this showing. Every field stays editable.
+  const [contact, setContactState] = useState(() => {
+    const saved = getContact();
+    const profile = isGuest ? null : user;
+    return {
+      name: profile?.name || saved?.name || '',
+      phone: (profile?.phone ? localPhone(profile.phone) : '') || saved?.phone || '',
+      email: profile?.email || saved?.email || '',
+    };
+  });
+  const [touched, setTouched] = useState({ name: false, phone: false, email: false });
+  const edit = (field: keyof typeof contact) => (v: string) =>
+    setContactState((c) => ({ ...c, [field]: field === 'phone' ? localPhone(v) : v }));
+  useEffect(() => setContact(contact), [contact]);
+  const contactName = contact.name.trim();
+  const contactPhone = normalizePhone(contact.phone);
+  const contactEmail = normalizeEmail(contact.email);
+  const wrong = {
+    name: touched.name && !contactName,
+    phone: touched.phone && !contactPhone,
+    email: touched.email && !contactEmail,
+  };
+
+  const login = async () => {
+    if (await confirmGuestLogin(t)) router.push(`/login?showtimeId=${showtimeId}&next=checkout`);
+  };
 
   const pay = async () => {
     if (busy || lines.length === 0 || !signature || !attempt) return;
+    if (!contactName || !contactPhone || !contactEmail) {
+      setTouched({ name: true, phone: true, email: true });
+      haptic.error();
+      showToast(t('checkout.contactCheck'), 'error');
+      return;
+    }
     setBusy(true);
     try {
-      const contact = isGuest ? normalizeEmail(guestEmail ?? '') : null;
       const booking = await createBooking({
         holdIds: live.map((h) => h.id),
         idempotencyKey: attempt.key,
-        ...(contact ? { contactEmail: contact } : {}),
+        contactName,
+        contactPhone,
+        contactEmail,
         ...(quoteCoupon ? { couponCode: quoteCoupon.code } : {}),
         ...(pointsUsed > 0 ? { usePoints: true } : {}),
       });
@@ -213,18 +246,6 @@ export default function CheckoutScreen() {
       router.replace(`/pay/${booking.id}`);
     } catch (e) {
       haptic.error();
-      if (e instanceof ApiError && e.code === 'email_required') {
-        // The server's word wins over the stored profile: mark it unverified and open the modal.
-        if (user) void updateUser({ ...user, emailVerified: false });
-        // EmailGate copies `/me` over the profile: refresh it so a stale copy does not undo this.
-        void qc.invalidateQueries({ queryKey: queryKeys.me });
-        pushEmailRequired(() => router.push('/email-required'), {
-          navReady: true,
-          missing: true,
-          pathname,
-        });
-        return;
-      }
       if (e instanceof ApiError && e.status === 409 && isCouponError(e.code)) {
         // The code stopped working since the quote: drop it, refresh the price, stay here.
         setApplied(null);
@@ -270,6 +291,8 @@ export default function CheckoutScreen() {
         </View>
       ) : (
         <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.pad,
             { paddingTop: headerHeight + space.lg, paddingBottom: 120 + insets.bottom },
@@ -336,6 +359,62 @@ export default function CheckoutScreen() {
               <Text style={styles.totalLabel}>{t('checkout.total')}</Text>
               <Text style={styles.total}>{formatMnt(total)}</Text>
             </View>
+          </View>
+
+          <View style={styles.groupHead}>
+            <Text style={[styles.group, styles.groupText]}>{t('checkout.contact')}</Text>
+            {isGuest ? (
+              <Pressable onPress={login} hitSlop={8} accessibilityRole="button">
+                <Text style={styles.loginLink}>{t('checkout.login')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          <View style={styles.discountCard}>
+            <Field
+              error={wrong.name}
+              value={contact.name}
+              onChangeText={edit('name')}
+              onBlur={() => setTouched((x) => ({ ...x, name: contact.name.length > 0 }))}
+              placeholder={t('checkout.name')}
+              accessibilityLabel={t('checkout.name')}
+              textContentType="name"
+              autoComplete="name"
+              autoCorrect={false}
+              maxLength={80}
+            />
+            {wrong.name ? <Text style={styles.couponErr}>{t('checkout.nameInvalid')}</Text> : null}
+            <Field
+              prefix="+976"
+              error={wrong.phone}
+              value={contact.phone}
+              onChangeText={edit('phone')}
+              onBlur={() => setTouched((x) => ({ ...x, phone: contact.phone.length > 0 }))}
+              placeholder={t('checkout.phone')}
+              accessibilityLabel={t('checkout.phone')}
+              keyboardType="number-pad"
+              textContentType="telephoneNumber"
+              autoComplete="tel"
+            />
+            {wrong.phone ? (
+              <Text style={styles.couponErr}>{t('checkout.phoneInvalid')}</Text>
+            ) : null}
+            <Field
+              error={wrong.email}
+              value={contact.email}
+              onChangeText={edit('email')}
+              onBlur={() => setTouched((x) => ({ ...x, email: contact.email.length > 0 }))}
+              placeholder={t('checkout.email')}
+              accessibilityLabel={t('checkout.email')}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="emailAddress"
+              autoComplete="email"
+            />
+            {wrong.email ? (
+              <Text style={styles.couponErr}>{t('checkout.emailInvalid')}</Text>
+            ) : null}
+            <Text style={styles.rowHint}>{t('checkout.contactHint')}</Text>
           </View>
 
           <Text style={styles.group}>{t('checkout.discounts')}</Text>
@@ -428,25 +507,6 @@ export default function CheckoutScreen() {
               <View style={styles.radioDot} />
             </View>
           </View>
-
-          <View style={styles.row}>
-            <Mail size={22} color={colors.muted} strokeWidth={1.75} />
-            <View style={styles.rowText}>
-              <Text style={styles.rowHint}>{t('checkout.receipt')}</Text>
-              <Text style={styles.rowTitle} numberOfLines={1}>
-                {receipt ?? t('checkout.receiptNone')}
-              </Text>
-            </View>
-            {!receipt ? (
-              <Pressable
-                onPress={() => router.dismissTo('/(tabs)/profile')}
-                accessibilityRole="link"
-              >
-                <Text style={styles.link}>{t('checkout.receiptAdd')}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-
         </ScrollView>
       )}
 
@@ -508,6 +568,9 @@ const styles = StyleSheet.create({
   totalLabel: { ...type.bodyMedium, color: colors.body, flex: 1 },
   total: { ...type.number, fontSize: 20, lineHeight: 26, color: colors.ink },
   group: { ...type.footnote, color: colors.muted, marginTop: space.sm, marginLeft: space.xs },
+  groupHead: { flexDirection: 'row', alignItems: 'flex-end' },
+  groupText: { flex: 1 },
+  loginLink: { ...type.footnote, color: colors.action, marginRight: space.xs },
   row: {
     borderCurve: 'continuous',
     flexDirection: 'row',
@@ -552,7 +615,6 @@ const styles = StyleSheet.create({
   couponOn: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   couponErr: { ...type.caption, color: colors.danger },
   pointsRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  link: { ...type.bodyMedium, color: colors.action },
   bar: {
     position: 'absolute',
     left: 0,

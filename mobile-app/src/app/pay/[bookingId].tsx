@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import * as WebBrowser from 'expo-web-browser';
 import { FlaskConical } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/pressable';
@@ -69,8 +70,44 @@ export default function PayScreen() {
 
   const left = useCountdown(data?.status === 'pending' ? data.expiresAt : null);
 
+  // Byl: its QPay page (QR and bank-app buttons) opens in an in-app Safari sheet; the poll
+  // sees the payment, closes the sheet and moves on. The page follows the app's dark theme.
+  const payLink =
+    data?.invoice?.provider === 'byl' && data.invoice.deeplinks[0]
+      ? `${data.invoice.deeplinks[0].url}${data.invoice.deeplinks[0].url.includes('?') ? '&' : '?'}theme=dark`
+      : undefined;
+  const sheetOpen = useRef(false);
+  const refetch = booking.refetch;
+  const openPay = useCallback(async () => {
+    if (!payLink || sheetOpen.current) return;
+    sheetOpen.current = true;
+    try {
+      await WebBrowser.openBrowserAsync(payLink, {
+        presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
+        dismissButtonStyle: 'close',
+        controlsColor: colors.action,
+      });
+    } catch {
+      haptic.error();
+      showToast(t('pay.openFailed'), 'error');
+    } finally {
+      sheetOpen.current = false;
+      void refetch();
+    }
+  }, [payLink, refetch, t]);
+
+  // Straight from checkout into the payment sheet, once per visit.
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!payLink || data?.status !== 'pending' || autoOpened.current) return;
+    autoOpened.current = true;
+    void openPay();
+  }, [payLink, data?.status, openPay]);
+
   useEffect(() => {
     if (!data || moved.current) return;
+    // Paid, expired or failed while the sheet is up: close it so this screen shows the outcome.
+    if (data.status !== 'pending' && sheetOpen.current) void WebBrowser.dismissBrowser();
     if (data.status === 'paid' && data.ticketIds[0]) {
       moved.current = true;
       // The success haptic fires on the ticket screen, when the receipt reads "Order complete".
@@ -137,18 +174,6 @@ export default function PayScreen() {
     }
   };
 
-  // Byl: the deep link opens Byl's QPay page (QR and bank-app buttons); the poll sees the payment.
-  const payLink = data?.invoice?.provider === 'byl' ? data.invoice.deeplinks[0]?.url : undefined;
-  const openPay = async () => {
-    if (!payLink) return;
-    try {
-      await Linking.openURL(payLink);
-    } catch {
-      haptic.error();
-      showToast(t('pay.openFailed'), 'error');
-    }
-  };
-
   const dead = data && data.status !== 'pending' && data.status !== 'paid';
 
   return (
@@ -206,21 +231,25 @@ export default function PayScreen() {
 
           <View style={styles.panel}>
             <View style={styles.qrCard}>
-              <Text style={styles.qrHint}>{t(payLink ? 'pay.scanOther' : 'pay.scan')}</Text>
-              <View
-                style={styles.qr}
-                accessible
-                accessibilityRole="image"
-                accessibilityLabel={t(payLink ? 'pay.scanOther' : 'pay.scan')}
-              >
-                <QRCode
-                  value={data.invoice?.qrText ?? data.id}
-                  size={200}
-                  color={colors.paperInk}
-                  backgroundColor={colors.paper}
-                  ecl="M"
-                />
-              </View>
+              {payLink ? null : (
+                <>
+                  <Text style={styles.qrHint}>{t('pay.scan')}</Text>
+                  <View
+                    style={styles.qr}
+                    accessible
+                    accessibilityRole="image"
+                    accessibilityLabel={t('pay.scan')}
+                  >
+                    <QRCode
+                      value={data.invoice?.qrText ?? data.id}
+                      size={200}
+                      color={colors.paperInk}
+                      backgroundColor={colors.paper}
+                      ecl="M"
+                    />
+                  </View>
+                </>
+              )}
               {data.couponDiscount + data.pointsUsed > 0 ? (
                 <View style={styles.breakdown}>
                   <PayLine label={t('receipt.subtotal')} value={formatMnt(data.subtotal)} />
