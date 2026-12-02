@@ -58,7 +58,7 @@ export default async function MoviesPage() {
               {rows.length === 0 ? (
                 <Empty title={g.empty} />
               ) : (
-                <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
+                <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
                   {rows.map((m) => (
                     <li key={m.id}>
                       <Link
@@ -79,9 +79,12 @@ export default async function MoviesPage() {
                           />
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-ink">{m.title}</p>
-                            <p className="flex items-center gap-1.5 truncate text-xs text-muted">
+                            <p className="flex items-center gap-1.5 text-xs text-muted">
                               <RatingBadge rating={m.ageRating} />
-                              {m.durationMin} мин · {dayMonth(m.releaseDate)}
+                              <span className="truncate">{m.durationMin} мин</span>
+                            </p>
+                            <p className="mt-0.5 truncate text-xs text-muted">
+                              {dayMonth(m.releaseDate)}
                             </p>
                           </div>
                         </div>
