@@ -10,4 +10,5 @@ regexes = [
   '''test-(jwt|qr|link|bff)-secret-[0-9a-f]+''',
   '''ci-(jwt|qr|link|bff)-secret-[0-9a-z-]+''',
   '''idempotencyKey: '[0-9a-f-]{36}',''',
+  '''const SECRET = 'whsec_test_[0-9]+';''',
 ]

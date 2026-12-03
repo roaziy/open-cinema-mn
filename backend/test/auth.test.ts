@@ -961,8 +961,10 @@ describe('staff sign-in by code', () => {
 
   it('answers a repeat request the same way for staff and non-staff numbers', async () => {
     const { app } = setup();
-    await db.insert(staffAccounts).values({ role: 'staff', phone: '+97688000001' });
-    for (const target of ['88000001', '95049990']) {
+    // A number no other test uses: the staff codes go out in the background and can land after
+    // the next test has reset the database, where they would put that test's number on cooldown.
+    await db.insert(staffAccounts).values({ role: 'staff', phone: '+97688000077' });
+    for (const target of ['88000077', '95049990']) {
       for (let i = 0; i < 3; i++) {
         await request(app)
           .post('/v1/auth/otp/request')
