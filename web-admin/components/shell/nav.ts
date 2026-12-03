@@ -1,35 +1,34 @@
-import {
-  Armchair,
-  Buildings,
-  CalendarBlank,
-  ChartBar,
-  FilmSlate,
-  FilmStrip,
-  QrCode,
-  SquaresFour,
-  Ticket,
-  UsersThree,
-} from '@phosphor-icons/react/dist/ssr';
 import type { ComponentType } from 'react';
-import type { HueKey } from '@/lib/hues';
+import {
+  IconBuilding,
+  IconChart,
+  IconClapper,
+  IconDashboard,
+  IconFilm,
+  IconHall,
+  IconList,
+  IconPercent,
+  IconQr,
+  IconTicket,
+  IconTrend,
+  IconUsers,
+} from '@/components/icons';
 
-type Icon = ComponentType<{ size?: number; weight?: 'fill' | 'regular' }>;
+type Icon = ComponentType<{ size?: number; strokeWidth?: number }>;
 
 export type NavItemDef = {
   href: string;
   label: string;
   icon: Icon;
-  hue: HueKey;
   /** Which live number sits at the right edge. */
-  count?: 'showtimes' | 'admitted';
-  /** Marks the item whose children are the branches. */
-  branches?: boolean;
+  count?: 'admitted';
+  /** More words that find it in search: English and older names. */
+  also: string;
 };
 
 export type NavGroupDef = {
   key: string;
   label: string;
-  hue: HueKey;
   icon: Icon;
   items: NavItemDef[];
 };
@@ -38,52 +37,98 @@ export const ADMIN_NAV: NavGroupDef[] = [
   {
     key: 'today',
     label: 'Өнөөдөр',
-    hue: 'green',
-    icon: SquaresFour,
+    icon: IconDashboard,
     items: [
-      { href: '/admin', label: 'Хяналтын самбар', icon: SquaresFour, hue: 'indigo' },
       {
-        href: '/admin/today',
-        label: 'Өнөөдрийн сеанс',
-        icon: CalendarBlank,
-        hue: 'green',
-        count: 'showtimes',
+        href: '/admin',
+        label: 'Хяналтын самбар',
+        icon: IconDashboard,
+        also: 'dashboard home overview',
       },
-      { href: '/admin/scans', label: 'Шалгалт', icon: QrCode, hue: 'teal', count: 'admitted' },
+      {
+        href: '/admin/scans',
+        label: 'Ирц',
+        icon: IconQr,
+        count: 'admitted',
+        also: 'attendance scans check-in door entry шалгалт уншилт',
+      },
     ],
   },
   {
     key: 'cinema',
     label: 'Кино театр',
-    hue: 'purple',
-    icon: FilmSlate,
+    icon: IconClapper,
     items: [
       {
         href: '/admin/branches',
         label: 'Салбар',
-        icon: Buildings,
-        hue: 'purple',
-        branches: true,
+        icon: IconBuilding,
+        also: 'branches cinemas theaters locations',
       },
-      { href: '/admin/halls', label: 'Заал', icon: Armchair, hue: 'indigo' },
-      { href: '/admin/movies', label: 'Кино', icon: FilmStrip, hue: 'pink' },
-      { href: '/admin/schedule', label: 'Сеанс, үнэ', icon: Ticket, hue: 'yellow' },
+      {
+        href: '/admin/halls',
+        label: 'Танхим',
+        icon: IconHall,
+        also: 'halls screens rooms auditoriums seats заал',
+      },
+      { href: '/admin/movies', label: 'Кино', icon: IconFilm, also: 'movies films' },
+      {
+        href: '/admin/genres',
+        label: 'Төрөл',
+        icon: IconList,
+        also: 'genres categories төрөл жанр',
+      },
+      {
+        href: '/admin/trending',
+        label: 'Тренд',
+        icon: IconTrend,
+        also: 'trending popular featured онцлох эрэлттэй',
+      },
+      {
+        href: '/admin/schedule',
+        label: 'Үзвэр',
+        icon: IconTicket,
+        also: 'schedule showtimes shows sessions хуваарь сеанс',
+      },
+    ],
+  },
+  {
+    key: 'promo',
+    label: 'Урамшуулал',
+    icon: IconPercent,
+    items: [
+      {
+        href: '/admin/coupons',
+        label: 'Купон',
+        icon: IconPercent,
+        also: 'coupons promo codes discount хөнгөлөлт промо код',
+      },
     ],
   },
   {
     key: 'team',
     label: 'Баг',
-    hue: 'teal',
-    icon: UsersThree,
-    items: [{ href: '/admin/staff', label: 'Ажилтнууд', icon: UsersThree, hue: 'sky' }],
+    icon: IconUsers,
+    items: [
+      {
+        href: '/admin/staff',
+        label: 'Ажилтнууд',
+        icon: IconUsers,
+        also: 'staff team employees users ажилтан',
+      },
+    ],
   },
   {
     key: 'reports',
     label: 'Тайлан',
-    hue: 'yellow',
-    icon: ChartBar,
+    icon: IconChart,
     items: [
-      { href: '/admin/reports', label: 'Борлуулалт, дүүргэлт', icon: ChartBar, hue: 'green' },
+      {
+        href: '/admin/reports',
+        label: 'Борлуулалт, дүүргэлт',
+        icon: IconChart,
+        also: 'reports sales revenue occupancy analytics орлого',
+      },
     ],
   },
 ];

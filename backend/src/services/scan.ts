@@ -359,10 +359,11 @@ export async function recentScans(
 /** Showtimes of the current business day (05:00 to 05:00 UB), with door progress. */
 export async function todayShowtimes(
   db: Db,
-  now: Date,
+  /** Business date, YYYY-MM-DD (05:00 to 05:00 UB). */
+  day: string,
   branchId: string | null,
 ): Promise<TodayShowtime[]> {
-  const { start, end } = ubBusinessDayRange(ubBusinessDate(now));
+  const { start, end } = ubBusinessDayRange(day);
   const rows = await db
     .select({
       id: showtimes.id,

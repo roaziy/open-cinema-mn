@@ -26,13 +26,17 @@ const ticket = (id: string, over: Partial<TicketView> = {}): TicketView => ({
     posterUrl: 'https://x.mn/p.jpg',
     backdropUrl: null,
     tone: '#2E6BF0',
-    ageRating: '12+',
+    ageRating: 'PG-13',
     durationMin: 100,
     genres: [],
+    genresEn: [],
     status: 'now',
     releaseDate: '2026-11-01',
+    logoUrl: null,
+    shortSynopsis: '',
+    synopsis: '',
   },
-  branch: { id: 'br1', name: 'Central', address: 'a', lat: 47.9, lng: 106.9 },
+  branch: { id: 'br1', name: 'Central', address: 'a', lat: 47.9, lng: 106.9, imageUrl: null },
   qrToken: 'oc1.token',
   checkCode: 'K7Q2',
   passUrl: 'https://api.example/pass/signed',
@@ -79,9 +83,11 @@ describe('ticket cache', () => {
     expect(listFrom(c, 'upcoming')).toBeNull();
   });
 
-  it('treats only no-connection and server errors as offline', () => {
+  it('treats only no-connection, timeout, rate-limit and server errors as offline', () => {
     expect(isOfflineError({ status: 0 })).toBe(true);
     expect(isOfflineError({ status: 503 })).toBe(true);
+    expect(isOfflineError({ status: 408 })).toBe(true);
+    expect(isOfflineError({ status: 429 })).toBe(true);
     expect(isOfflineError({ status: 404 })).toBe(false);
     expect(isOfflineError({ status: 401 })).toBe(false);
     expect(isOfflineError(new Error('x'))).toBe(false);

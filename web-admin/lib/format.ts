@@ -12,6 +12,14 @@ export function compact(v: number): string {
   return String(v);
 }
 
+/** A "nice" axis ceiling: 1, 2, 2.5 or 5 times a power of ten. */
+export function niceMax(v: number): number {
+  if (v <= 0) return 1;
+  const p = 10 ** Math.floor(Math.log10(v));
+  for (const m of [1, 2, 2.5, 5, 10]) if (v <= m * p) return m * p;
+  return 10 * p;
+}
+
 /** 0..1 -> "72%". */
 export function pct(ratio: number): string {
   return `${Math.round(ratio * 100)}%`;
@@ -90,4 +98,19 @@ const CLOCK = new Intl.DateTimeFormat('en-GB', {
 /** "19:05" in Ulaanbaatar time. */
 export function clockUb(instant: string | Date): string {
   return CLOCK.format(typeof instant === 'string' ? new Date(instant) : instant);
+}
+
+/**
+ * A typed 24-hour time as "HH:mm", or null when it is not one: "1830", "18:30", "18.30", "9:5"
+ * is not (minutes take two digits), "18" is 18:00. Minutes snap to the nearest `step`.
+ */
+export function parseTime(text: string, step = 5): string | null {
+  const m = text.trim().match(/^(\d{1,2})(?:[:.\s]?(\d{2}))?$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2] ?? 0);
+  if (h > 23 || min > 59) return null;
+  // ponytail: snaps down at the top of the hour (58 → 55), never rolls into the next hour.
+  const snapped = Math.min(Math.round(min / step) * step, 60 - step);
+  return `${String(h).padStart(2, '0')}:${String(snapped).padStart(2, '0')}`;
 }

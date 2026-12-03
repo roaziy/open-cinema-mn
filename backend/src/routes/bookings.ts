@@ -2,19 +2,21 @@ import { eq } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { AppDeps } from '../app';
-import { bookings, payments } from '../db/schema';
+import { bookings, payments, users } from '../db/schema';
 import { env } from '../env';
-import { conflict, notFound } from '../lib/errors';
+import { conflict, forbidden, notFound } from '../lib/errors';
 import { validate } from '../lib/http';
+import type { Limiters } from '../lib/rate-limit';
 import { TimeoutError } from '../lib/timeout';
 import { requireAuth } from '../middleware/auth';
 import { MockPaymentProvider } from '../payments/mock';
-import { bookingView, confirmBooking, createBooking } from '../services/bookings';
-import { BookingCreateBody } from '../shared';
+import { bookingView, cancelPending, confirmBooking, createBooking } from '../services/bookings';
+import { quoteOrder } from '../services/pricing';
+import { BookingCreateBody, PriceQuoteBody } from '../shared';
 
 const UUID = z.string().uuid();
 
-export function createBookingsRouter(deps: AppDeps): Router {
+export function createBookingsRouter(deps: AppDeps, limiters: Limiters): Router {
   const { db, clock } = deps;
   const r = Router();
   const auth = requireAuth(deps);
@@ -27,13 +29,42 @@ export function createBookingsRouter(deps: AppDeps): Router {
     return b.id;
   };
 
-  r.post('/bookings', auth, validate(BookingCreateBody), async (req, res) => {
+  r.post('/bookings', auth, limiters.bookings, validate(BookingCreateBody), async (req, res) => {
     const user = req.user as NonNullable<typeof req.user>;
+    if (user.role === 'customer') {
+      const [u] = await db
+        .select({ verifiedAt: users.emailVerifiedAt })
+        .from(users)
+        .where(eq(users.id, user.id));
+      // The ticket and receipt need an address: the one typed at checkout, or a verified one.
+      if (!u?.verifiedAt && !(req.body as BookingCreateBody).contactEmail) {
+        throw forbidden('email_required');
+      }
+    }
     const id = await createBooking(db, deps, {
       userId: user.id,
       isGuest: user.role === 'guest',
       body: req.body as BookingCreateBody,
     });
+    res.json(await bookingView(db, id, clock(), user.id));
+  });
+
+  r.post('/bookings/quote', auth, limiters.quote, validate(PriceQuoteBody), async (req, res) => {
+    const user = req.user as NonNullable<typeof req.user>;
+    res.json(
+      await quoteOrder(db, {
+        userId: user.id,
+        isGuest: user.role === 'guest',
+        body: req.body as PriceQuoteBody,
+        now: clock(),
+      }),
+    );
+  });
+
+  r.post('/bookings/:id/cancel', auth, limiters.bookings, async (req, res) => {
+    const user = req.user as NonNullable<typeof req.user>;
+    const id = await ownBookingId(String(req.params.id), user.id);
+    await cancelPending(db, id, clock());
     res.json(await bookingView(db, id, clock(), user.id));
   });
 
@@ -52,7 +83,7 @@ export function createBookingsRouter(deps: AppDeps): Router {
   });
 
   if (env.PAYMENT_PROVIDER === 'mock') {
-    r.post('/bookings/:id/mock-pay', auth, async (req, res) => {
+    r.post('/bookings/:id/mock-pay', auth, limiters.bookings, async (req, res) => {
       const user = req.user as NonNullable<typeof req.user>;
       const id = await ownBookingId(String(req.params.id), user.id);
       if (!(deps.payments instanceof MockPaymentProvider)) throw notFound();
@@ -64,12 +95,21 @@ export function createBookingsRouter(deps: AppDeps): Router {
       await confirmBooking(db, id, deps);
       res.json(await bookingView(db, id, clock(), user.id));
     });
-  }
 
-  // Stub: the real QPay callback will verify the provider and call confirmBooking.
-  r.post('/payments/callback/:provider', (_req, res) => {
-    res.status(204).end();
-  });
+    // Simulates a declined payment: the invoice fails and the order settles as failed.
+    r.post('/bookings/:id/mock-fail', auth, limiters.bookings, async (req, res) => {
+      const user = req.user as NonNullable<typeof req.user>;
+      const id = await ownBookingId(String(req.params.id), user.id);
+      if (!(deps.payments instanceof MockPaymentProvider)) throw notFound();
+      const [b] = await db.select().from(bookings).where(eq(bookings.id, id)).limit(1);
+      if (b?.status !== 'pending') throw conflict('booking_not_pending');
+      const [p] = await db.select().from(payments).where(eq(payments.bookingId, id)).limit(1);
+      if (!p) throw conflict('invoice_missing');
+      await deps.payments.markFailed(p.invoiceId);
+      await confirmBooking(db, id, deps);
+      res.json(await bookingView(db, id, clock(), user.id));
+    });
+  }
 
   return r;
 }

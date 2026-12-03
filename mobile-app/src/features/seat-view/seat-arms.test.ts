@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { generateSeats } from '@/shared';
 import { TILE_WIDTH_RATIO } from './handoff';
 import { armsOf } from './seat-arms';
 import { createSeatParts, fromBase64, MODEL_PITCH, MODEL_SEAT_WIDTH } from './seat-geometry';
@@ -31,6 +32,33 @@ describe('armsOf', () => {
   it('a lone seat gets a divider each side; no seats, no dividers', () => {
     expect(armsOf(row('A', [3])).arms.map((a) => a.x)).toEqual([2.725, 3.275]);
     expect(armsOf([]).arms).toEqual([]);
+  });
+});
+
+describe('armsOf on a curved hall', () => {
+  const seats = generateSeats({
+    rows: 2,
+    seatsPerRow: 9,
+    aisleAfter: [],
+    seatPitchM: 0.55,
+    rowSpacingM: 1.1,
+    firstRowDistanceM: 4.5,
+    risePerRowM: 0.2,
+    curveM: 0.5,
+  });
+
+  it('turns each divider with the seats either side, mirrored about the middle', () => {
+    const rowA = armsOf(seats.filter((s) => s.rowLabel === 'A')).arms;
+    expect(rowA).toHaveLength(10);
+    expect(rowA[0]?.yaw).toBeLessThan(0);
+    expect(rowA[9]?.yaw).toBeGreaterThan(0);
+    for (let i = 0; i < 5; i++) {
+      expect((rowA[i]?.yaw ?? 0) + (rowA[9 - i]?.yaw ?? 0)).toBeCloseTo(0, 6);
+    }
+  });
+
+  it('leaves straight rows unturned', () => {
+    expect(armsOf(row('A', [0, 0.55, 1.1])).arms.every((a) => a.yaw === 0)).toBe(true);
   });
 });
 

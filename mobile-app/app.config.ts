@@ -27,6 +27,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   backgroundColor: CANVAS,
   platforms: ['ios', 'android'],
   ios: {
+    // Icon Composer document (layered Liquid Glass icon); `icon` above stays the flat fallback.
+    icon: './assets/app.icon',
+    // Signing team for local device builds, kept out of the repo; every prebuild then keeps it
+    // instead of the team picked by hand in Xcode.
+    appleTeamId: process.env.APPLE_TEAM_ID,
     bundleIdentifier: process.env.APP_BUNDLE_ID ?? 'cloud.roaziy.opencinema',
     supportsTablet: false,
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
@@ -34,7 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: process.env.APP_BUNDLE_ID ?? 'cloud.roaziy.opencinema',
     adaptiveIcon: {
-      backgroundColor: '#2E6BF0',
+      backgroundColor: '#2B7FFF',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -43,10 +48,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    // Apple's map view (expo-maps) needs iOS 17.
+    ['expo-build-properties', { ios: { deploymentTarget: '17.0' } }],
     'expo-asset',
     [
       'expo-splash-screen',
-      { backgroundColor: CANVAS, image: './assets/images/splash-icon.png', imageWidth: 96 },
+      // Flat brand blue and the white mark: the in-app BrandSplash is its twin (same colour, size).
+      { backgroundColor: '#2B7FFF', image: './assets/images/splash-mark.png', imageWidth: 96 },
     ],
     ['expo-font', { fonts }],
     'expo-secure-store',

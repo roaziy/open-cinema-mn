@@ -1,14 +1,13 @@
 'use client';
 
-import { Buildings, PencilSimple, Plus } from '@phosphor-icons/react/dist/ssr';
 import Link from 'next/link';
 import { useState } from 'react';
+import { IconPen, IconPlus } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
-import { IconTile } from '@/components/ui/IconTile';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Photo } from '@/components/ui/Photo';
 import { count } from '@/lib/format';
-import { type HueKey, hueFor } from '@/lib/hues';
 import type { Branch } from '@/lib/shared';
 import { BranchDrawer } from './BranchDrawer';
 
@@ -23,26 +22,25 @@ export function BranchesView({ branches }: { branches: BranchRow[] }) {
         subtitle={`Нийт ${branches.length} салбар`}
         action={
           <Button variant="primary" onClick={() => setEditing('new')}>
-            <Plus size={16} aria-hidden />
+            <IconPlus size={16} aria-hidden />
             Шинэ салбар
           </Button>
         }
       />
       {branches.length === 0 ? (
-        <Empty title="Салбар бүртгэгдээгүй байна">Эхний салбараа нэмээд заал, сеанс үүсгэнэ.</Empty>
+        <Empty title="Салбар бүртгэгдээгүй байна">
+          Эхний салбараа нэмээд танхим, үзвэр үүсгэнэ.
+        </Empty>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {branches.map((b) => {
-            const hue: HueKey = hueFor(b.id);
             return (
               <li
                 key={b.id}
-                className="highlight group relative rounded-panel border border-hairline bg-raised p-4"
+                className="highlight group relative overflow-hidden rounded-panel border border-hairline bg-raised"
               >
-                <div className="flex items-start gap-3">
-                  <IconTile hue={hue} size={36}>
-                    <Buildings size={20} weight="fill" />
-                  </IconTile>
+                <Photo of={b} className="aspect-[16/7] w-full border-b border-hairline" />
+                <div className="flex items-start gap-3 px-4 pt-3.5">
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/admin/branches/${b.id}`}
@@ -56,16 +54,16 @@ export function BranchesView({ branches }: { branches: BranchRow[] }) {
                     type="button"
                     onClick={() => setEditing(b)}
                     aria-label={`${b.name} засах`}
-                    className="focus-ring relative z-10 -mr-1 -mt-1 flex size-8 items-center justify-center rounded-card text-muted transition-colors hover:bg-white/[0.06] hover:text-ink"
+                    className="focus-ring relative z-10 -mr-1 -mt-1 flex size-8 items-center justify-center rounded-card text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink"
                   >
-                    <PencilSimple size={16} />
+                    <IconPen size={16} />
                   </button>
                 </div>
-                <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-hairline pt-3">
+                <dl className="mx-4 mt-4 mb-4 grid grid-cols-3 gap-2 border-t border-hairline pt-3">
                   {[
-                    ['Заал', b.halls],
+                    ['Танхим', b.halls],
                     ['Суудал', b.seats],
-                    ['Өнөөдрийн сеанс', b.today],
+                    ['Өнөөдрийн үзвэр', b.today],
                   ].map(([label, v]) => (
                     <div key={label}>
                       <dt className="truncate text-xs text-muted">{label}</dt>

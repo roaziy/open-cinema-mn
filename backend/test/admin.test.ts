@@ -61,7 +61,14 @@ type S = ReturnType<typeof setup>;
 
 async function fixture() {
   const user = async (v: Partial<typeof users.$inferInsert>) =>
-    one((await db.insert(users).values(v).returning())[0]);
+    one(
+      (
+        await db
+          .insert(users)
+          .values({ emailVerifiedAt: new Date(NOW), ...v })
+          .returning()
+      )[0],
+    );
   const branch = one(
     (
       await db
@@ -103,7 +110,7 @@ async function fixture() {
         .values({
           title: 'Movie',
           durationMin: 100,
-          ageRating: '12+',
+          ageRating: 'PG-13',
           posterUrl: 'p.jpg',
           tone: '#112233',
           status: 'now',
@@ -236,8 +243,20 @@ describe('branches and movies', () => {
     const made = await a('post', '/branches')
       .send({ name: 'North', address: 'x', lat: 48, lng: 107 })
       .expect(201);
-    await a('patch', `/branches/${made.body.id}`).send({ name: 'North 2' }).expect(200);
+    expect(made.body.imageUrl).toBeNull();
+    // A photo goes in with a URL, survives a PATCH that leaves it out and comes off with null.
+    const photo = 'http://files.test/media/north.webp';
+    await a('patch', `/branches/${made.body.id}`).send({ imageUrl: 'javascript:x' }).expect(400);
+    await a('patch', `/branches/${made.body.id}`).send({ imageUrl: photo }).expect(200);
+    const renamed = await a('patch', `/branches/${made.body.id}`)
+      .send({ name: 'North 2' })
+      .expect(200);
+    expect(renamed.body.imageUrl).toBe(photo);
+    const pub = await request(s.app).get('/v1/branches').expect(200);
+    expect(pub.body.find((b: { id: string }) => b.id === made.body.id).imageUrl).toBe(photo);
+    await a('patch', `/branches/${made.body.id}`).send({ imageUrl: null }).expect(200);
     const list = await a('get', '/branches').expect(200);
+    expect(list.body.find((b: { id: string }) => b.id === made.body.id).imageUrl).toBeNull();
     expect(list.body.map((b: { name: string }) => b.name)).toEqual(['Central', 'North 2']);
     await a('delete', `/branches/${made.body.id}`).expect(204);
     await addShowtime(f, '2026-11-09T04:00:00Z');
@@ -254,24 +273,42 @@ describe('branches and movies', () => {
     const body = {
       title: 'New film',
       durationMin: 95,
-      ageRating: '16+',
+      ageRating: 'R',
       posterUrl: 'http://files.test/media/p.jpg',
+      logoUrl: 'http://files.test/media/logo.png',
       releaseDate: '2026-12-01',
     };
     await a('post', '/movies')
       .send({ ...body, durationMin: 0 })
       .expect(400);
+    // Ratings are a fixed set, and a film saved from the admin needs its logo.
+    await a('post', '/movies')
+      .send({ ...body, ageRating: '16+' })
+      .expect(400);
+    const { logoUrl: _, ...noLogo } = body;
+    await a('post', '/movies').send(noLogo).expect(400);
+    await a('post', '/movies')
+      .send({ ...body, shortSynopsis: 'x'.repeat(161) })
+      .expect(400);
     const made = await a('post', '/movies').send(body).expect(201);
     expect(made.body).toMatchObject({
       status: 'soon',
       tone: '#2E6BF0',
-      genres: [],
+      genreIds: [],
       backdropUrl: null,
+      shortSynopsis: '',
+      logoUrl: 'http://files.test/media/logo.png',
     });
     const patched = await a('patch', `/movies/${made.body.id}`)
-      .send({ status: 'archived' })
+      .send({ status: 'archived', ageRating: 'NC-17', shortSynopsis: '  Богино.  ' })
       .expect(200);
-    expect(patched.body).toMatchObject({ status: 'archived', title: 'New film' });
+    expect(patched.body).toMatchObject({
+      status: 'archived',
+      title: 'New film',
+      ageRating: 'NC-17',
+      shortSynopsis: 'Богино.',
+    });
+    await a('patch', `/movies/${made.body.id}`).send({ logoUrl: null }).expect(400);
     const all = await a('get', '/movies').expect(200);
     expect(all.body).toHaveLength(2);
     await a('delete', `/movies/${made.body.id}`).expect(204);
@@ -294,8 +331,23 @@ describe('halls', () => {
         gen: GEN,
       })
       .expect(201);
-    expect(made.body).toMatchObject({ name: 'Hall 2', seatCount: 8, locked: false });
+    expect(made.body).toMatchObject({
+      name: 'Hall 2',
+      seatCount: 8,
+      locked: false,
+      imageUrl: null,
+    });
     expect(made.body.seats).toHaveLength(8);
+    // A photo goes in with a URL, survives a PATCH that leaves it out and comes off with null.
+    const photo = 'http://files.test/media/hall-2.webp';
+    await a('patch', `/halls/${made.body.id}`).send({ imageUrl: 'javascript:x' }).expect(400);
+    await a('patch', `/halls/${made.body.id}`).send({ imageUrl: photo }).expect(200);
+    const renamed = await a('patch', `/halls/${made.body.id}`).send({ name: 'Hall 3' }).expect(200);
+    expect(renamed.body.imageUrl).toBe(photo);
+    const listed = await a('get', '/halls').expect(200);
+    expect(listed.body.find((h: { id: string }) => h.id === made.body.id).imageUrl).toBe(photo);
+    await a('patch', `/halls/${made.body.id}`).send({ imageUrl: null }).expect(200);
+    expect((await a('get', `/halls/${made.body.id}`).expect(200)).body.imageUrl).toBeNull();
     const first = made.body.seats[0];
     const changed = await a('patch', `/halls/${made.body.id}/seats`)
       .send({ changes: [{ seatId: first.id, kind: 'wheelchair' }] })
@@ -340,6 +392,100 @@ describe('halls', () => {
     expect(await db.select().from(seats).where(eq(seats.hallId, f.hall.id))).toHaveLength(6);
   });
 
+  it('moves the seats of a locked hall in place when only the geometry changes', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    // The fixture hall is row F; make it row A so a one-row generated layout has its identities.
+    await db.update(seats).set({ rowLabel: 'A' }).where(eq(seats.hallId, f.hall.id));
+    await a('patch', `/halls/${f.hall.id}/seats`)
+      .send({ changes: [{ seatId: f.seatId(2), kind: 'premium' }] })
+      .expect(200);
+    const show = await addShowtime(f, '2026-11-08T11:00:00Z');
+    await buy(s, f, show.id, f.alice, 1);
+    const before = await db.select().from(seats).where(eq(seats.hallId, f.hall.id));
+
+    const gen = {
+      rows: 1,
+      seatsPerRow: 6,
+      seatPitchM: 0.7,
+      rowSpacingM: 1,
+      aisleAfter: [],
+      firstRowDistanceM: 3,
+      risePerRowM: 0.15,
+      curveM: 0.4,
+    };
+    const res = await a('put', `/halls/${f.hall.id}/regenerate`).send({ gen }).expect(200);
+    expect(res.body.locked).toBe(true);
+    const after = await db.select().from(seats).where(eq(seats.hallId, f.hall.id));
+    expect(after.map((x) => x.id).sort()).toEqual(before.map((x) => x.id).sort());
+    const byNumber = (list: typeof after) => [...list].sort((p, q) => p.number - q.number);
+    const [first, second, , , , last] = byNumber(after);
+    // The row's apex is at firstRowDistanceM (3); its end seats are curveM (0.4) nearer.
+    expect(one(first).yM).toBeCloseTo(3 - 0.4, 9);
+    expect(one(first).yM).toBeLessThan(one(second).yM);
+    expect(one(first).xM).toBeCloseTo(-one(last).xM, 9);
+    expect(byNumber(after).map((x) => x.kind)).toEqual(byNumber(before).map((x) => x.kind));
+    expect(one(byNumber(after)[1]).kind).toBe('premium');
+  });
+
+  it('still refuses to change the seats of a locked hall', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    await db.update(seats).set({ rowLabel: 'A' }).where(eq(seats.hallId, f.hall.id));
+    const show = await addShowtime(f, '2026-11-08T11:00:00Z');
+    await buy(s, f, show.id, f.alice, 1);
+    const res = await a('put', `/halls/${f.hall.id}/regenerate`)
+      .send({ gen: { ...GEN, rows: 1, seatsPerRow: 5, curveM: 0.3 } })
+      .expect(409);
+    expect(res.body.error).toBe('hall_locked');
+  });
+
+  it('keeps painted kinds when an unused hall only changes geometry', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    const made = await a('post', '/halls')
+      .send({
+        branchId: f.branch.id,
+        name: 'Hall 3',
+        screen_width_m: 8,
+        screen_height_m: 4,
+        gen: GEN,
+      })
+      .expect(201);
+    const detail = await a('get', `/halls/${made.body.id}`).expect(200);
+    const target = detail.body.seats[1];
+    await a('patch', `/halls/${made.body.id}/seats`)
+      .send({ changes: [{ seatId: target.id, kind: 'wheelchair' }] })
+      .expect(200);
+    await a('put', `/halls/${made.body.id}/regenerate`)
+      .send({ gen: { ...GEN, seatPitchM: 0.8, curveM: 0.4 } })
+      .expect(200);
+    const again = await a('get', `/halls/${made.body.id}`).expect(200);
+    const moved = again.body.seats.find((x: { id: string }) => x.id === target.id);
+    expect(moved.kind).toBe('wheelchair');
+    expect(moved.x_m).not.toBeCloseTo(target.x_m, 3);
+  });
+
+  it('creates curved rows and rejects a curve beyond half the row spacing', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    const body = { branchId: f.branch.id, name: 'Hall 4', screen_width_m: 8, screen_height_m: 4 };
+    const made = await a('post', '/halls')
+      .send({ ...body, gen: { ...GEN, aisleAfter: [], curveM: 0.4 } })
+      .expect(201);
+    const detail = await a('get', `/halls/${made.body.id}`).expect(200);
+    const rowA = detail.body.seats.filter((x: { rowLabel: string }) => x.rowLabel === 'A');
+    const ys = rowA.map((x: { y_m: number }) => x.y_m);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.1);
+    await a('post', '/halls')
+      .send({ ...body, name: 'Hall 5', gen: { ...GEN, curveM: 0.6 } })
+      .expect(400);
+  });
+
   it('refuses to block a seat that holds a ticket for an upcoming showing', async () => {
     const s = setup();
     const f = await fixture();
@@ -353,6 +499,56 @@ describe('halls', () => {
     await a('patch', `/halls/${f.hall.id}/seats`)
       .send({ changes: [{ seatId: f.seatId(3), kind: 'blocked' }] })
       .expect(200);
+  });
+
+  it('retires and restores a hall, keeping the first retire date', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    expect((await a('get', `/halls/${f.hall.id}`).expect(200)).body.retired).toBe(false);
+
+    const gone = await a('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(200);
+    expect(gone.body.retired).toBe(true);
+    const first = one((await db.select().from(halls).where(eq(halls.id, f.hall.id)))[0]);
+    expect(first.retiredAt).toEqual(new Date(NOW));
+    expect((await a('get', '/halls').expect(200)).body[0].retired).toBe(true);
+
+    s.clock.advance(5 * MIN);
+    await a('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(200);
+    const again = one((await db.select().from(halls).where(eq(halls.id, f.hall.id)))[0]);
+    expect(again.retiredAt).toEqual(new Date(NOW));
+
+    const back = await a('patch', `/halls/${f.hall.id}`).send({ retired: false }).expect(200);
+    expect(back.body.retired).toBe(false);
+    await a('patch', `/halls/${uuid()}`).send({ retired: false }).expect(404);
+  });
+
+  it('refuses to retire a hall with an upcoming scheduled showing', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    await addShowtime(f, '2026-11-01T12:00:00Z');
+    await addShowtime(f, '2026-11-09T12:00:00Z', { status: 'cancelled' });
+    const upcoming = await addShowtime(f, '2026-11-10T12:00:00Z');
+    const res = await a('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(409);
+    expect(res.body.error).toBe('hall_has_upcoming_shows');
+    await a('post', `/showtimes/${upcoming.id}/cancel`).expect(200);
+    await a('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(200);
+  });
+
+  it('keeps the past showings and tickets of a retired hall', async () => {
+    const s = setup();
+    const f = await fixture();
+    const show = await addShowtime(f, '2026-11-08T11:00:00Z');
+    await buy(s, f, show.id, f.alice, 1);
+    s.clock.advance(3 * 60 * MIN);
+    const later = await api(s, f);
+    await later('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(200);
+    expect(await db.select().from(showtimes).where(eq(showtimes.hallId, f.hall.id))).toHaveLength(
+      1,
+    );
+    expect(await db.select().from(tickets)).toHaveLength(1);
+    expect((await later('get', `/halls/${f.hall.id}`).expect(200)).body.locked).toBe(true);
   });
 });
 
@@ -441,6 +637,38 @@ describe('showtimes', () => {
     await a('post', '/showtimes').send(body(f, '2026-11-09T10:30:00Z')).expect(409);
     await a('post', '/showtimes').send(body(f, '2026-11-09T13:55:00Z')).expect(201);
     await a('post', '/showtimes').send(body(f, '2026-11-09T10:05:00Z')).expect(201);
+  });
+
+  it('refuses showings in a retired hall, new or moved', async () => {
+    const s = setup();
+    const f = await fixture();
+    const a = await api(s, f);
+    const other = one(
+      (
+        await db
+          .insert(halls)
+          .values({
+            branchId: f.branch.id,
+            name: 'Hall 2',
+            screenWidthM: 10,
+            screenHeightM: 5,
+            screenXM: 0,
+          })
+          .returning()
+      )[0],
+    );
+    const made = await a('post', '/showtimes')
+      .send(body(f, '2026-11-09T12:00:00Z', { hallId: other.id }))
+      .expect(201);
+    await a('patch', `/halls/${f.hall.id}`).send({ retired: true }).expect(200);
+    const res = await a('post', '/showtimes').send(body(f, '2026-11-10T12:00:00Z')).expect(409);
+    expect(res.body.error).toBe('hall_retired');
+    const moved = await a('patch', `/showtimes/${made.body.id}`)
+      .send({ hallId: f.hall.id })
+      .expect(409);
+    expect(moved.body.error).toBe('hall_retired');
+    await a('patch', `/halls/${f.hall.id}`).send({ retired: false }).expect(200);
+    await a('post', '/showtimes').send(body(f, '2026-11-10T12:00:00Z')).expect(201);
   });
 
   it('lets a cancelled showing free its slot, and validates prices', async () => {
@@ -894,7 +1122,13 @@ describe('reports and dashboard', () => {
     expect(sum).toBe(35000);
 
     const res = await a('get', '/reports?from=2026-11-08&to=2026-11-09').expect(200);
-    expect(res.body.totals).toEqual({ revenue: sum, tickets: 3, occupancy: 0.3 }); // 3 sold / (5+5) capacity
+    expect(res.body.totals).toEqual({
+      revenue: sum,
+      tickets: 3,
+      occupancy: 0.3,
+      couponDiscount: 0,
+      pointsRedeemed: 0,
+    }); // 3 sold / (5+5) capacity
     expect(res.body.byDay).toEqual([
       { date: '2026-11-08', revenue: 25000, tickets: 2, occupancy: 0.4 },
       { date: '2026-11-09', revenue: 10000, tickets: 1, occupancy: 0.2 },
@@ -919,7 +1153,13 @@ describe('reports and dashboard', () => {
       'get',
       `/reports?from=2026-11-08&to=2026-11-09&branchId=${uuid()}`,
     ).expect(200);
-    expect(other.body.totals).toEqual({ revenue: 0, tickets: 0, occupancy: 0 });
+    expect(other.body.totals).toEqual({
+      revenue: 0,
+      tickets: 0,
+      occupancy: 0,
+      couponDiscount: 0,
+      pointsRedeemed: 0,
+    });
     await a('get', '/reports?from=2026-11-09&to=2026-11-08').expect(400);
     await a('get', '/reports?from=2025-01-01&to=2026-11-08').expect(400);
     await a('get', '/reports').expect(400);
@@ -1252,8 +1492,9 @@ describe('admin validation', () => {
     const movie = {
       title: 'T',
       durationMin: 90,
-      ageRating: '12+',
+      ageRating: 'PG-13',
       posterUrl: 'https://x.mn/p.jpg',
+      logoUrl: 'https://x.mn/logo.png',
       releaseDate: '2026-12-01',
     };
     await a('post', '/movies')

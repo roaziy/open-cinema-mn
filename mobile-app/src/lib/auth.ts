@@ -89,7 +89,10 @@ export function hydrateAuth(): Promise<void> {
         SecureStore.getItemAsync(KEY_REFRESH, STORE_OPTS),
         SecureStore.getItemAsync(KEY_USER, STORE_OPTS),
       ]);
-      const user = rawUser ? PublicUserSchema.safeParse(JSON.parse(rawUser)) : null;
+      // A profile saved before `memberNo` existed still counts; the next /me read fills it in.
+      const user = rawUser
+        ? PublicUserSchema.safeParse({ memberNo: null, ...JSON.parse(rawUser) })
+        : null;
       if (accessToken && refreshToken && user?.success) {
         session = { accessToken, refreshToken, user: user.data };
       }
@@ -219,8 +222,14 @@ export async function loginWithOtp(
   code: string,
 ): Promise<PublicUser> {
   await hydrateAuth();
+  // A guest's token lets the server hand the guest's live holds to the account.
+  const guest = state.session?.user.role === 'guest' ? state.session.accessToken : null;
   const tokens = AuthTokensSchema.parse(
-    await rawRequest('/auth/otp/verify', { method: 'POST', json: { channel, target, code } }),
+    await rawRequest('/auth/otp/verify', {
+      method: 'POST',
+      json: { channel, target, code },
+      bearer: guest,
+    }),
   );
   await applyTokens(tokens);
   return tokens.user;

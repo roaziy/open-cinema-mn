@@ -66,7 +66,7 @@ async function fixture() {
         .values({
           title: 'Movie',
           durationMin: 90,
-          ageRating: '12+',
+          ageRating: 'PG-13',
           posterUrl: 'p.jpg',
           tone: '#112233',
           status: 'now',
@@ -91,7 +91,14 @@ async function fixture() {
       )[0],
     );
   const user = async (v: Partial<typeof users.$inferInsert>) =>
-    one((await db.insert(users).values(v).returning())[0]);
+    one(
+      (
+        await db
+          .insert(users)
+          .values({ emailVerifiedAt: new Date(), ...v })
+          .returning()
+      )[0],
+    );
   const staff = async (v: Partial<typeof staffAccounts.$inferInsert>) =>
     one((await db.insert(staffAccounts).values(v).returning())[0]);
   return {
@@ -956,6 +963,29 @@ describe('recent and today', () => {
       .expect(200);
     expect(adminAll.body).toHaveLength(3);
     for (const row of adminAll.body) TodayShowtimeSchema.parse(row);
+  });
+
+  it('lets an admin look at another business day; staff stay on today', async () => {
+    const s = setup();
+    const f = await fixture();
+    const lastNight = await f.show('2026-11-07T16:30:00Z'); // 00:30 UB on the 8th: the 7th's business day
+    const earlier = await f.show('2026-11-07T11:00:00Z');
+    const today = await f.show('2026-11-08T11:00:00Z');
+
+    const admin = await request(s.app)
+      .get('/v1/staff/today?date=2026-11-07')
+      .set('Authorization', await bearer(s, f.admin))
+      .expect(200);
+    expect(admin.body.map((r: { id: string }) => r.id)).toEqual([earlier.id, lastNight.id]);
+    const staff = await request(s.app)
+      .get('/v1/staff/today?date=2026-11-07')
+      .set('Authorization', await bearer(s, f.staffA))
+      .expect(200);
+    expect(staff.body.map((r: { id: string }) => r.id)).toEqual([today.id]);
+    await request(s.app)
+      .get('/v1/staff/today?date=2026-02-30')
+      .set('Authorization', await bearer(s, f.admin))
+      .expect(400);
   });
 });
 

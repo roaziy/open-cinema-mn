@@ -12,6 +12,7 @@ import {
   tickets,
   users,
 } from '../db/schema';
+import { env } from '../env';
 import { isDraining } from '../lib/drain';
 import { badRequest, conflict, notFound } from '../lib/errors';
 import { showtimeCancelledEmail } from '../messages/templates';
@@ -27,6 +28,7 @@ import { ubDayRange } from '../shared';
 import { refundOwed } from './bookings';
 import { SLOT_COLUMNS } from './catalog-views';
 import type { Tx } from './holds';
+import { reversePoints } from './loyalty';
 
 /** Cleaning time kept free between two showings in one hall. */
 export const CLEANING_GAP_MIN = 15;
@@ -75,8 +77,13 @@ async function durationOf(tx: Tx, movieId: string): Promise<number> {
 }
 
 async function assertHallExists(tx: Tx, hallId: string): Promise<void> {
-  const [h] = await tx.select({ id: halls.id }).from(halls).where(eq(halls.id, hallId)).limit(1);
+  const [h] = await tx
+    .select({ id: halls.id, retiredAt: halls.retiredAt })
+    .from(halls)
+    .where(eq(halls.id, hallId))
+    .limit(1);
   if (!h) throw notFound('hall_not_found');
+  if (h.retiredAt) throw conflict('hall_retired');
 }
 
 export async function createShowtime(db: Db, body: AdminShowtimeBody, now: Date): Promise<string> {
@@ -355,6 +362,7 @@ export async function beginCancellation(
       .returning({ seatId: tickets.seatId });
     if (paid.length > 0) {
       await tx.update(bookings).set({ status: 'cancelled' }).where(inArray(bookings.id, paid));
+      for (const id of paid) await reversePoints(tx, id);
     }
     if (pending.length > 0) {
       await tx.update(bookings).set({ status: 'expired' }).where(inArray(bookings.id, pending));
@@ -424,6 +432,7 @@ async function sendCancellationEmail(db: Db, deps: Deps, bookingId: string): Pro
         contactEmail: bookings.contactEmail,
         userEmail: users.email,
         verifiedAt: users.emailVerifiedAt,
+        movieId: movies.id,
         movieTitle: movies.title,
         branchName: branches.name,
         startsAt: showtimes.startsAt,
@@ -437,13 +446,14 @@ async function sendCancellationEmail(db: Db, deps: Deps, bookingId: string): Pro
       .where(eq(bookings.id, bookingId))
       .limit(1);
     if (!row) return;
-    const to = row.verifiedAt && row.userEmail ? row.userEmail : row.contactEmail;
+    const to = row.contactEmail ?? (row.verifiedAt ? row.userEmail : null);
     if (!to) return;
     const mail = showtimeCancelledEmail({
       movieTitle: row.movieTitle,
       branchName: row.branchName,
       startsAt: row.startsAt,
       refundNote: REFUND_NOTE,
+      posterUrl: `${env.API_PUBLIC_URL}/email/poster/${row.movieId}.jpg`,
     });
     await deps.messages.email({ to, ...mail });
   } catch (err) {

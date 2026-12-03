@@ -1,3 +1,4 @@
+import path from 'node:path';
 import cors from 'cors';
 import { sql } from 'drizzle-orm';
 import express, { type ErrorRequestHandler, type Express } from 'express';
@@ -7,18 +8,24 @@ import { type Db, db as defaultDb } from './db/client';
 import { env } from './env';
 import { isDraining } from './lib/drain';
 import { AppError } from './lib/errors';
+import { BACKEND_ROOT } from './lib/paths';
 import { createLimiters } from './lib/rate-limit';
 import { SeatHub } from './lib/seat-hub';
 import { createMessages, type Messages } from './messages';
+import { emailPoster } from './messages/poster';
 import { createPayments, type PaymentProvider } from './payments/provider';
 import { createAdminRouter } from './routes/admin';
 import { createAuthRouter } from './routes/auth';
 import { createBookingsRouter } from './routes/bookings';
 import { createCatalogRouter } from './routes/catalog';
 import { createHoldsRouter } from './routes/holds';
+import { createPaymentCallbackRouter } from './routes/payments';
 import { createStaffRouter } from './routes/staff';
 import { createTicketsRouter } from './routes/tickets';
+import { createTrailerRouter } from './routes/trailer';
 import { createStorage, type StorageProvider, UPLOAD_DIR } from './storage';
+
+const EMAIL_LOGO = path.join(BACKEND_ROOT, 'src/messages/assets/logo.png');
 
 export type AppDeps = {
   db: Db;
@@ -62,11 +69,36 @@ export function createApp(over: Partial<AppDeps> = {}): Express {
     helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }),
     express.static(UPLOAD_DIR, { index: false }),
   );
+  // The brand mark the emails load (mail clients fetch it from their own servers).
+  app.get(
+    '/email/logo.png',
+    helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }),
+    (_req, res) => {
+      res.set('Cache-Control', 'public, max-age=86400');
+      res.sendFile(EMAIL_LOGO);
+    },
+  );
+  // The film's poster for the order email, from this host for the same reason.
+  app.get(
+    '/email/poster/:file',
+    helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }),
+    async (req, res) => {
+      const id = req.params.file.replace(/\.jpg$/, '');
+      const jpg = /^[0-9a-f-]{36}$/i.test(id) ? await emailPoster(deps.db, id) : null;
+      if (!jpg) {
+        res.status(404).end();
+        return;
+      }
+      res.set('Cache-Control', 'public, max-age=604800').type('jpeg').send(jpg);
+    },
+  );
   app.use(helmet());
   const origins = env.CORS_ORIGINS.split(',')
     .map((s) => s.trim())
     .filter(Boolean);
   app.use(cors({ origin: origins }));
+  // Before the JSON parser: provider webhooks verify a signature over the raw body.
+  app.use('/v1/payments/callback', createPaymentCallbackRouter(deps));
   app.use(express.json({ limit: '1mb' }));
 
   const v1 = express.Router();
@@ -79,10 +111,12 @@ export function createApp(over: Partial<AppDeps> = {}): Express {
     }
   });
   const limiters = createLimiters();
+  v1.use(limiters.api);
   v1.use(createAuthRouter(deps, limiters));
-  v1.use(createCatalogRouter(deps));
+  v1.use(createCatalogRouter(deps, limiters));
+  v1.use(createTrailerRouter());
   v1.use(createHoldsRouter(deps));
-  v1.use(createBookingsRouter(deps));
+  v1.use(createBookingsRouter(deps, limiters));
   v1.use(createTicketsRouter(deps, limiters));
   v1.use(createStaffRouter(deps, limiters));
   v1.use('/admin', createAdminRouter(deps));

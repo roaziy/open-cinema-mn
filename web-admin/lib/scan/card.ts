@@ -61,7 +61,7 @@ function detailFor(r: ScanResult): string | null {
     case 'wrong_branch':
       return 'Энэ билет энэ салбарынх биш';
     case 'wrong_day':
-      return r.ticket ? `Сеанс ${clockUb(r.ticket.startsAt)}, өөр өдөр` : 'Сеанс өөр өдөр';
+      return r.ticket ? `Үзвэр ${clockUb(r.ticket.startsAt)}, өөр өдөр` : 'Үзвэр өөр өдөр';
     case 'invalid':
       return 'QR код танигдсангүй эсвэл цуцлагдсан';
     default:

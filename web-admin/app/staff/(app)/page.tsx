@@ -1,11 +1,12 @@
-import { QrCode } from '@phosphor-icons/react/dist/ssr';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
+import { IconQr } from '@/components/icons';
 import { AutoRefresh } from '@/components/staff/AutoRefresh';
 import { TodayList } from '@/components/staff/TodayList';
 import { buttonClass } from '@/components/ui/Button';
+import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { apiGet } from '@/lib/api';
@@ -30,7 +31,7 @@ export default async function StaffToday() {
   const title = `${weekdayMn(today)}, ${dayMonth(today)}`;
   const scanButton = (
     <Link href="/staff/scan" className={`${buttonClass('primary')} h-14 w-full text-[17px]`}>
-      <QrCode size={22} weight="fill" />
+      <IconQr size={22} />
       Билет шалгах
     </Link>
   );
@@ -38,7 +39,7 @@ export default async function StaffToday() {
     return (
       <>
         <PageHeader title={title} />
-        <ErrorState message="Өнөөдрийн сеансыг ачаалж чадсангүй." />
+        <ErrorState message="Өнөөдрийн үзвэрийг ачаалж чадсангүй." />
       </>
     );
   }
@@ -51,15 +52,13 @@ export default async function StaffToday() {
         title={title}
         subtitle={
           rows.length
-            ? `${rows.length} сеанс · ${count(admitted)} / ${count(sold)} орсон`
+            ? `${rows.length} үзвэр · ${count(admitted)} / ${count(sold)} орсон`
             : undefined
         }
       />
       <div className="mb-4">{scanButton}</div>
       {rows.length === 0 ? (
-        <p className="rounded-panel border border-hairline bg-raised p-4 text-[15px] text-muted">
-          Өнөөдөр товлогдсон сеанс алга.
-        </p>
+        <Empty title="Өнөөдөр товлогдсон үзвэр алга">Хуваарь гарахаар энд харагдана.</Empty>
       ) : (
         <TodayList rows={rows} now={now} />
       )}

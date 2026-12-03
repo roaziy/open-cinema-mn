@@ -1,23 +1,102 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+/* Light, dark or the system's choice: next-themes puts `.dark` on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Dark only. Soul comes from identity color, layered depth (rail > panel > card, each one surface
- * step up, radius 20 / 16 / 10) and real content on a quiet base.
+ * One palette per scheme. Light follows the Shop.mn vendor app's light palette; dark is the
+ * original admin palette. Identity hues stay the same in both.
  */
+:root {
+  color-scheme: light;
+  --canvas: #f5f5f7;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --fill: #f1f1f3;
+  /* The picked segment of a segmented control, on a `fill` track. */
+  --thumb: #ffffff;
+  --seat: #d4d4d8;
+  --hairline: #e4e4e7;
+  --ink: #0b0b0c;
+  --body: #52525b;
+  --muted: #6e6e73;
+  --action: #2e6bf0;
+  --action-hover: #1f5ad8;
+  --success: #047857;
+  --danger: #dc2626;
+  --warning: #a16207;
+  --card-shadow: 0 1px 2px rgb(10 10 11 / 0.04), 0 4px 16px rgb(10 10 11 / 0.04);
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #0a0a0b;
+  --surface: #111113;
+  --raised: #151517;
+  --fill: #222226;
+  --thumb: #3a3a40;
+  --seat: #3a3a42;
+  --hairline: rgb(255 255 255 / 0.07);
+  --ink: #f5f5f7;
+  --body: #c7c7cc;
+  --muted: #8e8e93;
+  --action: #2e6bf0;
+  --action-hover: #4a80f4;
+  --success: #34d399;
+  --danger: #f87171;
+  --warning: #facc15;
+  --card-shadow: 0 0 #0000;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-fill: var(--fill);
+  --color-thumb: var(--thumb);
+  --color-seat: var(--seat);
+  --color-hairline: var(--hairline);
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+
+  /* shadcn/ui names, pointed at the same palette so its components follow the theme. */
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-card: var(--raised);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--raised);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--action);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--fill);
+  --color-secondary-foreground: var(--ink);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--fill);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--danger);
+  --color-border: var(--hairline);
+  --color-input: var(--hairline);
+  --color-ring: var(--action);
+  --color-sidebar: var(--raised);
+  --color-sidebar-foreground: var(--ink);
+  --color-sidebar-primary: var(--action);
+  --color-sidebar-primary-foreground: #ffffff;
+  --color-sidebar-accent: var(--fill);
+  --color-sidebar-accent-foreground: var(--ink);
+  --color-sidebar-border: var(--hairline);
+  --color-sidebar-ring: var(--action);
+}
+
 @theme {
-  --color-canvas: #0b0b0d;
-  --color-surface: #151517;
-  --color-raised: #1d1d21;
-  --color-fill: #26262b;
-  --color-seat: #3a3a42;
-  --color-hairline: rgb(255 255 255 / 0.07);
-  --color-ink: #f5f5f7;
-  --color-body: #c7c7cc;
-  --color-muted: #8e8e93;
-
-  --color-action: #2e6bf0;
-  --color-action-hover: #4a80f4;
-
   --color-hue-green: #30c46b;
   --color-hue-red: #ff5a5f;
   --color-hue-purple: #8b5cf6;
@@ -27,10 +106,6 @@
   --color-hue-indigo: #5b6cff;
   --color-hue-sky: #38bdf8;
 
-  --color-success: #34d399;
-  --color-danger: #f87171;
-  --color-warning: #fbbf24;
-
   --radius-rail: 20px;
   --radius-panel: 16px;
   --radius-card: 10px;
@@ -39,8 +114,10 @@
   --font-sans: "GIP", var(--font-onest), ui-sans-serif, system-ui, sans-serif;
 }
 
-:root {
-  color-scheme: dark;
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
 }
 
 html {
@@ -57,9 +134,11 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Raised surfaces catch a little light along the top edge. */
 @utility highlight {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  /* Dark: a little light along the top edge. Light: the soft card shadow carries the depth. */
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    var(--card-shadow);
 }
 
 @utility focus-ring {
@@ -105,4 +184,40 @@ body {
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Branch map (Leaflet): dark controls to match the panel; selectors outrank leaflet.css, which loads later. */
+.map-box.leaflet-container {
+  background: var(--color-surface);
+  font: inherit;
+}
+.dark .map-box.leaflet-container .leaflet-tile-pane {
+  /* Light OSM tiles turned dark: invert, then rotate hues back so water stays blue. */
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6);
+}
+.map-box.leaflet-container .leaflet-bar {
+  border: 1px solid var(--color-hairline);
+  box-shadow: none;
+}
+.map-box.leaflet-container .leaflet-bar a {
+  background: var(--color-raised);
+  color: var(--color-ink);
+  border-bottom-color: var(--color-hairline);
+}
+.map-box.leaflet-container .leaflet-bar a:hover {
+  background: var(--color-fill);
+}
+.map-box.leaflet-container .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--raised) 80%, transparent);
+  color: var(--color-muted);
+  font-size: 10px;
+}
+.map-box.leaflet-container .leaflet-control-attribution a {
+  color: var(--color-body);
+}
+.map-pin {
+  border-radius: 9999px;
+  background: var(--color-action);
+  border: 3px solid var(--color-ink);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.6);
 }

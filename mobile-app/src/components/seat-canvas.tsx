@@ -71,14 +71,22 @@ const noop = () => {};
 function RowLetters({ layout }: { layout: SeatLayout }) {
   return (
     <>
-      {layout.rows.map((r) => (
-        <View key={r.label} pointerEvents="none">
-          <View style={[styles.letter, { top: r.top, left: -GUTTER, height: layout.rowStep }]}>
-            <Text style={styles.rowLetter}>{r.label}</Text>
-          </View>
-          <View style={[styles.letter, { top: r.top, left: layout.width, height: layout.rowStep }]}>
-            <Text style={styles.rowLetter}>{r.label}</Text>
-          </View>
+      {[-GUTTER, layout.width].map((left) => (
+        <View
+          key={left}
+          pointerEvents="none"
+          collapsable={false}
+          style={{ position: 'absolute', left, top: 0, width: GUTTER, height: layout.height }}
+        >
+          {layout.rows.map((r) => (
+            <View
+              key={r.label}
+              collapsable={false}
+              style={[styles.letter, { top: r.top, left: 0, height: layout.rowStep }]}
+            >
+              <Text style={styles.rowLetter}>{r.label}</Text>
+            </View>
+          ))}
         </View>
       ))}
     </>
@@ -206,7 +214,7 @@ const styles = StyleSheet.create({
   viewport: { flex: 1, overflow: 'hidden' },
   canvas: { position: 'absolute' },
   letter: { position: 'absolute', width: GUTTER, justifyContent: 'center', alignItems: 'center' },
-  rowLetter: { ...type.footnote, fontSize: 10, color: colors.muted },
+  rowLetter: { ...type.footnote, fontSize: 11, lineHeight: 14, color: colors.body },
 });
 
 type LandmarkProps = {
@@ -223,9 +231,6 @@ type LandmarkProps = {
   /** 0..1: how much of the layer shows. */
   opacity: SharedValue<number>;
 };
-
-const projOut: [number, number, number] = [0, 0, 0];
-const projRef: [number, number, number] = [0, 0, 0];
 
 type AnchorProps = {
   /** The hall point it belongs to (a seat, or the plane at its content position). */
@@ -246,10 +251,12 @@ type AnchorProps = {
 function Anchored({ world, w, h, cam, transform, fit, children }: AnchorProps) {
   const style = useAnimatedStyle(() => {
     const c = cam.get();
-    projectToPx(c, world[0], world[1], world[2], projOut);
+    // Fresh arrays each frame: a module-level scratch array is frozen once a worklet captures it,
+    // and writing to it then floods dev with Reanimated warnings (and is undefined in release).
+    const projOut = projectToPx(c, world[0], world[1], world[2], [0, 0, 0]);
     // pixels per content pixel along x, at this point
     const step = 1 / fit.ppmX;
-    projectToPx(c, world[0] + step, world[1], world[2], projRef);
+    const projRef = projectToPx(c, world[0] + step, world[1], world[2], [0, 0, 0]);
     const k = Math.abs(projRef[0] - projOut[0]) / Math.max(1e-6, transform.scale.get());
     return {
       opacity: projOut[2] ? 1 : 0,

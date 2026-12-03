@@ -2,7 +2,9 @@ import 'server-only';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import {
+  AdminCouponSchema,
   AdminDashboardSchema,
+  AdminGenreSchema,
   AdminHallDetailSchema,
   AdminHallSchema,
   AdminMovieSchema,
@@ -10,6 +12,7 @@ import {
   AdminScanPageSchema,
   AdminShowtimeListSchema,
   AdminStaffSchema,
+  AdminTrendingSchema,
   BranchSchema,
   TodayShowtimeSchema,
 } from '@/lib/shared';
@@ -48,12 +51,18 @@ export const getHall = (id: string) => apiGet(`/admin/halls/${id}`, AdminHallDet
 
 export const getMovies = () => apiGet('/admin/movies', z.array(AdminMovieSchema));
 
+export const getGenres = () => apiGet('/admin/genres', z.array(AdminGenreSchema));
+
+export const getTrending = () => apiGet('/admin/settings/trending', AdminTrendingSchema);
+
 export const getMovie = (id: string) => apiGet(`/admin/movies/${id}`, AdminMovieSchema);
 
 export const getShowtimes = (p: { from: string; to: string; branchId?: string }) =>
   apiGet(`/admin/showtimes${q(p)}`, AdminShowtimeListSchema);
 
 export const getStaff = () => apiGet('/admin/staff', z.array(AdminStaffSchema));
+
+export const getCoupons = () => apiGet('/admin/coupons', z.array(AdminCouponSchema));
 
 export const getReport = (p: { from: string; to: string; branchId?: string }) =>
   apiGet(`/admin/reports${q(p)}`, AdminReportSchema);
@@ -66,5 +75,6 @@ export const getScans = (p: {
   cursor?: string;
 }) => apiGet(`/admin/scans${q(p)}`, AdminScanPageSchema);
 
-/** Today's showtimes of every branch (the current business day). */
-export const getTodayAll = () => apiGet('/staff/today', z.array(TodayShowtimeSchema));
+/** One business day's showtimes with door progress, every branch unless one is named. */
+export const getDayShows = (p: { date: string; branchId?: string }) =>
+  apiGet(`/staff/today${q(p)}`, z.array(TodayShowtimeSchema));

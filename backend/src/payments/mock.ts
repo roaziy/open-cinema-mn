@@ -21,6 +21,8 @@ export type MockRaw = {
  * written by the booking service) and the "bank screen" is the dev endpoint calling `markPaid`.
  */
 export class MockPaymentProvider implements PaymentProvider {
+  readonly name = MOCK_PROVIDER;
+
   constructor(
     private readonly db: Db,
     private readonly clock: () => Date,
@@ -46,6 +48,11 @@ export class MockPaymentProvider implements PaymentProvider {
   /** Dev endpoint: the customer "paid" in the mock bank. Paying twice is harmless. */
   async markPaid(invoiceId: string): Promise<void> {
     await this.setState(invoiceId, 'paid', ['pending', 'paid']);
+  }
+
+  /** Dev endpoint: the payment was declined. Failing twice is harmless. */
+  async markFailed(invoiceId: string): Promise<void> {
+    await this.setState(invoiceId, 'failed', ['pending', 'failed']);
   }
 
   async refund(invoiceId: string): Promise<void> {

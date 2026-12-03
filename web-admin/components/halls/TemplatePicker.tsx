@@ -16,7 +16,7 @@ export function TemplatePicker({ onPick }: { onPick: (t: HallTemplate) => void }
             key={t.id}
             type="button"
             onClick={() => onPick(t)}
-            className="focus-ring flex items-center justify-between rounded-card border border-hairline px-3 py-2 text-left transition-colors hover:border-white/20"
+            className="focus-ring flex items-center justify-between rounded-card border border-hairline px-3 py-2 text-left transition-colors hover:border-ink/20"
           >
             <span className="text-[13px] font-medium text-ink">{t.name}</span>
             <span className="text-xs text-muted tabular-nums">

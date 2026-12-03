@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { RedirectType, redirect } from 'next/navigation';
-import { AuthShell, noticeFor } from '@/components/auth/AuthShell';
+import { AuthShell, noticeFor, STAFF_POINTS } from '@/components/auth/AuthShell';
 import { EndSession } from '@/components/auth/EndSession';
 import { StaffLoginForm } from '@/components/auth/StaffLoginForm';
 import { safeNext } from '@/lib/auth/redirects';
@@ -23,7 +23,7 @@ export default async function StaffLoginPage({
     endStale = verdict === 'end';
   }
   return (
-    <AuthShell>
+    <AuthShell points={STAFF_POINTS}>
       {endStale ? <EndSession /> : null}
       <h1 className="text-[26px] font-semibold tracking-[-0.01em] text-ink">Ажилтан нэвтрэх</h1>
       <p className="mb-6 mt-1.5 text-[15px] text-muted">
@@ -34,7 +34,7 @@ export default async function StaffLoginPage({
         Админ уу?{' '}
         <Link
           href="/login"
-          className="focus-ring rounded font-medium text-ink underline decoration-white/25 underline-offset-4 hover:decoration-white/60"
+          className="focus-ring rounded font-medium text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink/60"
         >
           Имэйлээр нэвтрэх
         </Link>

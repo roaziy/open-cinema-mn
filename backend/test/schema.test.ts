@@ -43,6 +43,7 @@ async function fixture() {
     .values({
       userId: user.id,
       showtimeId: showtime.id,
+      subtotal: 15000,
       total: 15000,
       idempotencyKey: crypto.randomUUID(),
     })

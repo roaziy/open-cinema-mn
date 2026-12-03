@@ -71,6 +71,76 @@
       "when": 1794472293690,
       "tag": "0009_split_staff_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795048739237,
+      "tag": "0010_movies_tmdb_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795050110923,
+      "tag": "0011_loyalty_points",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795962020349,
+      "tag": "0012_movie_header",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795962830732,
+      "tag": "0013_branch_image",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796083960970,
+      "tag": "0014_hall_image",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796183258689,
+      "tag": "0015_hall_retired",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796186432251,
+      "tag": "0016_coupons_points",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796195788443,
+      "tag": "0017_managed_genres",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796200996885,
+      "tag": "0018_app_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796230006035,
+      "tag": "0019_booking_contact",
+      "breakpoints": true
     }
   ]
 }

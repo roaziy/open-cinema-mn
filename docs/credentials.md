@@ -121,10 +121,26 @@ variable, restart, delete the old key.
 
 ## 6. Payments
 
-`mock` is the only provider today (`PAYMENT_PROVIDER=mock`): anyone can mark an order paid. Production
-refuses to start with it unless `ALLOW_MOCK_PAYMENTS=1`, which is only right for a demo. A real
-provider means implementing the `PaymentProvider` interface in `backend/src/payments/provider.ts`
-(`createInvoice`, `checkPayment`, an idempotent `refund`) and selecting it in `createPayments`.
+`mock` (default): anyone can mark an order paid. Production refuses to start with it unless
+`ALLOW_MOCK_PAYMENTS=1`, which is only right for a demo.
+
+`byl`: real QPay through [byl.mn](https://byl.mn/docs). In the byl.mn dashboard, inside your project:
+
+1. Settings -> API token: create one (shown once) -> `BYL_API_TOKEN`.
+2. Project settings: the numeric project id -> `BYL_PROJECT_ID`.
+3. Webhooks: add `https://<your API host>/v1/payments/callback/byl` (must be public https), open it,
+   copy the Signing secret -> `BYL_WEBHOOK_SECRET`.
+4. `PAYMENT_PROVIDER=byl` in `backend/.env`, restart.
+
+The app opens Byl's payment page (QPay QR and bank-app buttons) and polls; the webhook settles the
+order at once, the poll and the sweeper are the fallback. A new Byl project is in Test mode (every
+payment is 100 ₮); switch it to Live in the project settings once the business is verified.
+Byl has no refund API: a refund (seats lost after payment, cancelled showtime) is recorded and
+logged as `[byl] REFUND BY HAND`; pay it back from the Byl dashboard or by bank transfer.
+
+**Verify.** Buy a ticket in the app with Test mode on, pay 100 ₮ through QPay: the ticket appears
+and the webhook's delivery shows 2xx in the Byl dashboard. **Rotate.** Create a new token or
+endpoint secret, update the variable, restart, delete the old one.
 
 ## 7. Optional: Apple Wallet passes
 
@@ -194,7 +210,7 @@ developer portal.
 - [ ] `TRUST_PROXY` matches the proxies in front, `HOST` unset, the API port closed to the outside, no startup warning
 - [ ] A real messages provider is configured and a real login code was received
 - [ ] Storage: `local` with `backend/uploads/` backed up, or an adapter; an uploaded poster loads
-- [ ] Payments: mock accepted knowingly (`ALLOW_MOCK_PAYMENTS=1`) or a real provider implemented
+- [ ] Payments: `PAYMENT_PROVIDER=byl` with its three keys and the webhook registered, or mock accepted knowingly (`ALLOW_MOCK_PAYMENTS=1`)
 - [ ] Wallet certificates stored with restrictive permissions, or Wallet intentionally off
 - [ ] First admin created and the password changed
 - [ ] `backend/.env` is mode 600 and not in git

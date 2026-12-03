@@ -10,12 +10,13 @@ import {
   pgEnum,
   pgSequence,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { type ScanResult, type SeatKind, SeatKindSchema } from '../shared';
+import { AGE_RATINGS, type ScanResult, type SeatKind, SeatKindSchema } from '../shared';
 
 const id = () => uuid('id').primaryKey().default(sql`gen_random_uuid()`);
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -27,6 +28,7 @@ export const userRole = pgEnum('user_role', ['guest', 'customer', 'staff', 'admi
 export const staffRole = pgEnum('staff_role', ['staff', 'admin']);
 // Same values as the shared contract so API and clients cannot drift apart.
 export const seatKind = pgEnum('seat_kind', SeatKindSchema.options as [SeatKind, ...SeatKind[]]);
+export const ageRating = pgEnum('age_rating', AGE_RATINGS);
 export const movieStatus = pgEnum('movie_status', ['now', 'soon', 'archived']);
 export const showtimeFormat = pgEnum('showtime_format', ['2D', '3D', 'IMAX']);
 export const showtimeStatus = pgEnum('showtime_status', ['scheduled', 'cancelled']);
@@ -44,6 +46,8 @@ export const paymentStatus = pgEnum('payment_status', [
   'failed',
   'refunded',
 ]);
+export const loyaltyKind = pgEnum('loyalty_kind', ['earn', 'reverse', 'redeem', 'restore']);
+export const couponKind = pgEnum('coupon_kind', ['percent', 'fixed']);
 export const ticketStatus = pgEnum('ticket_status', ['valid', 'cancelled']);
 export const scanResult = pgEnum('scan_result', [
   'admitted',
@@ -64,6 +68,8 @@ export const branches = pgTable('branches', {
   address: text('address').notNull(),
   lat: doublePrecision('lat').notNull(),
   lng: doublePrecision('lng').notNull(),
+  /** A photo of the building, uploaded by the admin; null shows the apps' placeholder. */
+  imageUrl: text('image_url'),
   createdAt: createdAt(),
 });
 
@@ -77,9 +83,12 @@ export const users = pgTable(
     email: text('email'),
     emailVerifiedAt: ts('email_verified_at'),
     name: text('name'),
+    // Shown on the loyalty card; assigned by the database, never by the app.
+    memberNo: integer('member_no').notNull().generatedAlwaysAsIdentity({ startWith: 100001 }),
     createdAt: createdAt(),
   },
   (t) => [
+    uniqueIndex('users_member_no_unique').on(t.memberNo),
     uniqueIndex('users_phone_unique').on(t.phone).where(sql`${t.phone} is not null`),
     uniqueIndex('users_email_unique').on(t.email).where(sql`${t.email} is not null`),
     check('users_role_check', sql`${t.role} in ('guest', 'customer')`),
@@ -167,6 +176,10 @@ export const halls = pgTable(
     screenHeightM: doublePrecision('screen_height_m').notNull(),
     screenXM: doublePrecision('screen_x_m').notNull(),
     screenYM: doublePrecision('screen_y_m').notNull().default(0),
+    /** A photo of the hall, uploaded by the admin; null shows the admin's placeholder. */
+    imageUrl: text('image_url'),
+    /** Set when the hall is taken out of use; it keeps its history but is hidden from scheduling. */
+    retiredAt: ts('retired_at'),
     createdAt: createdAt(),
   },
   (t) => [index('halls_branch_idx').on(t.branchId)],
@@ -190,21 +203,58 @@ export const seats = pgTable(
   (t) => [uniqueIndex('seats_hall_row_number_unique').on(t.hallId, t.rowLabel, t.number)],
 );
 
-export const movies = pgTable('movies', {
+export const movies = pgTable(
+  'movies',
+  {
+    id: id(),
+    title: text('title').notNull(),
+    synopsis: text('synopsis').notNull().default(''),
+    /** The header's blurb, at most 160 characters; empty means the apps show `synopsis`. */
+    shortSynopsis: text('short_synopsis').notNull().default(''),
+    durationMin: integer('duration_min').notNull(),
+    ageRating: ageRating('age_rating').notNull(),
+    genres: text('genres').array().notNull().default(sql`'{}'::text[]`),
+    posterUrl: text('poster_url').notNull(),
+    /** The film's title logo. Required by the admin form; null on rows made before it was. */
+    logoUrl: text('logo_url'),
+    backdropUrl: text('backdrop_url'),
+    trailerUrl: text('trailer_url'),
+    tone: text('tone').notNull().default('#2E6BF0'),
+    releaseDate: date('release_date', { mode: 'string' }).notNull(),
+    status: movieStatus('status').notNull().default('soon'),
+    /** Set for films imported by `movies:update` (TMDB id); null for films added in the admin. */
+    tmdbId: integer('tmdb_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('movies_tmdb_id_unique').on(t.tmdbId).where(sql`${t.tmdbId} is not null`)],
+);
+
+/** The admin-managed genre list. TMDB ids map imports onto it; hidden genres are never public. */
+export const genres = pgTable('genres', {
   id: id(),
-  title: text('title').notNull(),
-  synopsis: text('synopsis').notNull().default(''),
-  durationMin: integer('duration_min').notNull(),
-  ageRating: text('age_rating').notNull(),
-  genres: text('genres').array().notNull().default(sql`'{}'::text[]`),
-  posterUrl: text('poster_url').notNull(),
-  backdropUrl: text('backdrop_url'),
-  trailerUrl: text('trailer_url'),
-  tone: text('tone').notNull().default('#2E6BF0'),
-  releaseDate: date('release_date', { mode: 'string' }).notNull(),
-  status: movieStatus('status').notNull().default('soon'),
+  slug: text('slug').notNull().unique(),
+  nameMn: text('name_mn').notNull(),
+  nameEn: text('name_en').notNull(),
+  tmdbId: integer('tmdb_id').unique(),
+  sort: integer('sort').notNull().default(0),
+  hidden: boolean('hidden').notNull().default(false),
   createdAt: createdAt(),
 });
+
+/** A film's genres; position 0 is its main genre. */
+export const movieGenres = pgTable(
+  'movie_genres',
+  {
+    movieId: uuid('movie_id')
+      .notNull()
+      .references(() => movies.id, { onDelete: 'cascade' }),
+    genreId: uuid('genre_id')
+      .notNull()
+      .references(() => genres.id, { onDelete: 'restrict' }),
+    position: integer('position').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.movieId, t.genreId] })],
+);
 
 export const showtimes = pgTable(
   'showtimes',
@@ -229,6 +279,29 @@ export const showtimes = pgTable(
   ],
 );
 
+/** Discount codes. A use is a paid booking, or a pending one that has not expired. */
+export const coupons = pgTable(
+  'coupons',
+  {
+    id: id(),
+    // Stored upper-case.
+    code: text('code').notNull().unique(),
+    kind: couponKind('kind').notNull(),
+    value: integer('value').notNull(),
+    maxUses: integer('max_uses'),
+    perUserLimit: integer('per_user_limit').notNull().default(1),
+    expiresAt: ts('expires_at'),
+    disabledAt: ts('disabled_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      'coupons_value_check',
+      sql`${t.value} > 0 and (${t.kind} <> 'percent' or ${t.value} <= 100)`,
+    ),
+  ],
+);
+
 export const bookings = pgTable(
   'bookings',
   {
@@ -240,7 +313,15 @@ export const bookings = pgTable(
       .notNull()
       .references(() => showtimes.id, { onDelete: 'restrict' }),
     status: bookingStatus('status').notNull().default('pending'),
+    // Seat prices before discounts; total = subtotal - coupon_discount - points_used = to pay.
+    subtotal: integer('subtotal').notNull(),
+    couponId: uuid('coupon_id').references(() => coupons.id, { onDelete: 'restrict' }),
+    couponDiscount: integer('coupon_discount').notNull().default(0),
+    pointsUsed: integer('points_used').notNull().default(0),
     total: integer('total').notNull(),
+    // Who the order is for, as typed at checkout (also by guests). Phone is +976XXXXXXXX.
+    contactName: text('contact_name'),
+    contactPhone: text('contact_phone'),
     contactEmail: text('contact_email'),
     idempotencyKey: uuid('idempotency_key').notNull(),
     orderNo: text('order_no').notNull().default(sql`'OC-' || nextval('booking_order_seq')`),
@@ -255,6 +336,7 @@ export const bookings = pgTable(
     uniqueIndex('bookings_idempotency_key_unique').on(t.idempotencyKey),
     uniqueIndex('bookings_order_no_unique').on(t.orderNo),
     index('bookings_user_idx').on(t.userId),
+    index('bookings_coupon_idx').on(t.couponId).where(sql`${t.couponId} is not null`),
     index('bookings_status_expires_idx').on(t.status, t.expiresAt),
   ],
 );
@@ -359,3 +441,31 @@ export const ticketScans = pgTable(
     index('ticket_scans_staff_device_idx').on(t.staffId, t.deviceId, t.createdAt.desc()),
   ],
 );
+
+/** Bonus points ledger: signed rows, one earn and at most one reverse per booking. */
+export const loyaltyEntries = pgTable(
+  'loyalty_entries',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'set null' }),
+    points: integer('points').notNull(),
+    kind: loyaltyKind('kind').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('loyalty_entries_booking_kind_unique')
+      .on(t.bookingId, t.kind)
+      .where(sql`${t.bookingId} is not null`),
+    index('loyalty_entries_user_idx').on(t.userId, t.createdAt.desc()),
+  ],
+);
+
+/** Small admin-managed settings, one JSON value per key (e.g. `trending`). */
+export const appSettings = pgTable('app_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});

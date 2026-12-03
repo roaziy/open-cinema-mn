@@ -95,9 +95,12 @@ describe('walletStrip', () => {
 describe('trustedImageUrl', () => {
   const e = { API_PUBLIC_URL: 'http://localhost:8080', R2_PUBLIC_URL: 'https://media.example.com' };
 
-  it('allows only this server’s own storage', () => {
+  it('allows only this server’s own storage and TMDB’s image host', () => {
     expect(trustedImageUrl('http://localhost:8080/media/posters/a.png', e)).toBe(true);
     expect(trustedImageUrl('https://media.example.com/media/x.png', e)).toBe(true);
+    expect(trustedImageUrl('https://image.tmdb.org/t/p/w1280/a.jpg', e)).toBe(true);
+    expect(trustedImageUrl('http://image.tmdb.org/t/p/w1280/a.jpg', e)).toBe(false);
+    expect(trustedImageUrl('https://image.tmdb.org.evil.com/a.jpg', e)).toBe(false);
   });
 
   it('refuses any other address, including internal ones', () => {

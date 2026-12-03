@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AgeRatingWire } from '../rating';
 import { SeatKindSchema } from './admin';
 
 export const BranchSchema = z.object({
@@ -7,6 +8,8 @@ export const BranchSchema = z.object({
   address: z.string(),
   lat: z.number(),
   lng: z.number(),
+  /** The building's photo; null until the admin uploads one (the apps draw a placeholder). */
+  imageUrl: z.string().nullable().default(null),
 });
 export type Branch = z.infer<typeof BranchSchema>;
 
@@ -16,16 +19,23 @@ export const MovieSummarySchema = z.object({
   posterUrl: z.string(),
   backdropUrl: z.string().nullable(),
   tone: z.string(),
-  ageRating: z.string(),
+  ageRating: AgeRatingWire,
   durationMin: z.number().int(),
+  /** Mongolian names, main genre first; cards show only the first. */
   genres: z.array(z.string()),
+  /** The same genres in English; empty from an API that predates managed genres. */
+  genresEn: z.array(z.string()).default([]),
   status: z.enum(['now', 'soon']),
   releaseDate: z.string(),
+  /** The film's title logo (transparent PNG/WebP); null until the admin uploads one. */
+  logoUrl: z.string().nullable().default(null),
+  /** Up to 160 characters for the header; empty when the admin wrote none (show `synopsis`). */
+  shortSynopsis: z.string().default(''),
+  synopsis: z.string().default(''),
 });
 export type MovieSummary = z.infer<typeof MovieSummarySchema>;
 
 export const MovieDetailSchema = MovieSummarySchema.extend({
-  synopsis: z.string(),
   trailerUrl: z.string().nullable(),
 });
 export type MovieDetail = z.infer<typeof MovieDetailSchema>;
@@ -50,6 +60,13 @@ export const BranchShowtimesSchema = z.object({
   showtimes: z.array(ShowtimeSlotSchema),
 });
 export type BranchShowtimes = z.infer<typeof BranchShowtimesSchema>;
+
+/** One film's showtimes at one cinema on one day (a cinema's day lists these). */
+export const MovieShowtimesSchema = z.object({
+  movie: MovieSummarySchema,
+  showtimes: z.array(ShowtimeSlotSchema),
+});
+export type MovieShowtimes = z.infer<typeof MovieShowtimesSchema>;
 
 export const SeatStateValueSchema = z.enum(['free', 'held', 'sold']);
 export type SeatStateValue = z.infer<typeof SeatStateValueSchema>;

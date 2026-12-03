@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useCallback, useMemo } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Alert, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { PosterBackdrop } from '@/components/poster-backdrop';
 import {
@@ -19,29 +19,73 @@ import { ErrorState } from '@/components/state-views';
 import { SeatViewOverlay } from '@/features/seat-view/SeatViewOverlay';
 import { useSeatView } from '@/features/seat-view/use-seat-view';
 import { useI18n } from '@/i18n';
-import { useAuth } from '@/lib/auth';
+import { abandonOrder, orderHref, useActiveOrders } from '@/lib/active-orders';
+import { formatMonthDay } from '@/lib/format';
 import { layoutSeats } from '@/lib/seat-layout';
-import { liveHolds, seatLabel, useMyHolds, useSeatActions, useSeatMap } from '@/lib/seats';
+import {
+  formatCountdown,
+  liveHolds,
+  seatLabel,
+  useMyHolds,
+  useSeatActions,
+  useSeatMap,
+} from '@/lib/seats';
 import { useSeatStream } from '@/lib/sse';
 import { showToast } from '@/lib/toast';
 import type { Hold } from '@/shared';
-import { formatUbTime } from '@/shared';
+import { formatUbTime, ubDate } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
 
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
 export default function SeatMapScreen() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   // `mode=2d` forces the 3D fallback and `hold=1` stays on the top-down start; both dev only.
   const { id, mode, hold } = useLocalSearchParams<{ id: string; mode?: string; hold?: string }>();
   const { width } = useWindowDimensions();
   const headerHeight = useHeaderHeight();
-  const { user } = useAuth();
   const qc = useQueryClient();
 
   const map = useSeatMap(id);
   const holds = useMyHolds(id);
   const stream = useSeatStream(id);
+  const { synced } = stream;
   const toggle = useSeatActions(id, t, stream.patch);
+
+  // Another showtime still has seats waiting: say so once, before new seats are picked here.
+  const { orders } = useActiveOrders();
+  const warned = useRef(new Set<string>());
+  const other = orders.find((o) => o.showtimeId !== id);
+  useEffect(() => {
+    if (!other || warned.current.has(other.showtimeId)) return;
+    warned.current.add(other.showtimeId);
+    const left = Math.max(0, Math.ceil((new Date(other.expiresAt).getTime() - Date.now()) / 1000));
+    Alert.alert(
+      t('active.switchTitle'),
+      t('active.switchMessage', {
+        film: other.movie.title,
+        seats: other.seats.join(', '),
+        time: formatCountdown(left),
+      }),
+      [
+        { text: t('active.switchContinue'), onPress: () => router.replace(orderHref(other)) },
+        {
+          text: t('active.switchCancel'),
+          style: 'destructive',
+          onPress: () => {
+            abandonOrder(qc, other).catch(() => showToast(t('active.cancelFailed'), 'error'));
+          },
+        },
+        {
+          text: t('active.switchBack'),
+          style: 'cancel',
+          onPress: () => (router.canGoBack() ? router.back() : router.replace('/')),
+        },
+      ],
+      { cancelable: false },
+    );
+  }, [other, qc, t]);
 
   const seats = map.data?.seats;
   const layout = useMemo(() => layoutSeats(seats ?? [], seatAreaWidth(width)), [seats, width]);
@@ -53,10 +97,11 @@ export default function SeatMapScreen() {
   const statusOf = useCallback(
     (seatId: string): SeatStatus => {
       if (mineIds.has(seatId)) return 'mine';
-      const state = stream.seats[seatId] ?? bySeat.get(seatId)?.state ?? 'free';
+      const state =
+        stream.seats[seatId] ?? (synced ? 'free' : (bySeat.get(seatId)?.state ?? 'free'));
       return state === 'free' ? 'free' : 'taken';
     },
-    [mineIds, stream.seats, bySeat],
+    [mineIds, stream.seats, synced, bySeat],
   );
 
   const labelOf = useCallback(
@@ -137,11 +182,16 @@ export default function SeatMapScreen() {
 
   const show = map.data?.showtime;
   const tone = show?.movie.tone ?? colors.canvas;
+  // A cancelled or started showing cannot be booked: say so instead of the seat footer.
+  const closedKey =
+    show && show.status !== 'scheduled'
+      ? 'seats.cancelledNote'
+      : show && new Date(show.startsAt).getTime() <= wallClock()
+        ? 'seats.startedNote'
+        : null;
 
-  const onContinue = () => {
-    if (!user || user.role === 'guest') router.push(`/showtime/${id}/gate`);
-    else router.push(`/checkout/${id}`);
-  };
+  // No login wall: checkout asks everyone for name, phone and email; logging in stays optional.
+  const onContinue = () => router.push(`/checkout/${id}`);
 
   return (
     <View ref={rootRef} style={styles.root} collapsable={false}>
@@ -179,13 +229,11 @@ export default function SeatMapScreen() {
                 <Text style={styles.meta} numberOfLines={1}>
                   {[
                     show.branch.name,
+                    `${formatMonthDay(ubDate(show.startsAt), locale)}, ${formatUbTime(show.startsAt)}`,
                     show.hallName,
-                    `${formatUbTime(show.startsAt)}`,
-                    show.format,
                   ].join('  ·  ')}
                 </Text>
               </View>
-              <LiveBadge status={stream.status} />
             </View>
           </View>
         ) : (
@@ -217,7 +265,7 @@ export default function SeatMapScreen() {
             transform={transform}
             viewportRef={viewportRef}
             tone={tone}
-            onSeat={toggle}
+            onSeat={closedKey ? noop : toggle}
             statusOf={statusOf}
             labelOf={labelOf}
           />
@@ -230,7 +278,13 @@ export default function SeatMapScreen() {
         accessibilityElementsHidden={isViewing}
         importantForAccessibility={isViewing ? 'no-hide-descendants' : 'auto'}
       >
-        {show ? (
+        {closedKey ? (
+          <View style={styles.closedBar}>
+            <Text style={styles.closedText} accessibilityRole="alert">
+              {t(closedKey)}
+            </Text>
+          </View>
+        ) : show ? (
           <SeatFooter
             selected={selected}
             priceStandard={show.priceStandard}
@@ -285,19 +339,14 @@ export default function SeatMapScreen() {
   );
 }
 
-function LiveBadge({ status }: { status: ReturnType<typeof useSeatStream>['status'] }) {
-  const { t } = useI18n();
-  if (status === 'error') return null;
-  const live = status === 'live';
-  return (
-    <View style={styles.badge} accessibilityLiveRegion="polite">
-      <View style={[styles.badgeDot, { backgroundColor: live ? colors.action : colors.muted }]} />
-      <Text style={styles.badgeText}>{live ? t('seats.live') : t('seats.reconnecting')}</Text>
-    </View>
-  );
-}
+const noop = () => {};
+
+// Behind a function so render-purity lint accepts the read; the screen re-renders on data changes.
+const wallClock = () => Date.now();
 
 const styles = StyleSheet.create({
+  closedBar: { padding: space.lg, paddingBottom: space.xl, alignItems: 'center' },
+  closedText: { ...type.headline, color: colors.body, textAlign: 'center' },
   root: { flex: 1, backgroundColor: colors.canvas },
   /** Above the 3D picture (zIndex 2 in the overlay) while the dive begins. */
   chrome: { zIndex: 3 },
@@ -309,19 +358,6 @@ const styles = StyleSheet.create({
   headText: { flex: 1, gap: 2 },
   title: { ...type.headline, color: colors.ink },
   meta: { ...type.caption, color: colors.body },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 26,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.scrim,
-    borderWidth: 1,
-    borderColor: colors.scrimBorder,
-  },
-  badgeDot: { width: 7, height: 7, borderRadius: 4 },
-  badgeText: { ...type.footnote, color: colors.ink },
   legend: { paddingHorizontal: space.lg, paddingVertical: space.sm },
   center: { flex: 1, justifyContent: 'center' },
   skeleton: { flex: 1, padding: space.lg, gap: space.lg },

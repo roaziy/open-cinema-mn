@@ -49,10 +49,13 @@ const cache = new Map<string, Promise<Strip | null>>();
 
 const MAX_BANNER_BYTES = 15 * 1024 * 1024;
 
+/** The fixed public host TMDB serves film art from (films imported from TMDB keep its URLs). */
+const TMDB_ORIGIN = 'https://image.tmdb.org';
+
 /**
  * Banner URLs come from movie records, so the server only fetches from its own storage (the API's
- * /media and the R2 public URL), never follows redirects and caps the size: a movie pointing at
- * any other address gets no strip instead of making the server request it.
+ * /media and the R2 public URL) and TMDB's image host, never follows redirects and caps the size:
+ * a movie pointing at any other address gets no strip instead of making the server request it.
  */
 export function trustedImageUrl(
   url: string,
@@ -65,6 +68,7 @@ export function trustedImageUrl(
       return [];
     }
   });
+  origins.push(TMDB_ORIGIN);
   try {
     const u = new URL(url);
     return (u.protocol === 'https:' || u.protocol === 'http:') && origins.includes(u.origin);
@@ -73,7 +77,7 @@ export function trustedImageUrl(
   }
 }
 
-async function download(url: string): Promise<Buffer> {
+export async function download(url: string): Promise<Buffer> {
   if (!trustedImageUrl(url)) throw new Error('banner is not in this server’s storage');
   const res = await fetch(url, { signal: AbortSignal.timeout(8_000), redirect: 'error' });
   if (!res.ok) throw new Error(`banner ${res.status}`);

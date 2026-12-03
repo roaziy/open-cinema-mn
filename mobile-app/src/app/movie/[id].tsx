@@ -1,272 +1,424 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { CalendarBlank, CaretLeft, Clock, ShieldCheck, Tag } from 'phosphor-react-native';
-import { type ReactNode, useMemo } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
+import { Play } from 'lucide-react-native';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Easing, Linking, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  type SharedValue,
+  useAnimatedReaction,
+  useAnimatedRef,
+  useReducedMotion,
+  useScrollOffset,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AgeBadge } from '@/components/age-badge';
-import { GlassBar } from '@/components/glass-bar';
-import { IconTile } from '@/components/icon-tile';
-import { Poster } from '@/components/poster';
-import { PosterBackdrop } from '@/components/poster-backdrop';
+import { scheduleOnRN } from 'react-native-worklets';
+import { Button } from '@/components/button';
+import { KeyArt, keyArtHeight } from '@/components/key-art';
+import { MovieMeta, MovieTitle } from '@/components/movie-headline';
+import { PosterRow } from '@/components/poster-row';
 import { Pressable } from '@/components/pressable';
+import { RatingBadge } from '@/components/rating-badge';
+import { ShowtimeDays } from '@/components/showtime-days';
+import { ShowtimeGroups } from '@/components/showtime-groups';
 import { Skeleton } from '@/components/skeleton';
 import { ErrorState } from '@/components/state-views';
+import { TrailerBanner } from '@/components/trailer-banner';
 import { useI18n } from '@/i18n';
-import { useFromPrice, useMovie } from '@/lib/catalog';
-import { formatDuration, formatMonthDay, nextUbDays } from '@/lib/format';
-import { formatMnt } from '@/shared';
-import { colors, hairlineWidth, hues, radius, space } from '@/theme/tokens';
-import { type } from '@/theme/type';
+import { useBranchId } from '@/lib/branch';
+import { useFromPrice, useMovie, useMovies, useShowtimes, useShowWeek } from '@/lib/catalog';
+import { formatMonthDay, nextUbDays } from '@/lib/format';
+import { genreNames, mainGenre } from '@/lib/genres';
+import { groupByBranch } from '@/lib/showtime-groups';
+import { similarMovies } from '@/lib/similar';
+import { AGE_RATING_NOTE } from '@/shared';
+import { colors, radius, space } from '@/theme/tokens';
+import { fonts, type } from '@/theme/type';
+
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
+
+const PULL_UP = 64;
+/** A title logo sits on the art's fade, like a poster's; the facts start where the art ends. */
+const LOGO_PULL_UP = 120;
+const PILL = 40;
+/** Lines of the story shown before "read more". */
+const STORY_LINES = 4;
+/**
+ * The bar's title fades in and out on a clock, not with the scroll, so a fast flick and a slow
+ * drag look the same: the vendor app's header timing (in 280ms on a fast-start curve, out 170ms).
+ */
+const TITLE_IN_MS = 280;
+const TITLE_OUT_MS = 170;
+const TITLE_EASE = Easing.bezier(0.05, 0.55, 0.75, 0.9);
 
 export default function MovieScreen() {
   const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { width } = useWindowDimensions();
+  const still = useReducedMotion();
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const scrollY = useScrollOffset(scrollRef);
+  const scheduleY = useRef(0);
+  // `branch`: opened from a cinema's page, its showings are picked first.
+  const { id, branch } = useLocalSearchParams<{ id: string; branch?: string }>();
   const movie = useMovie(id);
   const days = useMemo(() => nextUbDays(7), []);
+  // Open on the first day that has showings, until the viewer picks one.
+  const [picked, setPicked] = useState<string | null>(null);
+  const { days: showDays, settled: weekSettled } = useShowWeek(id, days, movie.isSuccess);
+  const date = picked ?? showDays[0] ?? (days[0] as string);
+  const [open, setOpen] = useState(false);
+  const [lines, setLines] = useState(0);
+  // 2:3 like a poster, so the art carries the top of the page.
+  const artHeight = keyArtHeight(width);
+  const preferred = useBranchId();
+  const shows = useShowtimes(id, date);
+  // Previous day's cards linger as placeholder data: never show or open them under a new chip.
+  const loading = shows.isPending || shows.isPlaceholderData;
+  const groups = useMemo(() => groupByBranch(shows.data ?? [], preferred), [shows.data, preferred]);
   // "From" price: cheapest bookable slot across the loaded week (also covers presale for soon films).
   const fromPrice = useFromPrice(id, days, movie.isSuccess);
+  // "Similar films" at the foot: from the lists the home screen already holds.
+  const showing = useMovies('now').data;
+  const upcoming = useMovies('soon').data;
+  const similar = useMemo(
+    () => (movie.data ? similarMovies(movie.data, [...(showing ?? []), ...(upcoming ?? [])]) : []),
+    [movie.data, showing, upcoming],
+  );
 
-  const back = (
-    <Pressable
-      style={[styles.back, { top: insets.top + space.sm }]}
-      onPress={() => router.back()}
-      accessibilityRole="button"
-      accessibilityLabel={t('movie.back')}
-    >
-      <CaretLeft size={20} color={colors.ink} weight="bold" />
-    </Pressable>
+  const header = (
+    <Bar scrollY={scrollY} at={artHeight - insets.top - 120} title={movie.data?.title ?? ''} />
   );
 
   if (movie.isPending || movie.isError) {
     return (
       <View style={styles.root}>
-        <View style={{ paddingTop: insets.top + 72, alignItems: 'center', gap: space.md }}>
+        <View style={{ paddingTop: insets.top + 72, paddingHorizontal: space.lg, gap: space.md }}>
           {movie.isError ? (
             <ErrorState error={movie.error} onRetry={() => movie.refetch()} />
           ) : (
             <>
-              <Skeleton width={200} height={300} radius={18} />
-              <Skeleton width={220} height={28} />
-              <Skeleton width={160} height={16} />
+              <Skeleton height={320} radius={radius.panel} />
+              <Skeleton width={240} height={34} />
+              <Skeleton width={180} height={16} />
             </>
           )}
         </View>
-        {back}
+        {header}
       </View>
     );
   }
 
   const m = movie.data;
+  // Plain black page: the art carries the film's colour, the page does not.
+  const page = colors.canvas;
+  const soon = m.status === 'soon';
+  const noTickets = soon && fromPrice === null;
+  const noShows = !soon && weekSettled && showDays.length === 0;
   const trailerUrl = m.trailerUrl;
-  const trailer = trailerUrl ? (
-    <Pressable
-      style={styles.trailerButton}
-      onPress={() => {
-        Linking.openURL(trailerUrl).catch(() => {});
-      }}
-      accessibilityRole="link"
-    >
-      <Text style={styles.trailerText}>{t('movie.trailer')}</Text>
-    </Pressable>
-  ) : null;
+  // The story, in its own card under the header: the full synopsis, else the admin's short one.
+  const story = m.synopsis.trim() || m.shortSynopsis.trim();
+  const pull = m.logoUrl ? LOGO_PULL_UP : PULL_UP;
+  const longStory = lines > STORY_LINES;
+  const opens = t('movie.opens', { date: formatMonthDay(m.releaseDate, locale) });
   return (
-    <View style={styles.root}>
-      <ScrollView
+    <View style={[styles.root, { backgroundColor: page }]}>
+      <Animated.ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + space.lg }}
       >
-        <View style={[styles.hero, { paddingTop: insets.top + 64 }]}>
-          <PosterBackdrop uri={m.backdropUrl ?? m.posterUrl} tone={m.tone} />
-          <View style={[styles.glow, { shadowColor: m.tone }]}>
-            <Poster uri={m.posterUrl} width={200} radius={18} />
-          </View>
-          <Text style={styles.title}>{m.title}</Text>
-          <View style={styles.metaRow}>
-            <AgeBadge rating={m.ageRating} />
-            <Text style={styles.meta}>
-              {[formatDuration(m.durationMin, t), m.genres.join(', ')]
-                .filter(Boolean)
-                .join('  ·  ')}
-            </Text>
-          </View>
+        <View style={{ height: artHeight }}>
+          {/* Where a poster's zoom lands: an empty stand-in the art's size, behind it. The zoom
+              wraps its target in a native view of its own, which hid the trailer pill and froze
+              the trailer when that target was the art itself. */}
+          <Link.AppleZoomTarget>
+            <View style={StyleSheet.absoluteFill} pointerEvents="none" />
+          </Link.AppleZoomTarget>
+          <KeyArt
+            uri={m.backdropUrl ?? m.posterUrl}
+            pageColor={page}
+            height={artHeight}
+            topInset={insets.top}
+            scrollY={scrollY}
+          >
+            <TrailerBanner url={trailerUrl} width={width} height={artHeight} />
+          </KeyArt>
+          {trailerUrl ? (
+            <Pressable
+              style={[styles.trailer, { bottom: pull + space.md }]}
+              onPress={() => {
+                Linking.openURL(trailerUrl).catch(() => {});
+              }}
+              accessibilityRole="link"
+            >
+              <Play size={16} color={colors.ink} fill={colors.ink} strokeWidth={2} />
+              <Text style={styles.trailerText}>{t('movie.trailer')}</Text>
+            </Pressable>
+          ) : null}
         </View>
 
-        <View style={styles.body}>
-          <Text style={styles.heading}>{t('movie.synopsis')}</Text>
-          <Text style={styles.synopsis}>{m.synopsis}</Text>
+        <View style={[styles.titleBlock, { marginTop: -pull }]}>
+          <MovieTitle movie={m} width={Math.min(width - space.xxxl * 2, 300)} height={112} />
+          <MovieMeta movie={m} />
+          {soon ? <Text style={styles.opens}>{opens}</Text> : null}
 
-          <Text style={[styles.heading, { marginTop: space.xxl }]}>{t('movie.info')}</Text>
-          <View style={styles.panel}>
-            <View style={styles.card}>
-              <InfoRow
-                tile={<IconTile sf="clock.fill" phosphor={Clock} hue={hues.sky} size={28} />}
-                label={t('movie.duration')}
-                value={formatDuration(m.durationMin, t)}
-              />
-              <InfoRow
-                tile={<IconTile sf="tag.fill" phosphor={Tag} hue={hues.purple} size={28} />}
-                label={t('movie.genre')}
-                value={m.genres.join(', ')}
-              />
-              <InfoRow
-                tile={
-                  <IconTile
-                    sf="calendar.circle.fill"
-                    phosphor={CalendarBlank}
-                    hue={hues.teal}
-                    size={28}
-                  />
-                }
-                label={t('movie.release')}
-                value={formatMonthDay(m.releaseDate, locale)}
-              />
-              <InfoRow
-                tile={
-                  <IconTile sf="shield.fill" phosphor={ShieldCheck} hue={hues.pink} size={28} />
-                }
-                label={t('movie.age')}
-                value={m.ageRating}
-                last
-              />
+          {noTickets || noShows ? (
+            <View style={styles.openChip}>
+              <Text style={styles.openChipText}>{noTickets ? opens : t('movie.noShows')}</Text>
             </View>
-          </View>
+          ) : (
+            <Button
+              shape="pill"
+              label={t('movie.buy')}
+              style={styles.cta}
+              // A JS-side press: Reanimated's scrollTo is UI-thread only and did nothing here.
+              onPress={() =>
+                scrollRef.current?.scrollTo({ y: scheduleY.current, animated: !still })
+              }
+            />
+          )}
         </View>
-      </ScrollView>
 
-      {back}
-
-      <View style={[styles.cta, { bottom: insets.bottom + space.sm }]} pointerEvents="box-none">
-        <GlassBar>
-          <View style={styles.ctaRow}>
-            {m.status === 'soon' && fromPrice === null ? (
+        {/* The film's facts as one card of rows, its story at the foot. */}
+        <View style={styles.details}>
+          <Fact
+            label={t('movie.age')}
+            value={
               <>
-                <Text style={styles.soon}>
-                  {t('home.opens', { date: formatMonthDay(m.releaseDate, locale) })}
+                <RatingBadge rating={m.ageRating} />
+                <Text style={styles.factValue} numberOfLines={2}>
+                  {AGE_RATING_NOTE[m.ageRating]}
                 </Text>
-                {trailer}
               </>
-            ) : (
-              <>
-                {fromPrice !== null ? (
-                  <Text style={styles.price}>
-                    {t('movie.fromPrice', { price: formatMnt(fromPrice) })}
-                  </Text>
-                ) : null}
-                {trailer}
-                <Pressable
-                  style={styles.button}
-                  onPress={() => router.push(`/movie/${id}/showtimes`)}
-                  accessibilityRole="button"
+            }
+            first
+          />
+          <Fact label={t('movie.genre')} value={genreNames(m, locale).join(', ') || '-'} />
+          {story ? (
+            <View style={styles.story}>
+              <View>
+                <Text style={styles.storyText} numberOfLines={open ? undefined : STORY_LINES}>
+                  {story}
+                </Text>
+                {/* Unclamped copy, invisible: counts the lines so "read more" shows only when cut. */}
+                <Text
+                  style={[styles.storyText, styles.measure]}
+                  onTextLayout={(e) => setLines(e.nativeEvent.lines.length)}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
                 >
-                  <Text style={styles.buttonText}>{t('movie.pickTime')}</Text>
+                  {story}
+                </Text>
+              </View>
+              {longStory ? (
+                <Pressable
+                  style={styles.more}
+                  onPress={() => setOpen((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                >
+                  <Text style={styles.moreText}>
+                    {open ? t('movie.readLess') : t('movie.readMore')}
+                  </Text>
                 </Pressable>
-              </>
-            )}
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+
+        {noTickets ? null : (
+          <View
+            style={styles.schedule}
+            onLayout={(e) => {
+              // Land the heading just under the top bar (insets.top + 56).
+              scheduleY.current = Math.max(0, e.nativeEvent.layout.y - insets.top - 56);
+            }}
+          >
+            <Text style={styles.heading}>{t('movie.schedule')}</Text>
+            <View style={styles.daysBleed}>
+              <ShowtimeDays days={days} value={date} onChange={setPicked} open={showDays} />
+            </View>
+            <ShowtimeGroups
+              groups={groups}
+              durationMin={m.durationMin}
+              loading={loading}
+              error={shows.isError ? shows.error : null}
+              onRetry={() => shows.refetch()}
+              onPick={(slot) => router.push(`/showtime/${slot.id}`)}
+              initialBranch={branch ?? null}
+              weekEmpty={weekSettled && showDays.length === 0}
+            />
           </View>
-        </GlassBar>
-      </View>
+        )}
+
+        {similar.length > 0 ? (
+          <PosterRow
+            title={t('movie.similar')}
+            movies={similar}
+            caption={(x) => mainGenre(x, locale) ?? ''}
+          />
+        ) : null}
+      </Animated.ScrollView>
+
+      {header}
     </View>
   );
 }
 
-function InfoRow({
-  tile,
+/**
+ * The native bar over the key art: clear at rest; once the art has scrolled past `at` the system
+ * title fades in on a clock (TITLE_IN_MS), and out again (TITLE_OUT_MS) when it comes back. Its
+ * colour steps frame by frame; only this renders again. With a title, iOS 26 lays its own glass
+ * band under the bar, so the title is set only while it is showing: never over the art at rest.
+ */
+function Bar({ scrollY, at, title }: { scrollY: SharedValue<number>; at: number; title: string }) {
+  const still = useReducedMotion();
+  const [past, setPast] = useState(false);
+  useAnimatedReaction(
+    () => scrollY.get() > at,
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setPast, now);
+    },
+    [at],
+  );
+  const [level, setLevel] = useState(0);
+  const levelRef = useRef(0);
+  useEffect(() => {
+    const from = levelRef.current;
+    const to = past ? 1 : 0;
+    const duration = (past ? TITLE_IN_MS : TITLE_OUT_MS) * Math.abs(to - from);
+    if (still || duration === 0) {
+      levelRef.current = to;
+      setLevel(to);
+      return;
+    }
+    const start = Date.now();
+    let frame = 0;
+    const tick = () => {
+      const p = Math.min(1, (Date.now() - start) / duration);
+      const v = from + (to - from) * TITLE_EASE(p);
+      levelRef.current = v;
+      setLevel(v);
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [past, still]);
+  const alpha = Math.round(level * 255)
+    .toString(16)
+    .padStart(2, '0');
+  const showing = level > 0.01;
+  return (
+    <Stack.Screen
+      options={{
+        title: showing ? title : '',
+        headerTitleStyle: { fontFamily: fonts.medium, color: `${colors.ink}${alpha}` },
+        // The bar is transparent over the art; once titled, a blur keeps content from showing through.
+        headerBlurEffect: showing ? 'systemChromeMaterialDark' : 'none',
+      }}
+    />
+  );
+}
+
+/** One row of the facts card, iOS Settings style: label on the left, value on the right. */
+function Fact({
   label,
   value,
-  last,
+  first = false,
 }: {
-  tile: ReactNode;
   label: string;
-  value: string;
-  last?: boolean;
+  value: ReactNode;
+  first?: boolean;
 }) {
   return (
-    <View style={[styles.infoRow, !last && styles.infoDivider]}>
-      {tile}
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue} numberOfLines={1}>
-        {value}
-      </Text>
+    <View style={[styles.fact, !first && styles.factRule]}>
+      <Text style={styles.factLabelText}>{label}</Text>
+      {typeof value === 'string' ? (
+        <Text style={styles.factValue} numberOfLines={2}>
+          {value}
+        </Text>
+      ) : (
+        <View style={styles.factValueRow}>{value}</View>
+      )}
     </View>
   );
 }
-
-const PANEL_PADDING = space.sm;
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
-  back: {
+  trailer: {
     position: 'absolute',
-    left: space.lg,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    alignSelf: 'center',
+    height: PILL,
+    paddingHorizontal: space.lg,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 6,
+    borderRadius: radius.pill,
     backgroundColor: colors.scrim,
     borderWidth: 1,
     borderColor: colors.scrimBorder,
   },
-  hero: {
-    alignItems: 'center',
+  trailerText: { ...type.bodyMedium, color: colors.ink },
+  // Centred, like the home hero: the art above carries the page.
+  titleBlock: {
+    paddingHorizontal: space.lg,
     gap: space.md,
-    paddingBottom: space.xl,
-    paddingHorizontal: space.xl,
+    alignItems: 'center',
   },
-  glow: { shadowOpacity: 0.6, shadowRadius: 40, shadowOffset: { width: 0, height: 16 } },
-  title: { ...type.largeTitle, color: colors.ink, textAlign: 'center', marginTop: space.md },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  meta: { ...type.caption, color: colors.body },
-  body: { paddingHorizontal: space.lg },
-  heading: { ...type.title, color: colors.ink, marginBottom: space.md },
-  synopsis: { ...type.body, color: colors.body, lineHeight: 23 },
-  panel: {
+  opens: { ...type.bodyMedium, color: colors.body, textAlign: 'center' },
+  cta: { marginTop: space.xs, alignSelf: 'stretch' },
+  openChip: {
+    alignSelf: 'center',
+    height: 40,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.chipFill,
+    borderWidth: 1,
+    borderColor: colors.chipBorder,
+    justifyContent: 'center',
+  },
+  openChipText: { ...type.bodyMedium, color: colors.ink },
+  // The facts card: one borderless surface, rows split by hairlines, the story at its foot.
+  details: {
+    marginTop: space.xxl,
+    marginHorizontal: space.lg,
+    paddingHorizontal: space.lg,
+    paddingBottom: space.sm,
     backgroundColor: colors.surface,
     borderRadius: radius.panel,
-    padding: PANEL_PADDING,
-    borderWidth: hairlineWidth,
-    borderColor: colors.hairline,
+    borderCurve: 'continuous',
   },
-  card: {
-    backgroundColor: colors.raised,
-    borderRadius: radius.panel - PANEL_PADDING,
-    borderWidth: hairlineWidth,
-    borderColor: colors.hairline,
-    borderTopColor: colors.highlight,
-    paddingHorizontal: space.lg,
-  },
-  infoRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
-  infoDivider: { borderBottomWidth: hairlineWidth, borderBottomColor: colors.hairline },
-  infoLabel: { ...type.body, color: colors.ink, flex: 1 },
-  infoValue: { ...type.body, color: colors.muted, maxWidth: '50%' },
-  cta: { position: 'absolute', left: space.lg, right: space.lg },
-  ctaRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  soon: {
-    ...type.headline,
-    color: colors.ink,
-    flex: 1,
-    textAlign: 'center',
-    paddingVertical: space.md,
-  },
-  price: { ...type.number, color: colors.ink, paddingLeft: space.md },
-  trailerButton: {
-    height: 48,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.fill,
+  fact: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    gap: space.md,
+    paddingVertical: 14,
   },
-  trailerText: { ...type.headline, color: colors.ink },
-  button: {
+  factRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
+  factLabelText: { ...type.body, color: colors.ink },
+  factValue: { ...type.body, color: colors.muted, flex: 1, textAlign: 'right' },
+  factValueRow: {
     flex: 1,
-    height: 48,
-    borderRadius: radius.pill,
-    backgroundColor: colors.action,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
+    gap: 6,
   },
-  buttonText: { ...type.headline, color: colors.onAction },
+  story: {
+    gap: space.sm,
+    paddingTop: space.md,
+    paddingBottom: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.hairline,
+  },
+  storyText: { ...type.body, color: colors.muted },
+  measure: { position: 'absolute', left: 0, right: 0, opacity: 0 },
+  more: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' },
+  moreText: { ...type.bodyMedium, color: colors.action },
+  schedule: { marginTop: space.xxl, paddingHorizontal: space.lg, gap: space.lg },
+  heading: { ...type.title, color: colors.ink },
+  // The day chips scroll edge to edge: cancel the section gutter (they pad themselves).
+  daysBleed: { marginHorizontal: -space.lg },
 });

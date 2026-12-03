@@ -1,22 +1,30 @@
 'use client';
 
-import { Plus } from '@phosphor-icons/react/dist/ssr';
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { IconPlus } from '@/components/icons';
+import { BrandLogos } from '@/components/ui/BrandLogos';
 import { Button } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
+import { Notice } from '@/components/ui/Notice';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { count, minutesIntoDay } from '@/lib/format';
-import { HUES, type HueKey } from '@/lib/hues';
 import type { AdminMovie, AdminShowtime } from '@/lib/shared';
 import { clickToStart, hourTicks, nowOffset, place, rangeFor } from '@/lib/timeline';
 import { type DrawerTarget, type HallOption, ShowtimeDrawer } from './ShowtimeDrawer';
 
-export type HallRow = HallOption & { branchId: string; hue: HueKey };
+export type HallRow = HallOption & { branchId: string; retired: boolean };
 
 const LABEL_W = 168;
 const ROW_H = 68;
 const MIN_TRACK = 920;
+/** Below this width a chip keeps only its time line. */
+const COMPACT_PX = 96;
 
 export function ScheduleView({
+  heading,
+  nav,
+  filters,
+  notice,
   date,
   isToday,
   nowMs,
@@ -25,6 +33,12 @@ export function ScheduleView({
   movies,
   truncated,
 }: {
+  /** The page title's second line without the counts: "12-р сарын 3, Пүрэв · өнөөдөр". */
+  heading: string;
+  /** Day navigation; the "new showing" button goes after it in the header. */
+  nav: ReactNode;
+  filters?: ReactNode;
+  notice?: ReactNode;
   date: string;
   isToday: boolean;
   nowMs: number;
@@ -59,10 +73,18 @@ export function ScheduleView({
   const sold = live.reduce((n, i) => n + i.s.sold, 0);
   const capacity = live.reduce((n, i) => n + i.s.capacity, 0);
 
+  // New showings go to active halls only; the hall of the showing being edited stays so its
+  // picker is not blank.
+  const editingHall = target?.mode === 'edit' ? target.showtime.hallId : null;
+  const pickable = useMemo(
+    () => halls.filter((h) => !h.retired || h.id === editingHall),
+    [halls, editingHall],
+  );
+
   const byBranch = useMemo(() => {
-    const map = new Map<string, { name: string; hue: HueKey; halls: HallRow[] }>();
+    const map = new Map<string, { name: string; halls: HallRow[] }>();
     for (const h of halls) {
-      const g = map.get(h.branchId) ?? { name: h.branchName, hue: h.hue, halls: [] };
+      const g = map.get(h.branchId) ?? { name: h.branchName, halls: [] };
       g.halls.push(h);
       map.set(h.branchId, g);
     }
@@ -78,35 +100,42 @@ export function ScheduleView({
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted tabular-nums">
-          <span className="font-medium text-ink">{count(live.length)}</span> сеанс ·{' '}
-          <span className="font-medium text-ink">{count(sold)}</span> / {count(capacity)} суудал
-          зарагдсан
-        </p>
-        <Button
-          variant="primary"
-          onClick={() => setTarget({ mode: 'create', date })}
-          disabled={halls.length === 0 || movies.length === 0}
-        >
-          <Plus size={16} aria-hidden />
-          Шинэ сеанс
-        </Button>
-      </div>
+      <PageHeader
+        title="Үзвэр"
+        subtitle={`${heading} · ${count(live.length)} үзвэр · ${count(sold)}/${count(capacity)} суудал`}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {nav}
+            <Button
+              variant="primary"
+              onClick={() => setTarget({ mode: 'create', date })}
+              disabled={!halls.some((h) => !h.retired) || movies.length === 0}
+            >
+              <IconPlus size={16} aria-hidden />
+              Шинэ үзвэр
+            </Button>
+          </div>
+        }
+      >
+        {filters}
+      </PageHeader>
+      {notice && <div className="mb-5">{notice}</div>}
       {truncated && (
-        <p className="mb-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-3 py-2 text-[13px] text-body">
-          Сеанс хэт олон тул зарим нь харагдахгүй байна. Салбараар шүүнэ үү.
-        </p>
+        <div className="mb-3">
+          <Notice tone="warning">
+            Үзвэр хэт олон тул зарим нь харагдахгүй байна. Салбараар шүүнэ үү.
+          </Notice>
+        </div>
       )}
 
       {halls.length === 0 ? (
-        <Empty title="Заал алга">Сеанс товлохын өмнө салбар, заал нэмнэ үү.</Empty>
+        <Empty title="Танхим алга">Үзвэр товлохын өмнө салбар, танхим нэмнэ үү.</Empty>
       ) : (
-        <div className="highlight overflow-x-auto rounded-panel border border-hairline bg-canvas">
+        <div className="highlight overflow-x-auto rounded-panel border border-hairline bg-raised">
           <div style={{ minWidth: LABEL_W + MIN_TRACK }}>
-            <div className="sticky top-0 z-20 flex border-b border-hairline bg-canvas">
+            <div className="sticky top-0 z-20 flex border-b border-hairline bg-raised">
               <div style={{ width: LABEL_W }} className="shrink-0 px-4 py-2.5 text-xs text-muted">
-                Заал
+                Танхим
               </div>
               <div className="relative mr-6 h-9 flex-1">
                 {ticks.map((t) => (
@@ -140,12 +169,7 @@ export function ScheduleView({
               )}
               {byBranch.map((g) => (
                 <section key={g.name} aria-label={g.name}>
-                  <div className="flex items-center gap-2 border-b border-hairline bg-surface px-4 py-1.5 text-xs font-medium text-body">
-                    <span
-                      aria-hidden
-                      className="size-2 rounded-full"
-                      style={{ background: HUES[g.hue] }}
-                    />
+                  <div className="flex items-center gap-2 border-b border-hairline bg-fill/50 px-4 py-1.5 text-xs font-medium text-body">
                     {g.name}
                   </div>
                   {g.halls.map((h) => (
@@ -160,7 +184,7 @@ export function ScheduleView({
                       >
                         <span className="truncate">{h.name}</span>
                       </div>
-                      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the "Шинэ сеанс" button is the keyboard path */}
+                      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the "Шинэ үзвэр" button is the keyboard path */}
                       {/* biome-ignore lint/a11y/noStaticElementInteractions: click-to-create shortcut on the empty track */}
                       <div
                         className="relative flex-1 cursor-copy"
@@ -170,7 +194,7 @@ export function ScheduleView({
                           <span
                             key={t.label}
                             aria-hidden
-                            className="pointer-events-none absolute inset-y-0 w-px bg-white/[0.04]"
+                            className="pointer-events-none absolute inset-y-0 w-px bg-ink/[0.04]"
                             style={{ left: `${t.left}%` }}
                           />
                         ))}
@@ -178,26 +202,29 @@ export function ScheduleView({
                           .filter((i) => i.s.hallId === h.id)
                           .map(({ s, startMin, endMin }) => {
                             const { left, width } = place({ startMin, endMin }, range);
-                            const color = tone.get(s.movieId) ?? '#2E6BF0';
+                            const color = tone.get(s.movieId) ?? 'var(--action)';
                             const cancelled = s.status === 'cancelled';
                             const ended = isToday && endMin <= nowMin;
                             const ratio = s.capacity ? s.sold / s.capacity : 0;
+                            const compact = (width / 100) * MIN_TRACK < COMPACT_PX;
                             return (
                               <button
                                 key={s.id}
                                 type="button"
                                 onClick={() => setTarget({ mode: 'edit', showtime: s })}
                                 aria-label={chipLabel(s, fmt(startMin))}
-                                className={`focus-ring absolute inset-y-2 overflow-hidden rounded-card border text-left transition-[filter,border-color] hover:brightness-125 ${
-                                  cancelled ? 'border-dashed border-white/15' : 'border-white/10'
+                                className={`focus-ring absolute inset-y-2 overflow-hidden rounded-card border text-left transition-colors hover:border-ink/25 ${
+                                  cancelled ? 'border-dashed border-ink/15' : 'border-ink/10'
                                 } ${ended || cancelled ? 'opacity-50' : ''}`}
                                 style={{
                                   left: `${left}%`,
                                   width: `${width}%`,
+                                  minWidth: 64,
                                   background: cancelled
-                                    ? 'repeating-linear-gradient(135deg, rgb(255 255 255 / 0.04) 0 6px, transparent 6px 12px)'
-                                    : `${color}2e`,
+                                    ? 'repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 6px, transparent 6px 12px)'
+                                    : `color-mix(in srgb, ${color} 18%, transparent)`,
                                 }}
+                                title={chipLabel(s, fmt(startMin))}
                               >
                                 <span
                                   aria-hidden
@@ -205,16 +232,25 @@ export function ScheduleView({
                                   style={{ background: color }}
                                 />
                                 <span className="flex h-full flex-col justify-center gap-0.5 pl-3 pr-2">
-                                  <span className="truncate text-[13px] font-medium leading-tight text-ink">
-                                    {s.movieTitle}
-                                  </span>
+                                  {!compact && (
+                                    <span className="truncate text-[13px] font-medium leading-tight text-ink">
+                                      {s.movieTitle}
+                                    </span>
+                                  )}
                                   <span className="truncate text-xs leading-tight text-body tabular-nums">
-                                    {cancelled ? (
+                                    {compact ? (
+                                      fmt(startMin)
+                                    ) : cancelled ? (
                                       'Цуцлагдсан'
                                     ) : (
                                       <>
                                         {fmt(startMin)} · {s.sold}/{s.capacity}
-                                        {s.format === '2D' ? '' : ` · ${s.format}`}
+                                        {s.format === '3D' ? ' · 3D' : ''}{' '}
+                                        <BrandLogos
+                                          format={s.format}
+                                          hallName={s.hallName}
+                                          height={8}
+                                        />
                                       </>
                                     )}
                                   </span>
@@ -222,7 +258,7 @@ export function ScheduleView({
                                 {!cancelled && (
                                   <span
                                     aria-hidden
-                                    className="absolute inset-x-0 bottom-0 h-[3px] origin-left bg-white/30"
+                                    className="absolute inset-x-0 bottom-0 h-[3px] origin-left bg-ink/25"
                                     style={{ transform: `scaleX(${ratio})` }}
                                   />
                                 )}
@@ -248,7 +284,7 @@ export function ScheduleView({
         }
         target={target}
         movies={movies}
-        halls={halls}
+        halls={pickable}
         nowMs={now}
         onClose={() => setTarget(null)}
       />

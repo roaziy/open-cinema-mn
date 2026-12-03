@@ -1,16 +1,15 @@
 'use client';
 
-import { CalendarBlank, QrCode } from '@phosphor-icons/react/dist/ssr';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { IconTile } from '../ui/IconTile';
+import { IconCalendar, IconQr } from '@/components/icons';
 import { Logo } from '../ui/Logo';
 import { AccountCard } from './AccountCard';
 
 const TABS = [
-  { href: '/staff', label: 'Өнөөдөр', icon: CalendarBlank, hue: 'green' },
-  { href: '/staff/scan', label: 'Шалгах', icon: QrCode, hue: 'teal' },
+  { href: '/staff', label: 'Өнөөдөр', icon: IconCalendar },
+  { href: '/staff/scan', label: 'Шалгах', icon: IconQr },
 ] as const;
 
 /** Phone-first: brand and account up top, two big tabs on the bottom edge. */
@@ -45,7 +44,6 @@ export function StaffShell({
       <div className="sticky bottom-0 -mx-2 mt-2 bg-canvas/90 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 backdrop-blur">
         <div className="highlight mb-2 rounded-panel border border-hairline bg-surface p-1">
           <AccountCard
-            id={user.id}
             name={user.name}
             role={user.role}
             detail={branchName}
@@ -66,9 +64,7 @@ export function StaffShell({
                 aria-current={on ? 'page' : undefined}
                 className={`focus-ring flex h-12 items-center justify-center gap-2.5 rounded-card text-[15px] font-medium transition-colors ${on ? 'bg-fill text-ink' : 'text-muted hover:text-ink'}`}
               >
-                <IconTile hue={t.hue} size={26}>
-                  <Icon size={16} weight="fill" />
-                </IconTile>
+                <Icon size={20} strokeWidth={1.75} aria-hidden />
                 {t.label}
               </Link>
             );

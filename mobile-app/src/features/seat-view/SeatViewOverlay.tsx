@@ -49,13 +49,14 @@ import type { RigGoal } from './camera-rig';
 import { GlBoundary } from './gl-boundary';
 import { createGlMachine } from './gl-machine';
 import { Hall2D } from './Hall2D';
+import { loadHall3D } from './hall3d-loader';
 import { CROSSFADE_MS } from './handoff';
 import { dragLook, grabLook, letGoLook, newLook, releaseLook } from './look-around';
 import { StatsCard } from './StatsCard';
 import { goalOf, initialTransition, panelLive, transitionReducer } from './transition-machine';
 
 // Loaded on demand: if three or expo-gl cannot even be imported, the boundary routes to 2D.
-const Hall3D = lazy(() => import('./Hall3D'));
+const Hall3D = lazy(loadHall3D);
 
 /** If no frame has been drawn this long after the canvas mounts, GL is treated as unavailable. */
 const WATCHDOG_MS = 3000;
@@ -441,6 +442,7 @@ const styles = StyleSheet.create({
   fallback: { backgroundColor: colors.canvas },
   canvas: { position: 'absolute', backgroundColor: colors.canvas, overflow: 'hidden' },
   panel: {
+    borderCurve: 'continuous',
     position: 'absolute',
     left: 0,
     right: 0,
@@ -448,15 +450,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.raised,
     borderTopLeftRadius: radius.panel,
     borderTopRightRadius: radius.panel,
-    borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: colors.hairline,
-    borderTopColor: colors.highlight,
     paddingTop: space.md,
     gap: space.md,
   },
   chips: { paddingHorizontal: space.lg, gap: space.sm, alignItems: 'center' },
   chip: {
+    borderCurve: 'continuous',
     height: 34,
     minWidth: 52,
     paddingHorizontal: space.md,
@@ -464,8 +464,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.fill,
-    borderWidth: 1,
-    borderColor: colors.hairline,
   },
   chipOn: { backgroundColor: colors.action, borderColor: colors.action },
   chipText: { ...type.bodyMedium, color: colors.body, fontVariant: ['tabular-nums'] },

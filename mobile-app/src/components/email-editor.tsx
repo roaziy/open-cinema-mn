@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { type TKey, useI18n } from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
@@ -7,8 +7,10 @@ import { otpErrorKey } from '@/lib/otp-errors';
 import { requestEmailCode, verifyEmailCode } from '@/lib/profile';
 import { showToast } from '@/lib/toast';
 import { normalizeEmail } from '@/shared';
-import { colors, radius, space } from '@/theme/tokens';
-import { fonts, type } from '@/theme/type';
+import { colors, space } from '@/theme/tokens';
+import { type } from '@/theme/type';
+import { Button } from './button';
+import { Field } from './field';
 import { OtpEntry } from './otp-entry';
 import { Pressable } from './pressable';
 
@@ -17,23 +19,44 @@ const mapEmailError = (e: unknown): TKey | null =>
   e instanceof ApiError && e.code === 'email_taken' ? 'profile.err.email_taken' : null;
 
 /** Add or change the email: type it, get a 6-digit code (backend log in dev), type that. */
-export function EmailEditor({ hasEmail }: { hasEmail: boolean }) {
+export function EmailEditor({
+  hasEmail,
+  defaultOpen = false,
+  initialEmail = '',
+  onDone,
+  open: openProp,
+  onOpenChange,
+}: {
+  hasEmail: boolean;
+  /** Start in the entry form and never collapse (the required-email screen). */
+  defaultOpen?: boolean;
+  /** Prefill for the entry form. */
+  initialEmail?: string;
+  /** Called once the code is accepted and the email is saved. */
+  onDone?: () => void;
+  /** Opened and closed by the screen (a row there opens it); no link of its own then. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [openState, setOpen] = useState(defaultOpen);
+  const open = openProp ?? openState;
   const [step, setStep] = useState<'email' | 'code'>('email');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const normalized = normalizeEmail(email);
 
   const close = () => {
-    setOpen(false);
+    if (openProp !== undefined) onOpenChange?.(false);
+    else setOpen(defaultOpen);
     setStep('email');
-    setEmail('');
+    setEmail(initialEmail);
     setError(null);
   };
 
   if (!open) {
+    if (openProp !== undefined) return null;
     return (
       <Pressable style={styles.linkRow} onPress={() => setOpen(true)} accessibilityRole="button">
         <Text style={styles.link}>{t(hasEmail ? 'profile.emailChange' : 'profile.emailAdd')}</Text>
@@ -60,15 +83,15 @@ export function EmailEditor({ hasEmail }: { hasEmail: boolean }) {
     <View style={styles.editor}>
       {step === 'email' ? (
         <>
-          <TextInput
-            style={styles.input}
+          <Field
+            onCanvas
+            error={error !== null}
             value={email}
             onChangeText={(v) => {
               setEmail(v);
               setError(null);
             }}
             placeholder={t('profile.emailPlaceholder')}
-            placeholderTextColor={colors.muted}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
@@ -76,21 +99,17 @@ export function EmailEditor({ hasEmail }: { hasEmail: boolean }) {
             textContentType="emailAddress"
             returnKeyType="send"
             onSubmitEditing={send}
-            selectionColor={colors.action}
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Pressable
-            style={[styles.primary, (!normalized || busy) && styles.disabled]}
-            disabled={!normalized || busy}
+          <Button
+            label={t('profile.sendCode')}
+            loading={busy}
+            disabled={!normalized}
             onPress={send}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !normalized || busy }}
-          >
-            <Text style={styles.primaryText}>{t('profile.sendCode')}</Text>
-          </Pressable>
-          <Pressable onPress={close} accessibilityRole="button">
-            <Text style={styles.cancel}>{t('common.cancel')}</Text>
-          </Pressable>
+          />
+          {defaultOpen ? null : (
+            <Button variant="secondary" size="md" label={t('common.cancel')} onPress={close} />
+          )}
         </>
       ) : (
         <OtpEntry
@@ -101,6 +120,7 @@ export function EmailEditor({ hasEmail }: { hasEmail: boolean }) {
             haptic.success();
             showToast(t('profile.emailSaved'));
             close();
+            onDone?.();
           }}
           onResend={() => requestEmailCode(normalized ?? email)}
           onChange={() => setStep('email')}
@@ -114,31 +134,5 @@ const styles = StyleSheet.create({
   linkRow: { paddingVertical: space.xs },
   link: { ...type.bodyMedium, color: colors.action },
   editor: { gap: space.md },
-  input: {
-    height: 50,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.inner + 2,
-    backgroundColor: colors.canvas,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-    ...type.bodyMedium,
-    fontFamily: fonts.medium,
-    color: colors.ink,
-  },
-  primary: {
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.inner + 2,
-    backgroundColor: colors.action,
-  },
-  primaryText: { ...type.headline, color: colors.onAction },
-  cancel: {
-    ...type.bodyMedium,
-    color: colors.body,
-    textAlign: 'center',
-    paddingVertical: space.xs,
-  },
-  disabled: { opacity: 0.4 },
   error: { ...type.caption, color: colors.danger },
 });

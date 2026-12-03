@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { DayBars } from '@/components/charts/DayBars';
 import { BranchPills } from '@/components/dashboard/BranchPills';
+import { RangeJump } from '@/components/reports/RangeJump';
 import { RankedBars } from '@/components/reports/RankedBars';
-import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Notice } from '@/components/ui/Notice';
@@ -12,7 +11,6 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Tabs } from '@/components/ui/Tabs';
 import { getBranches, getReport, safely } from '@/lib/admin-data';
 import { addDays, count, dayMonth, isDate, pct, todayUb, weekdayMn } from '@/lib/format';
-import { hueFor } from '@/lib/hues';
 import { isUuid } from '@/lib/ids';
 import { formatMnt } from '@/lib/shared';
 
@@ -25,7 +23,7 @@ type Props = {
 const VIEWS = [
   { key: 'day', label: 'Өдрөөр' },
   { key: 'movie', label: 'Киногоор' },
-  { key: 'hall', label: 'Заалаар' },
+  { key: 'hall', label: 'Танхимаар' },
 ] as const;
 
 const MAX_DAYS = 366;
@@ -60,73 +58,42 @@ export default async function ReportsPage({ searchParams }: Props) {
   };
   const monthStart = `${today.slice(0, 8)}01`;
   const presets = [
-    { label: '7 хоног', from: addDays(today, -6), to: today },
-    { label: '30 хоног', from: addDays(today, -29), to: today },
+    { label: 'Сүүлийн 7 хоног', from: addDays(today, -6), to: today },
+    { label: 'Сүүлийн 30 хоног', from: addDays(today, -29), to: today },
     { label: 'Энэ сар', from: monthStart, to: today },
   ];
+  const preset = presets.find((p) => p.from === from && p.to === to);
 
   return (
     <>
       <PageHeader
         title="Борлуулалт, дүүргэлт"
-        subtitle={`${dayMonth(from)} – ${dayMonth(to)} · ${spanDays(from, to)} хоног`}
-      />
-
-      {badDate && (
-        <div className="mb-4">
-          <Notice>Огнооны хэлбэр буруу байна. Боломжит огноогоор харуулж байна.</Notice>
-        </div>
-      )}
-      <div className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
-        <form method="get" action="/admin/reports" className="flex flex-wrap items-end gap-2">
-          <input type="hidden" name="view" value={view} />
-          {branchId && <input type="hidden" name="branch" value={branchId} />}
-          <label className="text-xs text-muted">
-            <span className="mb-1 block">Эхлэх</span>
-            <input
-              type="date"
-              name="from"
-              defaultValue={from}
-              className="focus-ring h-9 rounded-card border border-hairline bg-raised px-3 text-sm text-ink"
-            />
-          </label>
-          <label className="text-xs text-muted">
-            <span className="mb-1 block">Дуусах</span>
-            <input
-              type="date"
-              name="to"
-              defaultValue={to}
-              className="focus-ring h-9 rounded-card border border-hairline bg-raised px-3 text-sm text-ink"
-            />
-          </label>
-          <button type="submit" className={buttonClass('secondary', 'sm')} style={{ height: 36 }}>
-            Харуулах
-          </button>
-        </form>
-        <div className="flex gap-1.5">
-          {presets.map((p) => (
-            <Link
-              key={p.label}
-              href={url({ from: p.from, to: p.to })}
-              className={`focus-ring rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
-                p.from === from && p.to === to
-                  ? 'border-white/20 bg-fill text-ink'
-                  : 'border-hairline text-muted hover:text-ink'
-              }`}
-            >
-              {p.label}
-            </Link>
-          ))}
-        </div>
-      </div>
-      {branches && branches.length > 1 && (
-        <div className="mb-5">
+        subtitle={`${preset?.label ?? `${dayMonth(from)} – ${dayMonth(to)}`} · ${spanDays(from, to)} хоног`}
+        action={
+          <RangeJump
+            from={from}
+            to={to}
+            presets={presets}
+            max={today}
+            params={new URLSearchParams({
+              view,
+              ...(branchId ? { branch: branchId } : {}),
+            }).toString()}
+          />
+        }
+      >
+        {branches && branches.length > 1 && (
           <BranchPills
-            branches={branches.map((b) => ({ id: b.id, name: b.name, hue: hueFor(b.id) }))}
+            branches={branches.map((b) => ({ id: b.id, name: b.name }))}
             active={branchId}
             base="/admin/reports"
             extra={`from=${from}&to=${to}&view=${view}`}
           />
+        )}
+      </PageHeader>
+      {badDate && (
+        <div className="mb-5">
+          <Notice>Огнооны хэлбэр буруу байна. Боломжит огноогоор харуулж байна.</Notice>
         </div>
       )}
 
@@ -141,15 +108,20 @@ export default async function ReportsPage({ searchParams }: Props) {
             className="highlight grid divide-y divide-hairline rounded-panel border border-hairline bg-raised sm:grid-cols-3 sm:divide-x sm:divide-y-0"
           >
             {[
-              ['Борлуулалт', formatMnt(report.totals.revenue)],
-              ['Тасалбар', count(report.totals.tickets)],
-              ['Суудлын дүүргэлт', pct(report.totals.occupancy)],
-            ].map(([label, value]) => (
+              {
+                label: 'Борлуулалт',
+                value: formatMnt(report.totals.revenue),
+                foot: `Купон −${formatMnt(report.totals.couponDiscount)} · Оноо −${formatMnt(report.totals.pointsRedeemed)}`,
+              },
+              { label: 'Тасалбар', value: count(report.totals.tickets) },
+              { label: 'Суудлын дүүргэлт', value: pct(report.totals.occupancy) },
+            ].map(({ label, value, foot }) => (
               <div key={label} className="p-5">
                 <p className="text-sm text-muted">{label}</p>
                 <p className="mt-1 text-[28px] font-semibold leading-tight text-ink tabular-nums">
                   {value}
                 </p>
+                {foot && <p className="mt-2 text-xs text-muted tabular-nums">{foot}</p>}
               </div>
             ))}
           </section>
@@ -181,18 +153,24 @@ export default async function ReportsPage({ searchParams }: Props) {
                       </thead>
                       <tbody className="divide-y divide-hairline">
                         {[...report.byDay].reverse().map((d) => (
-                          <tr key={d.date}>
-                            <td className="py-2 text-ink">
+                          <tr key={d.date} className={d.revenue === 0 ? 'text-muted' : undefined}>
+                            <td className={`py-2 ${d.revenue === 0 ? '' : 'text-ink'}`}>
                               {dayMonth(d.date)}{' '}
                               <span className="text-muted">{weekdayMn(d.date)}</span>
                             </td>
-                            <td className="py-2 text-right text-body tabular-nums">
+                            <td
+                              className={`py-2 text-right tabular-nums ${d.revenue === 0 ? '' : 'text-body'}`}
+                            >
                               {count(d.tickets)}
                             </td>
-                            <td className="py-2 text-right font-medium text-ink tabular-nums">
+                            <td
+                              className={`py-2 text-right font-medium tabular-nums ${d.revenue === 0 ? '' : 'text-ink'}`}
+                            >
                               {formatMnt(d.revenue)}
                             </td>
-                            <td className="py-2 text-right text-body tabular-nums">
+                            <td
+                              className={`py-2 text-right tabular-nums ${d.revenue === 0 ? '' : 'text-body'}`}
+                            >
                               {pct(d.occupancy)}
                             </td>
                           </tr>
@@ -212,7 +190,6 @@ export default async function ReportsPage({ searchParams }: Props) {
                     .map((m) => ({
                       id: m.movieId,
                       label: m.title,
-                      hue: hueFor(m.movieId),
                       revenue: m.revenue,
                       tickets: m.tickets,
                       occupancy: m.occupancy,
@@ -230,7 +207,6 @@ export default async function ReportsPage({ searchParams }: Props) {
                       id: h.hallId,
                       label: h.hallName,
                       sub: h.branchName,
-                      hue: hueFor(h.hallId),
                       revenue: h.revenue,
                       tickets: h.tickets,
                       occupancy: h.occupancy,

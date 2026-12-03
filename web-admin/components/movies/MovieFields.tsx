@@ -1,15 +1,28 @@
 'use client';
 
-import { Labeled, Select, TextArea, TextInput } from '@/components/ui/Inputs';
-import { GenreInput } from './GenreInput';
+import { DatePicker, Labeled, Select, TextArea, TextInput } from '@/components/ui/Inputs';
+import type { AdminGenre } from '@/lib/shared';
+import { GenrePicker } from './GenrePicker';
 import type { Form } from './movieForm';
+import { RatingPicker } from './RatingPicker';
+
+/** The header blurb's limit (the API's too): about three lines on a phone. */
+const SHORT_MAX = 160;
+
+const STATUSES: { value: Form['status']; label: string }[] = [
+  { value: 'now', label: 'Үзүүлж байгаа' },
+  { value: 'soon', label: 'Удахгүй' },
+  { value: 'archived', label: 'Архив' },
+];
 
 /** The text fields of the movie form. */
 export function MovieFields({
   f,
   set,
+  genres,
 }: {
   f: Form;
+  genres: AdminGenre[];
   set: <K extends keyof Form>(k: K, v: Form[K]) => void;
 }) {
   return (
@@ -20,6 +33,22 @@ export function MovieFields({
           value={f.title}
           maxLength={200}
           onChange={(e) => set('title', e.target.value)}
+        />
+      </Labeled>
+      <Labeled
+        label="Богино тайлбар"
+        htmlFor="m-short"
+        className="sm:col-span-2"
+        hint="Апп-ын толгой хэсэгт лого, огнооны доор 3 мөрөөр харагдана. Хоосон бол доорх тайлбарын эхлэл гарна."
+        counter={`${f.shortSynopsis.length}/${SHORT_MAX}`}
+      >
+        <TextArea
+          id="m-short"
+          rows={2}
+          maxLength={SHORT_MAX}
+          className="min-h-0"
+          value={f.shortSynopsis}
+          onChange={(e) => set('shortSynopsis', e.target.value)}
         />
       </Labeled>
       <Labeled label="Тайлбар" htmlFor="m-syn" className="sm:col-span-2">
@@ -41,40 +70,30 @@ export function MovieFields({
           onChange={(e) => set('durationMin', e.target.value)}
         />
       </Labeled>
-      <Labeled label="Насны ангилал" htmlFor="m-age" hint="Жишээ нь 12+, 16+">
-        <TextInput
-          id="m-age"
-          maxLength={10}
-          value={f.ageRating}
-          onChange={(e) => set('ageRating', e.target.value)}
-        />
-      </Labeled>
+      <RatingPicker value={f.ageRating} onChange={(r) => set('ageRating', r)} />
       <Labeled label="Гарах огноо" htmlFor="m-date">
-        <TextInput
-          id="m-date"
-          type="date"
-          value={f.releaseDate}
-          onChange={(e) => set('releaseDate', e.target.value)}
-        />
+        <DatePicker id="m-date" value={f.releaseDate} onChange={(v) => set('releaseDate', v)} />
       </Labeled>
       <Labeled label="Төлөв" htmlFor="m-status">
         <Select
           id="m-status"
           value={f.status}
-          onChange={(e) => set('status', e.target.value as Form['status'])}
-        >
-          <option value="now">Үзүүлж байгаа</option>
-          <option value="soon">Удахгүй</option>
-          <option value="archived">Архив</option>
-        </Select>
+          onValueChange={(v) => set('status', v)}
+          options={STATUSES}
+        />
       </Labeled>
       <Labeled
         label="Төрөл"
         htmlFor="m-genre"
         className="sm:col-span-2"
-        hint="Enter эсвэл таслалаар нэмнэ"
+        hint="Эхний төрөл үндсэн: апп-ын картан дээр зөвхөн үүнийг харуулна. Хамгийн ихдээ 5."
       >
-        <GenreInput id="m-genre" genres={f.genres} onChange={(g) => set('genres', g)} />
+        <GenrePicker
+          id="m-genre"
+          genres={genres}
+          value={f.genreIds}
+          onChange={(ids) => set('genreIds', ids)}
+        />
       </Labeled>
       <Labeled label="Трейлер холбоос" htmlFor="m-trailer" className="sm:col-span-2">
         <TextInput

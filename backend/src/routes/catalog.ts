@@ -1,19 +1,23 @@
-import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, inArray, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { AppDeps } from '../app';
 import { branches, halls, movies, seats, showtimes } from '../db/schema';
 import { notFound } from '../lib/errors';
 import { validate } from '../lib/http';
+import type { Limiters } from '../lib/rate-limit';
 import { heldCount, SLOT_COLUMNS, toBranch, toSlot, toSummary } from '../services/catalog-views';
+import { loadGenreNames } from '../services/genres';
 import { nonFreeSeats } from '../services/seat-state';
-import type { MovieDetail, SeatDelta, SeatMap } from '../shared';
+import { trendingMovies } from '../services/trending';
+import type { MovieDetail, MovieShowtimes, SeatDelta, SeatMap } from '../shared';
 import { ubDate, ubDayRange } from '../shared';
 
 const HEARTBEAT_MS = 20_000;
 const UUID = z.string().uuid();
 
-const MovieListQuery = z.object({ status: z.enum(['now', 'soon']).default('now') });
+// `presale`: films not yet open that can already be booked (a scheduled show still ahead).
+const MovieListQuery = z.object({ status: z.enum(['now', 'soon', 'presale']).default('now') });
 const ShowtimesQuery = z.object({
   date: z
     .string()
@@ -28,7 +32,7 @@ function sseWrite(res: import('express').Response, event: string, data: unknown)
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
-export function createCatalogRouter(deps: AppDeps): Router {
+export function createCatalogRouter(deps: AppDeps, limiters: Limiters): Router {
   const { db, clock, seatHub } = deps;
   const r = Router();
 
@@ -37,14 +41,92 @@ export function createCatalogRouter(deps: AppDeps): Router {
     res.json(rows.map(toBranch));
   });
 
+  // One cinema's day: each film with its showtimes still ahead that UB day, the film with the
+  // earliest show first.
+  r.get('/branches/:id/showtimes', validate(ShowtimesQuery, 'query'), async (req, res) => {
+    const id = String(req.params.id);
+    if (!UUID.safeParse(id).success) throw notFound();
+    const [b] = await db.select({ id: branches.id }).from(branches).where(eq(branches.id, id));
+    if (!b) throw notFound();
+    const now = clock();
+    const { date } = res.locals.query as z.infer<typeof ShowtimesQuery>;
+    const { start, end } = ubDayRange(date ?? ubDate(now));
+    const rows = await db
+      .select({ ...SLOT_COLUMNS, held: heldCount(now), movieId: showtimes.movieId })
+      .from(showtimes)
+      .innerJoin(halls, eq(halls.id, showtimes.hallId))
+      .innerJoin(movies, eq(movies.id, showtimes.movieId))
+      .where(
+        and(
+          eq(halls.branchId, id),
+          eq(showtimes.status, 'scheduled'),
+          inArray(movies.status, ['now', 'soon']),
+          gt(showtimes.startsAt, now),
+          sql`${showtimes.startsAt} >= ${start.toISOString()}::timestamptz`,
+          sql`${showtimes.startsAt} < ${end.toISOString()}::timestamptz`,
+        ),
+      )
+      .orderBy(asc(showtimes.startsAt));
+    const movieIds = [...new Set(rows.map((x) => x.movieId))];
+    const movieRows = movieIds.length
+      ? await db.select().from(movies).where(inArray(movies.id, movieIds))
+      : [];
+    const byId = new Map(movieRows.map((m) => [m.id, m]));
+    const names = await loadGenreNames(db, movieIds);
+    const day: MovieShowtimes[] = movieIds.flatMap((movieId) => {
+      const m = byId.get(movieId);
+      return m
+        ? [
+            {
+              movie: toSummary(m, names.get(m.id)),
+              showtimes: rows.filter((x) => x.movieId === movieId).map(toSlot),
+            },
+          ]
+        : [];
+    });
+    res.json(day);
+  });
+
   r.get('/movies', validate(MovieListQuery, 'query'), async (_req, res) => {
     const { status } = res.locals.query as z.infer<typeof MovieListQuery>;
+    const bookable = exists(
+      db
+        .select({ one: sql`1` })
+        .from(showtimes)
+        .where(
+          and(
+            eq(showtimes.movieId, movies.id),
+            eq(showtimes.status, 'scheduled'),
+            gt(showtimes.startsAt, clock()),
+          ),
+        ),
+    );
     const rows = await db
       .select()
       .from(movies)
-      .where(eq(movies.status, status))
+      .where(
+        status === 'presale' ? and(eq(movies.status, 'soon'), bookable) : eq(movies.status, status),
+      )
       .orderBy(status === 'now' ? desc(movies.releaseDate) : asc(movies.releaseDate));
-    res.json(rows.map(toSummary));
+    const names = await loadGenreNames(
+      db,
+      rows.map((m) => m.id),
+    );
+    res.json(rows.map((m) => toSummary(m, names.get(m.id))));
+  });
+
+  // Trending: see services/trending.ts (the admin's picks first, then the sales ranking).
+  r.get('/movies/trending', async (_req, res) => {
+    const rows = await trendingMovies(db, clock());
+    const names = await loadGenreNames(
+      db,
+      rows.map((m) => m.id),
+    );
+    const list: MovieDetail[] = rows.map((movie) => ({
+      ...toSummary(movie, names.get(movie.id)),
+      trailerUrl: movie.trailerUrl,
+    }));
+    res.json(list);
   });
 
   const findMovie = async (id: string) => {
@@ -56,7 +138,8 @@ export function createCatalogRouter(deps: AppDeps): Router {
 
   r.get('/movies/:id', async (req, res) => {
     const m = await findMovie(req.params.id);
-    const detail: MovieDetail = { ...toSummary(m), synopsis: m.synopsis, trailerUrl: m.trailerUrl };
+    const names = await loadGenreNames(db, [m.id]);
+    const detail: MovieDetail = { ...toSummary(m, names.get(m.id)), trailerUrl: m.trailerUrl };
     res.json(detail);
   });
 
@@ -124,7 +207,8 @@ export function createCatalogRouter(deps: AppDeps): Router {
 
   r.get('/showtimes/:id', async (req, res) => {
     const { row, now } = await loadShowtime(req.params.id);
-    const [seatRows, taken] = await Promise.all([
+    const [names, seatRows, taken] = await Promise.all([
+      loadGenreNames(db, [row.movie.id]),
       db
         .select()
         .from(seats)
@@ -135,7 +219,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
     const body: SeatMap = {
       showtime: {
         ...toSlot(row),
-        movie: toSummary(row.movie),
+        movie: toSummary(row.movie, names.get(row.movie.id)),
         branch: toBranch(row.branch),
         status: row.status,
       },
@@ -160,7 +244,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
     res.json(body);
   });
 
-  r.get('/showtimes/:id/seats/stream', async (req, res) => {
+  r.get('/showtimes/:id/seats/stream', limiters.stream, async (req, res) => {
     // Registered before the first await so a client dropping mid-query is still cleaned up.
     let closed = false;
     let cleanupFns: (() => void)[] = [];
@@ -172,7 +256,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
     res.on('close', cleanup);
     const gone = () => closed || res.destroyed;
 
-    const id = req.params.id;
+    const id = String(req.params.id);
     if (!UUID.safeParse(id).success) throw notFound();
     const [exists] = await db
       .select({ id: showtimes.id })

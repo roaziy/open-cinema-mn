@@ -109,5 +109,8 @@ export function parseCache(raw: string | null, userId: string): TicketCache | nu
 /** A failed read that means "no connection or server down", as opposed to "not allowed / not found". */
 export function isOfflineError(e: unknown): boolean {
   const status = (e as { status?: unknown } | null)?.status;
-  return typeof status === 'number' && (status === 0 || status >= 500);
+  return (
+    typeof status === 'number' &&
+    (status === 0 || status === 408 || status === 429 || status >= 500)
+  );
 }

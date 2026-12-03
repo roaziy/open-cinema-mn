@@ -8,8 +8,9 @@ export type HallSave = {
   name: string;
   screenW: number;
   screenH: number;
+  imageUrl: string | null;
   gen: HallGenParams;
-  /** The generator values differ from the stored layout: seats are rebuilt (painting is lost). */
+  /** The generator values differ from the stored layout: seats are moved, or rebuilt when the rows or seat counts changed. */
   regenerate: boolean;
   pending: Map<string, SeatKind>;
 };
@@ -26,6 +27,7 @@ export async function saveHall(a: HallSave): Promise<AdminHallDetail> {
       name: a.name,
       screen_width_m: a.screenW,
       screen_height_m: a.screenH,
+      imageUrl: a.imageUrl,
       gen: a.gen,
     });
   } else {
@@ -33,12 +35,14 @@ export async function saveHall(a: HallSave): Promise<AdminHallDetail> {
     const meta =
       a.name !== a.hall.name ||
       a.screenW !== a.hall.screen_width_m ||
-      a.screenH !== a.hall.screen_height_m;
+      a.screenH !== a.hall.screen_height_m ||
+      a.imageUrl !== a.hall.imageUrl;
     if (meta) {
       detail = await call<AdminHallDetail>('PATCH', `/admin/halls/${a.hall.id}`, {
         name: a.name,
         screen_width_m: a.screenW,
         screen_height_m: a.screenH,
+        imageUrl: a.imageUrl,
       });
     }
     if (a.regenerate) {

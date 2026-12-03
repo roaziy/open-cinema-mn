@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Minus } from '@phosphor-icons/react/dist/ssr';
+import { IconArrowDownRight, IconArrowUpRight, IconMinus } from '@/components/icons';
 import { deltaPct } from '@/lib/format';
 
 /** Change against the baseline in words: colour only supports the sign and the arrow. */
@@ -11,7 +11,7 @@ export function Delta({ now, before, label }: { now: number; before: number; lab
   }
   const up = d > 0;
   const flat = d === 0;
-  const Icon = flat ? Minus : up ? ArrowUpRight : ArrowDownRight;
+  const Icon = flat ? IconMinus : up ? IconArrowUpRight : IconArrowDownRight;
   return (
     <span className="inline-flex items-center gap-1 text-[13px] text-muted">
       <span

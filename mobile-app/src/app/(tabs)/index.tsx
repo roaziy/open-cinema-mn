@@ -1,29 +1,49 @@
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BranchChip } from '@/components/branch-chip';
-import { HERO_HEIGHT, HeroPager } from '@/components/hero-pager';
+import { CinemaRow } from '@/components/cinema-row';
+import { HeroPager, heroHeight } from '@/components/hero-pager';
 import { PosterRow, PosterRowSkeleton } from '@/components/poster-row';
+import { ScreenEdge } from '@/components/screen-edge';
 import { Skeleton } from '@/components/skeleton';
 import { EmptyState, ErrorState } from '@/components/state-views';
+import { TrendingRow } from '@/components/trending-row';
 import { useI18n } from '@/i18n';
-import { useMovies } from '@/lib/catalog';
-import { formatMonthDay } from '@/lib/format';
+import { useMovies, useTrending } from '@/lib/catalog';
+import { shortDay } from '@/lib/format';
+import { mainGenre } from '@/lib/genres';
 import { colors, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
+
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
 
 export default function MoviesScreen() {
   const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const now = useMovies('now');
   const soon = useMovies('soon');
+  // Both may be missing on an API from before them: their sections then simply do not show.
+  const presale = useMovies('presale');
+  const trending = useTrending();
+  const presaleIds = useMemo(() => new Set((presale.data ?? []).map((m) => m.id)), [presale.data]);
+  // Coming soon: not yet open and not bookable yet (those are under pre-order).
+  const later = useMemo(
+    () => soon.data?.filter((m) => !presaleIds.has(m.id)),
+    [soon.data, presaleIds],
+  );
   const refreshing = now.isRefetching || soon.isRefetching;
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const scrollY = useScrollOffset(scrollRef);
 
   return (
     <View style={styles.root}>
-      <ScrollView
+      <Animated.ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 44 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -31,6 +51,8 @@ export default function MoviesScreen() {
             onRefresh={() => {
               now.refetch();
               soon.refetch();
+              presale.refetch();
+              trending.refetch();
             }}
           />
         }
@@ -41,7 +63,7 @@ export default function MoviesScreen() {
               <EmptyState title={t('home.empty')} />
             </View>
           ) : (
-            <HeroPager movies={now.data.slice(0, 5)} />
+            <HeroPager movies={now.data.slice(0, 5)} scrollY={scrollY} />
           )
         ) : now.isError ? (
           <View style={{ paddingTop: insets.top + 64 }}>
@@ -55,16 +77,28 @@ export default function MoviesScreen() {
           <PosterRow
             title={t('home.nowShowing')}
             movies={now.data}
-            caption={(m) => [m.ageRating, m.genres[0]].filter(Boolean).join(' · ')}
+            caption={(m) => mainGenre(m, locale) ?? ''}
           />
         ) : null}
 
-        {soon.data ? (
-          soon.data.length > 0 ? (
+        {trending.data && trending.data.length > 0 ? (
+          <TrendingRow movies={trending.data} presale={presaleIds} scrollY={scrollY} />
+        ) : null}
+
+        {presale.data && presale.data.length > 0 ? (
+          <PosterRow
+            title={t('home.presale')}
+            movies={presale.data}
+            caption={(m) => t('movie.opens', { date: shortDay(m.releaseDate) })}
+          />
+        ) : null}
+
+        {later ? (
+          later.length > 0 ? (
             <PosterRow
               title={t('home.comingSoon')}
-              movies={soon.data}
-              caption={(m) => t('home.opens', { date: formatMonthDay(m.releaseDate, locale) })}
+              movies={later}
+              caption={(m) => t('movie.opens', { date: shortDay(m.releaseDate) })}
             />
           ) : null
         ) : soon.isError ? (
@@ -82,21 +116,18 @@ export default function MoviesScreen() {
             </PosterRowSkeleton>
           </View>
         )}
-      </ScrollView>
 
-      <View style={[styles.header, { top: insets.top + space.sm }]} pointerEvents="box-none">
-        <Text style={styles.headerTitle} accessibilityRole="header">
-          {t('movies.title')}
-        </Text>
-        <BranchChip />
-      </View>
+        <CinemaRow />
+      </Animated.ScrollView>
+      <ScreenEdge scrollY={scrollY} from={heroHeight(width) - insets.top - 60} top={insets.top} />
     </View>
   );
 }
 
 function HeroSkeleton({ top }: { top: number }) {
+  const { width } = useWindowDimensions();
   return (
-    <View style={[styles.heroSkeleton, { paddingTop: top + 64 }]}>
+    <View style={[styles.heroSkeleton, { height: heroHeight(width), paddingTop: top + 64 }]}>
       <Skeleton width={176} height={264} radius={18} />
       <Skeleton width={200} height={26} />
       <Skeleton width={140} height={16} />
@@ -106,16 +137,7 @@ function HeroSkeleton({ top }: { top: number }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
-  header: {
-    position: 'absolute',
-    left: space.lg,
-    right: space.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  headerTitle: { ...type.title, color: colors.ink },
-  heroSkeleton: { height: HERO_HEIGHT, alignItems: 'center', gap: space.md },
+  heroSkeleton: { alignItems: 'center', gap: space.md },
   soonTitle: { ...type.title, color: colors.ink, paddingHorizontal: space.lg },
   soonSkeleton: { gap: space.md, marginTop: space.xxl },
 });

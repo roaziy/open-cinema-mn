@@ -1,13 +1,13 @@
-import { Plus } from '@phosphor-icons/react/dist/ssr';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { IconPlus } from '@/components/icons';
 import { buttonClass } from '@/components/ui/Button';
 import { Empty } from '@/components/ui/Empty';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Poster } from '@/components/ui/Poster';
+import { RatingBadge } from '@/components/ui/RatingBadge';
 import { getMovies, safely } from '@/lib/admin-data';
-import { dayMonth } from '@/lib/format';
 import type { AdminMovie } from '@/lib/shared';
 
 export const metadata: Metadata = { title: 'Кино' };
@@ -18,11 +18,17 @@ const GROUPS: { status: AdminMovie['status']; title: string; empty: string }[] =
   { status: 'archived', title: 'Архив', empty: '' },
 ];
 
+/** "11/14 нээлт", or "12/18-нд гарна" for a film that is not out yet. */
+function releaseNote(m: AdminMovie): string {
+  const md = m.releaseDate.slice(5).replace('-', '/');
+  return m.status === 'soon' ? `${md}-нд гарна` : `${md} нээлт`;
+}
+
 export default async function MoviesPage() {
   const movies = await safely(getMovies);
   const add = (
     <Link href="/admin/movies/new" className={buttonClass('primary')}>
-      <Plus size={16} aria-hidden />
+      <IconPlus size={16} aria-hidden />
       Шинэ кино
     </Link>
   );
@@ -57,7 +63,7 @@ export default async function MoviesPage() {
               {rows.length === 0 ? (
                 <Empty title={g.empty} />
               ) : (
-                <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
+                <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
                   {rows.map((m) => (
                     <li key={m.id}>
                       <Link
@@ -68,18 +74,18 @@ export default async function MoviesPage() {
                           src={m.posterUrl}
                           title={m.title}
                           tone={m.tone}
-                          className="aspect-[2/3] w-full rounded-panel border border-hairline transition-transform duration-200 group-hover:-translate-y-0.5"
+                          className="aspect-[2/3] w-full rounded-panel border border-hairline transition duration-200 group-hover:-translate-y-0.5 group-hover:border-ink/25"
                         />
-                        <div className="mt-2.5 flex items-start gap-2">
-                          <span
-                            aria-hidden
-                            className="mt-1.5 size-2.5 shrink-0 rounded-full"
-                            style={{ background: m.tone }}
-                          />
+                        <div className="mt-2.5">
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-ink">{m.title}</p>
-                            <p className="truncate text-xs text-muted">
-                              {m.ageRating} · {m.durationMin} мин · {dayMonth(m.releaseDate)}
+                            <p className="truncate text-sm font-medium text-ink transition-colors group-hover:text-action">
+                              {m.title}
+                            </p>
+                            <p className="flex items-center gap-1.5 text-xs text-muted">
+                              <RatingBadge rating={m.ageRating} />
+                              <span className="truncate tabular-nums">
+                                {m.durationMin} мин · {releaseNote(m)}
+                              </span>
                             </p>
                           </div>
                         </div>

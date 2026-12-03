@@ -28,6 +28,8 @@ async function showtimeFacts(db: Db, from: Date, to: Date, branchId?: string) {
       capacity: SLOT_COLUMNS.capacity,
       sold: SLOT_COLUMNS.sold,
       revenue: sql<number>`(select coalesce(sum(${bookings.total}), 0)::int from ${bookings} where ${bookings.showtimeId} = ${showtimes.id} and ${bookings.status} = 'paid')`,
+      couponDiscount: sql<number>`(select coalesce(sum(${bookings.couponDiscount}), 0)::int from ${bookings} where ${bookings.showtimeId} = ${showtimes.id} and ${bookings.status} = 'paid')`,
+      pointsRedeemed: sql<number>`(select coalesce(sum(${bookings.pointsUsed}), 0)::int from ${bookings} where ${bookings.showtimeId} = ${showtimes.id} and ${bookings.status} = 'paid')`,
     })
     .from(showtimes)
     .innerJoin(halls, eq(halls.id, showtimes.hallId))
@@ -82,13 +84,20 @@ export async function buildReport(
     add(h, f);
     hallRows.set(f.hallId, h);
   }
+  const discounts = facts.reduce(
+    (t, f) => ({
+      couponDiscount: t.couponDiscount + f.couponDiscount,
+      pointsRedeemed: t.pointsRedeemed + f.pointsRedeemed,
+    }),
+    { couponDiscount: 0, pointsRedeemed: 0 },
+  );
   const out = (a: Acc) => ({
     revenue: a.revenue,
     tickets: a.tickets,
     occupancy: ratio(a.sold, a.capacity),
   });
   return {
-    totals: out(total),
+    totals: { ...out(total), ...discounts },
     byDay: [...days].map(([date, a]) => ({ date, ...out(a) })),
     byMovie: [...movieRows]
       .map(([movieId, a]) => ({ movieId, title: a.title, ...out(a) }))

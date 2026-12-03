@@ -52,7 +52,7 @@ async function fixture() {
         .values({
           title: 'M',
           durationMin: 90,
-          ageRating: '12+',
+          ageRating: 'PG-13',
           posterUrl: 'p',
           status: 'now',
           releaseDate: '2026-11-01',
@@ -75,7 +75,14 @@ async function fixture() {
     )[0],
   );
   const user = async (phone: string) => {
-    const u = one((await db.insert(users).values({ role: 'customer', phone }).returning())[0]);
+    const u = one(
+      (
+        await db
+          .insert(users)
+          .values({ role: 'customer', phone, emailVerifiedAt: clock() })
+          .returning()
+      )[0],
+    );
     return { id: u.id, auth: `Bearer ${await signAccessToken(u, clock())}` };
   };
   const seatId = (n: number) => one(rows.find((s) => s.number === n)).id;
@@ -283,6 +290,7 @@ describe('seat holds', () => {
             userId: f.bob.id,
             showtimeId: f.show.id,
             status: 'paid',
+            subtotal: 1,
             total: 1,
             idempotencyKey: crypto.randomUUID(),
           })

@@ -5,7 +5,13 @@ import type { AppDeps } from '../app';
 import { notFound } from '../lib/errors';
 import { validate } from '../lib/http';
 import { requireAuth } from '../middleware/auth';
-import { activeHolds, createHolds, releaseHold, SeatTakenError } from '../services/holds';
+import {
+  activeHolds,
+  activeOrders,
+  createHolds,
+  releaseHold,
+  SeatTakenError,
+} from '../services/holds';
 import { HoldCreateBody } from '../shared';
 
 const UUID = z.string().uuid();
@@ -52,6 +58,10 @@ export function createHoldsRouter(deps: AppDeps): Router {
     const showtimeId = String(req.params.id);
     if (!UUID.safeParse(showtimeId).success) throw notFound();
     res.json(await activeHolds(db, { showtimeId, userId: req.user?.id ?? '', now: clock() }));
+  });
+
+  r.get('/me/active-orders', auth, async (req, res) => {
+    res.json(await activeOrders(db, { userId: req.user?.id ?? '', now: clock() }));
   });
 
   r.delete('/holds/:id', auth, async (req, res) => {

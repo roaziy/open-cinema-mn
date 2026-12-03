@@ -1,8 +1,9 @@
 'use client';
 
-import { Plus } from '@phosphor-icons/react/dist/ssr';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
+import { IconPlus } from '@/components/icons';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
@@ -10,9 +11,22 @@ import { Empty } from '@/components/ui/Empty';
 import { Labeled, Select, TextInput } from '@/components/ui/Inputs';
 import { Notice } from '@/components/ui/Notice';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { RowMenu } from '@/components/ui/RowMenu';
 import { call, messageOf } from '@/lib/client-api';
-import { HUES, hueFor } from '@/lib/hues';
 import { type AdminStaff, normalizePhone } from '@/lib/shared';
+
+/** +97695983087 as "+976 9598 3087", the country code in muted type. */
+function Phone({ value }: { value: string | null }) {
+  if (!value) return <>—</>;
+  const m = /^\+976(\d{4})(\d{4})$/.exec(value);
+  if (!m) return <>{value}</>;
+  return (
+    <>
+      <span className="text-muted">+976 </span>
+      {m[1]} {m[2]}
+    </>
+  );
+}
 
 type Branch = { id: string; name: string };
 
@@ -23,7 +37,6 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
   const [phone, setPhone] = useState('');
   const [branchId, setBranchId] = useState(branches[0]?.id ?? '');
   const [error, setError] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -45,6 +58,7 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
           phone,
           branchId,
         });
+        toast.success(`${name.trim()} нэмэгдлээ`);
         setName('');
         setPhone('');
         close();
@@ -60,10 +74,9 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
     start(async () => {
       try {
         await call('DELETE', `/admin/staff/${id}`);
-        setRemoving(null);
+        toast.success('Ажилтныг хаслаа');
         router.refresh();
       } catch (err) {
-        setRemoving(null);
         setListError(messageOf(err));
       }
     });
@@ -76,7 +89,7 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
         subtitle="Билет шалгах ажилтан утасны дугаараар OTP кодоор нэвтэрнэ"
         action={
           <Button variant="primary" onClick={() => setOpen(true)} disabled={branches.length === 0}>
-            <Plus size={16} aria-hidden />
+            <IconPlus size={16} aria-hidden />
             Ажилтан нэмэх
           </Button>
         }
@@ -108,50 +121,37 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
                 <tr key={s.id}>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-3">
-                      <Avatar seed={s.id} name={s.name} size={32} />
+                      <Avatar name={s.name} size={32} />
                       <span className="font-medium text-ink">{s.name ?? 'Нэргүй'}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-body tabular-nums">{s.phone ?? '—'}</td>
+                  <td className="px-4 py-2.5 text-body tabular-nums">
+                    <Phone value={s.phone} />
+                  </td>
                   <td className="px-4 py-2.5">
                     {s.branchId ? (
-                      <span className="inline-flex items-center gap-2 text-body">
-                        <span
-                          aria-hidden
-                          className="size-2 rounded-full"
-                          style={{ background: HUES[hueFor(s.branchId)] }}
-                        />
-                        {s.branchName}
-                      </span>
+                      <span className="text-body">{s.branchName}</span>
                     ) : (
                       <span className="text-muted">Салбаргүй</span>
                     )}
                   </td>
                   <td className="px-4 py-2.5 text-right">
-                    {removing === s.id ? (
-                      <span className="inline-flex items-center gap-2">
-                        <Button
-                          variant="danger"
-                          size="sm"
-                          onClick={() => remove(s.id)}
-                          disabled={pending}
-                        >
-                          Эрх хасах
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setRemoving(null)}>
-                          Болих
-                        </Button>
-                      </span>
-                    ) : (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setRemoving(s.id)}
-                        aria-label={`${s.name ?? 'Ажилтан'}-ын эрхийг хасах`}
-                      >
-                        Хасах
-                      </Button>
-                    )}
+                    <RowMenu
+                      label={`${s.name ?? 'Ажилтан'} · үйлдлүүд`}
+                      disabled={pending}
+                      actions={[
+                        {
+                          label: 'Эрх хасах',
+                          destructive: true,
+                          onSelect: () => remove(s.id),
+                          confirm: {
+                            title: 'Эрх хасах уу?',
+                            description: `${s.name ?? 'Энэ ажилтан'} хаалганы апп руу нэвтрэх эрхээ алдана. Дараа нь дахин нэмж болно.`,
+                            action: 'Эрх хасах',
+                          },
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -204,13 +204,12 @@ export function StaffView({ staff, branches }: { staff: AdminStaff[]; branches: 
             />
           </Labeled>
           <Labeled label="Салбар" htmlFor="s-branch">
-            <Select id="s-branch" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </Select>
+            <Select
+              id="s-branch"
+              value={branchId}
+              onValueChange={setBranchId}
+              options={branches.map((b) => ({ value: b.id, label: b.name }))}
+            />
           </Labeled>
           {error && <Notice>{error}</Notice>}
         </form>

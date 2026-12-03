@@ -1,8 +1,23 @@
-import { and, count, eq, gt, inArray, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, lte, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import { seatHolds, seats, showtimes, tickets } from '../db/schema';
+import {
+  bookings,
+  branches,
+  halls,
+  movies,
+  seatHolds,
+  seats,
+  showtimes,
+  tickets,
+} from '../db/schema';
 import { AppError, badRequest, conflict, isUniqueViolation, notFound } from '../lib/errors';
-import { HOLD_TTL_MS, type Hold, MAX_SEATS_PER_BOOKING, type SeatDelta } from '../shared';
+import {
+  type ActiveOrder,
+  HOLD_TTL_MS,
+  type Hold,
+  MAX_SEATS_PER_BOOKING,
+  type SeatDelta,
+} from '../shared';
 
 /** 409 `seat_taken`; carries the seats that could not be held. */
 export class SeatTakenError extends AppError {
@@ -221,4 +236,66 @@ export async function releaseHold(
     await tx.delete(seatHolds).where(eq(seatHolds.id, holdId));
     return { showtimeId: row.showtimeId, seatId: row.seatId };
   });
+}
+
+/**
+ * The caller's unexpired holds grouped by showtime, newest first (by the latest hold made).
+ * A group carries a `bookingId` when its holds belong to a still-pending order.
+ */
+export async function activeOrders(
+  db: Db,
+  { userId, now }: { userId: string; now: Date },
+): Promise<ActiveOrder[]> {
+  const rows = await db
+    .select({
+      showtimeId: seatHolds.showtimeId,
+      expiresAt: seatHolds.expiresAt,
+      bookingId: bookings.id,
+      rowLabel: seats.rowLabel,
+      number: seats.number,
+      startsAt: showtimes.startsAt,
+      movieId: movies.id,
+      title: movies.title,
+      posterUrl: movies.posterUrl,
+      branchName: branches.name,
+      hallName: halls.name,
+    })
+    .from(seatHolds)
+    .innerJoin(seats, eq(seats.id, seatHolds.seatId))
+    .innerJoin(showtimes, eq(showtimes.id, seatHolds.showtimeId))
+    .innerJoin(movies, eq(movies.id, showtimes.movieId))
+    .innerJoin(halls, eq(halls.id, showtimes.hallId))
+    .innerJoin(branches, eq(branches.id, halls.branchId))
+    .leftJoin(bookings, and(eq(bookings.id, seatHolds.bookingId), eq(bookings.status, 'pending')))
+    .where(and(eq(seatHolds.userId, userId), gt(seatHolds.expiresAt, now)))
+    .orderBy(asc(seats.rowLabel), asc(seats.number));
+
+  const groups = new Map<string, { order: ActiveOrder; newest: number }>();
+  for (const r of rows) {
+    // Holds last a fixed time, so the latest expiry is the latest pick.
+    const created = r.expiresAt.getTime();
+    const g = groups.get(r.showtimeId);
+    if (!g) {
+      groups.set(r.showtimeId, {
+        newest: created,
+        order: {
+          showtimeId: r.showtimeId,
+          startsAt: r.startsAt.toISOString(),
+          movie: { id: r.movieId, title: r.title, posterUrl: r.posterUrl },
+          branchName: r.branchName,
+          hallName: r.hallName,
+          seats: [`${r.rowLabel}${r.number}`],
+          expiresAt: r.expiresAt.toISOString(),
+          bookingId: r.bookingId ?? null,
+        },
+      });
+      continue;
+    }
+    g.order.seats.push(`${r.rowLabel}${r.number}`);
+    g.newest = Math.max(g.newest, created);
+    if (r.expiresAt.toISOString() < g.order.expiresAt)
+      g.order.expiresAt = r.expiresAt.toISOString();
+    g.order.bookingId ??= r.bookingId ?? null;
+  }
+  return [...groups.values()].sort((a, b) => b.newest - a.newest).map((g) => g.order);
 }

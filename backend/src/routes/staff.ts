@@ -6,11 +6,12 @@ import { validate } from '../lib/http';
 import type { Limiters } from '../lib/rate-limit';
 import { type AuthUser, requireAuth, requireRole } from '../middleware/auth';
 import { recentScans, scanTicket, todayShowtimes, undoScan } from '../services/scan';
-import { ScanBody } from '../shared';
+import { ScanBody, UbDate, ubBusinessDate } from '../shared';
 
 const UUID = z.string().uuid();
 const RecentQuery = z.object({ deviceId: UUID });
-const TodayQuery = z.object({ branchId: UUID.optional() });
+/** `date` is for admins looking back; staff always get the current business day. */
+const TodayQuery = z.object({ branchId: UUID.optional(), date: UbDate.optional() });
 
 export function createStaffRouter(deps: AppDeps, limiters: Limiters): Router {
   const { db, clock } = deps;
@@ -45,15 +46,15 @@ export function createStaffRouter(deps: AppDeps, limiters: Limiters): Router {
 
   r.get('/staff/today', ...staff, validate(TodayQuery, 'query'), async (req, res) => {
     const user = me(req);
-    const { branchId } = res.locals.query as z.infer<typeof TodayQuery>;
+    const { branchId, date } = res.locals.query as z.infer<typeof TodayQuery>;
     // Staff only ever see their own branch; a staff account without one sees nothing.
     if (user.role !== 'admin' && !user.branchId) {
       res.json([]);
       return;
     }
-    res.json(
-      await todayShowtimes(db, clock(), user.role === 'admin' ? (branchId ?? null) : user.branchId),
-    );
+    const admin = user.role === 'admin';
+    const day = admin && date ? date : ubBusinessDate(clock());
+    res.json(await todayShowtimes(db, day, admin ? (branchId ?? null) : user.branchId));
   });
 
   return r;

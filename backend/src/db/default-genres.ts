@@ -1,0 +1,27 @@
+/** The 19 TMDB movie genres the migration seeds; the demo seed re-creates them after truncating. */
+export const DEFAULT_GENRES = [
+  { slug: 'action', nameMn: 'Тулаант', nameEn: 'Action', tmdbId: 28 },
+  { slug: 'adventure', nameMn: 'Адал явдалт', nameEn: 'Adventure', tmdbId: 12 },
+  { slug: 'animation', nameMn: 'Хүүхэлдэйн', nameEn: 'Animation', tmdbId: 16 },
+  { slug: 'comedy', nameMn: 'Инээдмийн', nameEn: 'Comedy', tmdbId: 35 },
+  { slug: 'crime', nameMn: 'Гэмт хэргийн', nameEn: 'Crime', tmdbId: 80 },
+  { slug: 'documentary', nameMn: 'Баримтат', nameEn: 'Documentary', tmdbId: 99 },
+  { slug: 'drama', nameMn: 'Драм', nameEn: 'Drama', tmdbId: 18 },
+  { slug: 'family', nameMn: 'Гэр бүлийн', nameEn: 'Family', tmdbId: 10751 },
+  { slug: 'fantasy', nameMn: 'Уран зөгнөлт', nameEn: 'Fantasy', tmdbId: 14 },
+  { slug: 'history', nameMn: 'Түүхэн', nameEn: 'History', tmdbId: 36 },
+  { slug: 'horror', nameMn: 'Аймшгийн', nameEn: 'Horror', tmdbId: 27 },
+  { slug: 'music', nameMn: 'Хөгжмийн', nameEn: 'Music', tmdbId: 10402 },
+  { slug: 'mystery', nameMn: 'Нууцлаг', nameEn: 'Mystery', tmdbId: 9648 },
+  { slug: 'romance', nameMn: 'Романтик', nameEn: 'Romance', tmdbId: 10749 },
+  {
+    slug: 'science-fiction',
+    nameMn: 'Шинжлэх ухааны уран зөгнөлт',
+    nameEn: 'Science Fiction',
+    tmdbId: 878,
+  },
+  { slug: 'tv-movie', nameMn: 'ТВ кино', nameEn: 'TV Movie', tmdbId: 10770 },
+  { slug: 'thriller', nameMn: 'Сэтгэл түгшээх', nameEn: 'Thriller', tmdbId: 53 },
+  { slug: 'war', nameMn: 'Дайны', nameEn: 'War', tmdbId: 10752 },
+  { slug: 'western', nameMn: 'Вестерн', nameEn: 'Western', tmdbId: 37 },
+] as const;

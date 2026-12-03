@@ -24,10 +24,12 @@ const hallColumns = {
   screenWidthM: halls.screenWidthM,
   screenHeightM: halls.screenHeightM,
   screenXM: halls.screenXM,
+  imageUrl: halls.imageUrl,
   // Literal names: Drizzle drops table qualifiers when a query has no join, which would make
   // the correlated `id` ambiguous.
   seatCount: sql<number>`(select count(*)::int from seats s where s.hall_id = halls.id)`,
   locked: sql<boolean>`exists (select 1 from tickets t inner join seats s on s.id = t.seat_id where s.hall_id = halls.id)`,
+  retiredAt: halls.retiredAt,
 };
 
 type HallRow = {
@@ -37,8 +39,10 @@ type HallRow = {
   screenWidthM: number;
   screenHeightM: number;
   screenXM: number;
+  imageUrl: string | null;
   seatCount: number;
   locked: boolean;
+  retiredAt: Date | null;
 };
 
 const toHall = (h: HallRow): AdminHall => ({
@@ -48,8 +52,10 @@ const toHall = (h: HallRow): AdminHall => ({
   screen_width_m: h.screenWidthM,
   screen_height_m: h.screenHeightM,
   screen_x_m: h.screenXM,
+  imageUrl: h.imageUrl,
   seatCount: h.seatCount,
   locked: h.locked,
+  retired: h.retiredAt !== null,
 });
 
 async function insertSeats(
@@ -108,6 +114,7 @@ export async function createHall(
     name: string;
     screen_width_m: number;
     screen_height_m: number;
+    imageUrl?: string | null;
     gen: HallGenParams;
     /** Seat kinds keyed `row-number`; the rest stay standard. */
     kinds?: Map<string, SeatKind>;
@@ -123,6 +130,7 @@ export async function createHall(
         screenWidthM: b.screen_width_m,
         screenHeightM: b.screen_height_m,
         screenXM: 0,
+        imageUrl: b.imageUrl ?? null,
       })
       .returning({ id: halls.id });
     const id = (hall as { id: string }).id;
@@ -166,9 +174,12 @@ export async function createTemplateHalls(
 }
 
 /**
- * Replaces all seats of a hall. Refused once any ticket (of any status) ever referenced one of
- * its seats (`tickets.seat_id` is a restrict foreign key, and old tickets must keep their seat),
- * and while a customer is mid-purchase: an unexpired hold or a pending booking in the hall.
+ * Applies a new layout to a hall. When it has exactly the seats the hall already has (same row
+ * label and number), the seats are only moved: ids and painted kinds stay, so this is allowed
+ * even with tickets, holds or pending bookings, which point at seat ids. Otherwise all seats are
+ * replaced, which is refused once any ticket (of any status) ever referenced one of them
+ * (`tickets.seat_id` is a restrict foreign key, and old tickets must keep their seat), and while
+ * a customer is mid-purchase: an unexpired hold or a pending booking in the hall.
  */
 export async function regenerateHall(
   db: Db,
@@ -184,6 +195,22 @@ export async function regenerateHall(
         .where(eq(halls.id, id))
         .for('update');
       if (!hall) throw notFound();
+      const stored = await tx
+        .select({ id: seats.id, rowLabel: seats.rowLabel, number: seats.number })
+        .from(seats)
+        .where(eq(seats.hallId, id));
+      const next = generateSeats(gen);
+      const idOf = new Map(stored.map((s) => [`${s.rowLabel}-${s.number}`, s.id]));
+      if (
+        next.length === stored.length &&
+        next.every((s) => idOf.has(`${s.rowLabel}-${s.number}`))
+      ) {
+        await moveSeats(
+          tx,
+          next.map((s) => ({ ...s, id: idOf.get(`${s.rowLabel}-${s.number}`) as string })),
+        );
+        return;
+      }
       const [used] = await tx
         .select({ id: tickets.id })
         .from(tickets)
@@ -211,6 +238,22 @@ export async function regenerateHall(
     // A ticket issued between the check and the delete trips the restrict key.
     if (isForeignKeyViolation(err)) throw conflict('hall_locked');
     throw err;
+  }
+}
+
+/** Sets the position of existing seats; ids and kinds are left alone. */
+async function moveSeats(
+  tx: Tx,
+  moved: { id: string; x_m: number; y_m: number; z_m: number }[],
+): Promise<void> {
+  for (let i = 0; i < moved.length; i += INSERT_CHUNK) {
+    const values = moved
+      .slice(i, i + INSERT_CHUNK)
+      .map((s) => sql`(${s.id}::uuid, ${s.x_m}::float8, ${s.y_m}::float8, ${s.z_m}::float8)`);
+    await tx.execute(sql`
+      update seats set x_m = v.x, y_m = v.y, z_m = v.z
+      from (values ${sql.join(values, sql`, `)}) as v(id, x, y, z)
+      where seats.id = v.id`);
   }
 }
 

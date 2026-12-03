@@ -3,6 +3,7 @@ import { parseEnv } from '../src/env';
 import { DevMessages } from '../src/messages/dev';
 import {
   bookingConfirmedEmail,
+  longDate,
   otpEmail,
   otpSms,
   showtimeCancelledEmail,
@@ -98,6 +99,10 @@ describe('templates', () => {
         hallName: 'Танхим 1',
         seats: ['F7', 'F8'],
         startsAt: '2026-11-08T17:30:00Z',
+        subtotal: 30000,
+        couponCode: null,
+        couponDiscount: 0,
+        pointsUsed: 0,
         total: 30000,
         ticketUrl: 'https://x.mn/t/abc',
       },
@@ -109,6 +114,10 @@ describe('templates', () => {
     expect(b.text).toContain('F7, F8');
     expect(b.text).toContain('2026-11-09 01:30'); // Ulaanbaatar time
     expect(b.subject).toContain('OC-48213');
+    // One chip per seat; the dark palette rides in a prefers-color-scheme block.
+    expect(b.html.match(/>F[78]<\/span>/g)).toHaveLength(2);
+    expect(b.html).toContain('prefers-color-scheme: dark');
+    expect(b.html).toContain('11-р сарын 9, Даваа');
     const c = showtimeCancelledEmail(
       {
         movieTitle: 'Film',
@@ -119,6 +128,14 @@ describe('templates', () => {
       'Op',
     );
     expect(c.html).toContain('Мөнгөө буцаана.');
+  });
+});
+
+describe('longDate', () => {
+  it('reads the Ulaanbaatar date in words', () => {
+    expect(longDate('2026-12-03T10:00:00Z')).toBe('12-р сарын 3, Пүрэв');
+    // 20:00 UTC on the 6th is already Monday the 7th in Ulaanbaatar.
+    expect(longDate('2026-12-06T20:00:00Z')).toBe('12-р сарын 7, Даваа');
   });
 });
 

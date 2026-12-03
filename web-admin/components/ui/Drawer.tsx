@@ -1,12 +1,27 @@
 'use client';
 
-import { X } from '@phosphor-icons/react/dist/ssr';
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import { IconClose } from '@/components/icons';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/shadcn/sheet';
 
-const FOCUSABLE =
-  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+/** Where focus goes when content appears: the control that asks for it, else the title. */
+function focusStart(panel: HTMLElement | null) {
+  const target =
+    panel?.querySelector<HTMLElement>('[data-step-focus]') ??
+    panel?.querySelector<HTMLElement>('[data-autofocus]:not(:disabled)') ??
+    panel?.querySelector<HTMLElement>('[data-slot=sheet-title]');
+  target?.focus();
+}
 
-/** Right-hand panel over a dimmed page. Esc closes, focus stays inside, focus returns on close. */
+/** Right-hand sheet over a dimmed page. Esc closes, focus stays inside, focus returns on close. */
 export function Drawer({
   open,
   onClose,
@@ -25,101 +40,71 @@ export function Drawer({
   /** Changes when the content swaps to another step: focus then moves into the new step. */
   step?: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const titleId = useId();
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  const panel = useRef<HTMLDivElement>(null);
+  // While the sheet slides out, keep showing what it held instead of the parent's reset state.
+  const shown = useRef({ title, subtitle, children, footer });
+  useLayoutEffect(() => {
+    if (open) shown.current = { title, subtitle, children, footer };
+  });
+  const s = open ? { title, subtitle, children, footer } : shown.current;
+  // The element that had focus before the drawer opened gets it back when it closes.
+  const opener = useRef<HTMLElement | null>(null);
 
+  const firstStep = useRef(step);
   useEffect(() => {
-    if (!open) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const panel = ref.current;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeRef.current();
-        return;
-      }
-      if (e.key !== 'Tab' || !panel) return;
-      const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (!first || !last) return;
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = overflow;
-      previous?.focus?.();
-    };
-  }, [open]);
-
-  // Opening, and every step change, puts focus where the new content starts: the control that
-  // asks for it, else the title (a changed heading is announced).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `step` is the trigger, not a value read here
-  useEffect(() => {
-    if (!open) return;
-    const panel = ref.current;
-    const target =
-      panel?.querySelector<HTMLElement>('[data-step-focus]') ??
-      panel?.querySelector<HTMLElement>('[data-autofocus]:not(:disabled)') ??
-      panel?.querySelector<HTMLElement>('h2');
-    target?.focus();
+    if (!open || step === firstStep.current) return;
+    firstStep.current = step;
+    focusStart(panel.current);
   }, [open, step]);
 
-  if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label="Хаах"
-        onClick={onClose}
-        className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-[2px]"
-      />
-      <div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className="highlight relative flex h-full w-full max-w-[460px] flex-col border-l border-hairline bg-surface outline-none"
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent
+        ref={panel}
+        side="right"
+        showCloseButton={false}
+        // No subtitle, no description: tell Radix so instead of pointing at nothing.
+        {...(s.subtitle ? {} : { 'aria-describedby': undefined })}
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          opener.current = document.activeElement as HTMLElement | null;
+          firstStep.current = step;
+          focusStart(panel.current);
+        }}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          if (opener.current?.isConnected) opener.current.focus();
+        }}
+        className="highlight w-full gap-0 border-hairline bg-surface p-0 sm:max-w-[460px]"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-hairline px-5 py-4">
+        <SheetHeader className="flex-row items-start justify-between gap-3 border-b border-hairline px-5 py-4">
           <div className="min-w-0">
-            <h2
-              id={titleId}
+            <SheetTitle
               tabIndex={-1}
               className="truncate text-lg font-semibold text-ink outline-none"
             >
-              {title}
-            </h2>
-            {subtitle && <p className="mt-0.5 truncate text-[13px] text-muted">{subtitle}</p>}
+              {s.title}
+            </SheetTitle>
+            {s.subtitle && (
+              <SheetDescription className="mt-0.5 truncate text-[13px] text-muted">
+                {s.subtitle}
+              </SheetDescription>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
+          <SheetClose
             aria-label="Хаах"
-            className="focus-ring -mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-card text-muted transition-colors hover:bg-white/[0.06] hover:text-ink"
+            className="-mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-card text-muted transition-colors outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
-            <X size={18} />
-          </button>
-        </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
-        {footer && (
-          <footer className="flex items-center justify-end gap-2 border-t border-hairline bg-raised/60 px-5 py-3">
-            {footer}
-          </footer>
+            <IconClose size={18} />
+          </SheetClose>
+        </SheetHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{s.children}</div>
+        {s.footer && (
+          <SheetFooter className="mt-0 flex-row items-center justify-end gap-2 border-t border-hairline bg-raised/60 px-5 py-3">
+            {s.footer}
+          </SheetFooter>
         )}
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }

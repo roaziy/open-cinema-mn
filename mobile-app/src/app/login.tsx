@@ -1,37 +1,34 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button } from '@/components/button';
+import { EmailEditor } from '@/components/email-editor';
+import { Field } from '@/components/field';
 import { OtpEntry } from '@/components/otp-entry';
 import { Pressable } from '@/components/pressable';
+import { Segmented } from '@/components/segmented';
 import { useI18n } from '@/i18n';
-import { requestOtp } from '@/lib/auth';
+import { getUser, requestOtp } from '@/lib/auth';
+import { getContact } from '@/lib/checkout-store';
+import { prettyPhone } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { localPhone } from '@/lib/local-phone';
 import { loginKeepingHolds } from '@/lib/login-flow';
+import { needsEmail } from '@/lib/member';
 import { otpErrorKey } from '@/lib/otp-errors';
+import { afterCode, afterLogin } from '@/lib/purchase-flow';
 import { seatKeys, seatLabel } from '@/lib/seats';
 import { showToast } from '@/lib/toast';
 import { normalizeEmail, normalizePhone, type OtpChannel, type SeatMap } from '@/shared';
-import { colors, radius, space } from '@/theme/tokens';
-import { fonts, type } from '@/theme/type';
+import { colors, space } from '@/theme/tokens';
+import { type } from '@/theme/type';
+
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
 
 type Mode = 'phone' | 'email';
-
-/** "+97699112233" -> "+976 9911 2233" */
-function prettyPhone(e164: string): string {
-  return `+976 ${e164.slice(4, 8)} ${e164.slice(8)}`;
-}
 
 export default function LoginScreen() {
   const { t } = useI18n();
@@ -45,6 +42,8 @@ export default function LoginScreen() {
   const [target, setTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Step 2 of the same sign-in: the email tickets are sent to (phone accounts only).
+  const [pendingExit, setPendingExit] = useState<{ held: number; lost: string[] } | null>(null);
 
   const channel: OtpChannel = mode === 'phone' ? 'sms' : 'email';
   const normalized = mode === 'phone' ? normalizePhone(value) : normalizeEmail(value);
@@ -72,26 +71,30 @@ export default function LoginScreen() {
     const seatMap = showtimeId ? qc.getQueryData<SeatMap>(seatKeys.map(showtimeId)) : undefined;
     const { lostSeatIds, heldCount } = await loginKeepingHolds(channel, target, digits, showtimeId);
     haptic.success();
-    const lost = lostLabels(seatMap, lostSeatIds);
-    if (showtimeId && next === 'checkout' && heldCount === 0) {
-      // Nothing left to pay for (the holds ran out or were taken): back to the map.
-      router.dismissTo(`/showtime/${showtimeId}`);
-      const msg =
-        lost.length > 0 ? t('seats.lost', { seats: lost.join(', ') }) : t('seats.expiredNone');
-      setTimeout(() => showToast(msg, 'error', 5000), 400);
-    } else if (showtimeId && next === 'checkout' && lost.length === 0) {
-      router.dismissTo(`/showtime/${showtimeId}`);
-      router.push(`/checkout/${showtimeId}`);
-    } else if (showtimeId) {
-      router.dismissTo(`/showtime/${showtimeId}`);
-      if (lost.length > 0) {
-        setTimeout(
-          () => showToast(t('seats.lost', { seats: lost.join(', ') }), 'error', 5000),
-          400,
+    const exit = { held: heldCount, lost: lostLabels(seatMap, lostSeatIds) };
+    if (afterCode({ needsEmail: needsEmail(getUser()) }) === 'email') setPendingExit(exit);
+    else finish(exit);
+  };
+
+  const finish = ({ held, lost }: { held: number; lost: string[] }) => {
+    const toast = (msg: string) => setTimeout(() => showToast(msg, 'error', 5000), 400);
+    switch (afterLogin({ showtimeId, next, heldCount: held, lostCount: lost.length })) {
+      case 'seats-empty':
+        router.dismissTo(`/showtime/${showtimeId}`);
+        toast(
+          lost.length > 0 ? t('seats.lost', { seats: lost.join(', ') }) : t('seats.expiredNone'),
         );
-      }
-    } else {
-      router.dismiss();
+        break;
+      case 'checkout':
+        router.dismissTo(`/showtime/${showtimeId}`);
+        router.push(`/checkout/${showtimeId}`);
+        break;
+      case 'seats':
+        router.dismissTo(`/showtime/${showtimeId}`);
+        if (lost.length > 0) toast(t('seats.lost', { seats: lost.join(', ') }));
+        break;
+      default:
+        router.dismiss();
     }
   };
 
@@ -119,7 +122,11 @@ export default function LoginScreen() {
       >
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">
-            {step === 'contact' ? t('login.title') : t('login.codeTitle')}
+            {pendingExit
+              ? t('login.emailStepTitle')
+              : step === 'contact'
+                ? t('login.title')
+                : t('login.codeTitle')}
           </Text>
           <Pressable
             style={styles.close}
@@ -131,70 +138,58 @@ export default function LoginScreen() {
           </Pressable>
         </View>
 
-        {step === 'contact' ? (
+        {pendingExit ? (
           <Animated.View entering={FadeIn.duration(160)} style={styles.stack}>
-            <View style={styles.segment} accessibilityRole="tablist">
-              {(['phone', 'email'] as const).map((m) => (
-                <Pressable
-                  key={m}
-                  feedback={false}
-                  style={[styles.segItem, mode === m && styles.segOn]}
-                  onPress={() => switchMode(m)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: mode === m }}
-                >
-                  <Text style={[styles.segText, mode === m && styles.segTextOn]}>
-                    {t(m === 'phone' ? 'login.phone' : 'login.email')}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+            <Text style={styles.fieldLabel}>{t('login.emailStep')}</Text>
+            <EmailEditor
+              hasEmail={false}
+              defaultOpen
+              initialEmail={getContact()?.email ?? ''}
+              onDone={() => finish(pendingExit)}
+            />
+          </Animated.View>
+        ) : step === 'contact' ? (
+          <Animated.View entering={FadeIn.duration(160)} style={styles.stack}>
+            <Segmented
+              feedback={false}
+              value={mode}
+              onChange={switchMode}
+              items={[
+                { key: 'phone', label: t('login.phone') },
+                { key: 'email', label: t('login.email') },
+              ]}
+            />
 
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>
                 {t(mode === 'phone' ? 'login.phoneLabel' : 'login.emailLabel')}
               </Text>
-              <View style={styles.inputRow}>
-                {mode === 'phone' ? <Text style={styles.prefix}>+976</Text> : null}
-                <TextInput
-                  key={mode}
-                  style={styles.input}
-                  value={value}
-                  onChangeText={(v) => {
-                    setValue(mode === 'phone' ? localPhone(v) : v);
-                    setError(null);
-                  }}
-                  autoFocus
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  keyboardType={mode === 'phone' ? 'phone-pad' : 'email-address'}
-                  textContentType={mode === 'phone' ? 'telephoneNumber' : 'emailAddress'}
-                  autoComplete={mode === 'phone' ? 'tel' : 'email'}
-                  placeholder={t(
-                    mode === 'phone' ? 'login.phonePlaceholder' : 'login.emailPlaceholder',
-                  )}
-                  placeholderTextColor={colors.muted}
-                  returnKeyType="next"
-                  onSubmitEditing={send}
-                  selectionColor={colors.action}
-                />
-              </View>
+              <Field
+                key={mode}
+                prefix={mode === 'phone' ? '+976' : undefined}
+                error={error !== null}
+                value={value}
+                onChangeText={(v) => {
+                  setValue(mode === 'phone' ? localPhone(v) : v);
+                  setError(null);
+                }}
+                autoFocus
+                autoCorrect={false}
+                autoCapitalize="none"
+                keyboardType={mode === 'phone' ? 'phone-pad' : 'email-address'}
+                textContentType={mode === 'phone' ? 'telephoneNumber' : 'emailAddress'}
+                autoComplete={mode === 'phone' ? 'tel' : 'email'}
+                placeholder={t(
+                  mode === 'phone' ? 'login.phonePlaceholder' : 'login.emailPlaceholder',
+                )}
+                returnKeyType="go"
+                onSubmitEditing={send}
+              />
             </View>
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
-            <Pressable
-              style={[styles.primary, (!normalized || busy) && styles.disabled]}
-              disabled={!normalized || busy}
-              onPress={send}
-              accessibilityRole="button"
-            >
-              {busy ? (
-                <ActivityIndicator color={colors.onAction} />
-              ) : (
-                <Text style={styles.primaryText}>{t('login.next')}</Text>
-              )}
-            </Pressable>
+            <Button label={t('login.next')} disabled={!normalized} loading={busy} onPress={send} />
           </Animated.View>
         ) : (
           <Animated.View entering={FadeIn.duration(160)}>
@@ -222,48 +217,7 @@ const styles = StyleSheet.create({
   close: { paddingVertical: space.xs, paddingLeft: space.md },
   closeText: { ...type.bodyMedium, color: colors.body },
   stack: { gap: space.lg },
-  segment: {
-    flexDirection: 'row',
-    backgroundColor: colors.raised,
-    borderRadius: radius.card,
-    padding: 4,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-  },
-  segItem: {
-    flex: 1,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.card - 4,
-  },
-  segOn: { backgroundColor: colors.fill },
-  segText: { ...type.bodyMedium, color: colors.muted },
-  segTextOn: { color: colors.ink },
   field: { gap: space.sm },
   fieldLabel: { ...type.caption, color: colors.muted },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    height: 54,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.card,
-    backgroundColor: colors.raised,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-    borderTopColor: colors.highlight,
-  },
-  prefix: { ...type.headline, color: colors.muted },
-  input: { flex: 1, ...type.headline, fontFamily: fonts.medium, color: colors.ink, height: '100%' },
   error: { ...type.caption, color: colors.danger },
-  primary: {
-    height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.card,
-    backgroundColor: colors.action,
-  },
-  primaryText: { ...type.headline, color: colors.onAction },
-  disabled: { opacity: 0.4 },
 });

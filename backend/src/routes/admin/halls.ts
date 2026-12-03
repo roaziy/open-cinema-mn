@@ -1,8 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, gt, isNull } from 'drizzle-orm';
 import { Router } from 'express';
 import type { z } from 'zod';
 import type { AppDeps } from '../../app';
-import { branches, halls } from '../../db/schema';
+import { branches, halls, showtimes } from '../../db/schema';
 import { conflict, isForeignKeyViolation, notFound } from '../../lib/errors';
 import { uuidParam, validate } from '../../lib/http';
 import {
@@ -48,7 +48,31 @@ export function createAdminHallsRouter({ db, clock, seatHub }: AppDeps): Router 
       ...(b.name !== undefined && { name: b.name }),
       ...(b.screen_width_m !== undefined && { screenWidthM: b.screen_width_m }),
       ...(b.screen_height_m !== undefined && { screenHeightM: b.screen_height_m }),
+      ...(b.imageUrl !== undefined && { imageUrl: b.imageUrl }),
     };
+    if (b.retired === true) {
+      const [upcoming] = await db
+        .select({ id: showtimes.id })
+        .from(showtimes)
+        .where(
+          and(
+            eq(showtimes.hallId, id),
+            eq(showtimes.status, 'scheduled'),
+            gt(showtimes.startsAt, clock()),
+          ),
+        )
+        .limit(1);
+      if (upcoming) throw conflict('hall_has_upcoming_shows');
+    }
+    // Retiring an already retired hall matches no row, so its original date stays.
+    if (b.retired === true) {
+      await db
+        .update(halls)
+        .set({ retiredAt: clock() })
+        .where(and(eq(halls.id, id), isNull(halls.retiredAt)));
+    } else if (b.retired === false) {
+      await db.update(halls).set({ retiredAt: null }).where(eq(halls.id, id));
+    }
     if (Object.keys(patch).length > 0) {
       const done = await db
         .update(halls)

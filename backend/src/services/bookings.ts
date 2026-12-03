@@ -5,6 +5,7 @@ import type { Db } from '../db/client';
 import {
   bookings,
   branches,
+  coupons,
   halls,
   movies,
   payments,
@@ -20,16 +21,20 @@ import { badRequest, conflict, isUniqueViolation, notFound } from '../lib/errors
 import { signLink, signQr } from '../lib/sign';
 import { withTimeout } from '../lib/timeout';
 import { bookingConfirmedEmail } from '../messages/templates';
+import { BYL_PROVIDER } from '../payments/byl';
 import type { MockRaw } from '../payments/mock';
 import {
   type BookingCreateBody,
   type BookingView,
   MAX_SEATS_PER_BOOKING,
+  normalizePhone,
   type SeatDelta,
-  seatPrice,
 } from '../shared';
 import { heldCount, SLOT_COLUMNS, toBranch, toSlot, toSummary } from './catalog-views';
+import { loadGenreNames } from './genres';
 import { lockUserShowtime, SeatTakenError, type Tx } from './holds';
+import { earnPoints, redeemPoints, restorePoints, reversePoints } from './loyalty';
+import { priceOrder } from './pricing';
 import { nonFreeSeats } from './seat-state';
 
 type Deps = Pick<AppDeps, 'messages' | 'payments' | 'seatHub' | 'clock'>;
@@ -52,6 +57,8 @@ export async function createBooking(
 ): Promise<string> {
   const contactEmail = body.contactEmail?.trim().toLowerCase() || null;
   if (isGuest && !contactEmail) throw badRequest('contact_email_required');
+  const contactName = body.contactName?.trim() || null;
+  const contactPhone = body.contactPhone ? normalizePhone(body.contactPhone) : null;
   const holdIds = [...new Set(body.holdIds)];
   if (holdIds.length > MAX_SEATS_PER_BOOKING) throw badRequest('too_many_seats');
   const key = body.idempotencyKey;
@@ -76,16 +83,30 @@ export async function createBooking(
     if (mine.length !== holdIds.length) throw conflict('holds_unavailable');
     const showtimeId = (mine[0] as { showtimeId: string }).showtimeId;
     if (mine.some((h) => h.showtimeId !== showtimeId)) throw badRequest('holds_mixed_showtimes');
-    bookingId = await db.transaction((tx) =>
+    const made = await db.transaction((tx) =>
       createInTransaction(tx, {
         userId,
+        isGuest,
         showtimeId,
         holdIds,
+        contactName,
+        contactPhone,
         contactEmail,
         key,
+        couponCode: body.couponCode,
+        usePoints: body.usePoints,
         now: deps.clock(),
       }),
     );
+    bookingId = made.id;
+    if (made.soldSeatIds) {
+      publishAll(
+        deps,
+        showtimeId,
+        made.soldSeatIds.map((seatId) => ({ seatId, state: 'sold' })),
+      );
+      await sendConfirmationEmail(db, bookingId, deps);
+    }
   }
   await ensureInvoice(db, deps, bookingId);
   return bookingId;
@@ -96,12 +117,17 @@ async function createInTransaction(
   a: {
     userId: string;
     showtimeId: string;
+    isGuest: boolean;
     holdIds: string[];
+    contactName: string | null;
+    contactPhone: string | null;
     contactEmail: string | null;
     key: string;
+    couponCode?: string;
+    usePoints?: boolean;
     now: Date;
   },
-): Promise<string> {
+): Promise<{ id: string; soldSeatIds: string[] | null }> {
   // The same lock holds, releases and bookings of one user take, so a double tap serialises.
   await lockUserShowtime(tx, a.userId, a.showtimeId);
   const existing = async () => {
@@ -114,7 +140,7 @@ async function createInTransaction(
     return row?.id ?? null;
   };
   const replayed = await existing();
-  if (replayed) return replayed;
+  if (replayed) return { id: replayed, soldSeatIds: null };
 
   const [show] = await tx
     .select({
@@ -158,11 +184,18 @@ async function createInTransaction(
       ),
     );
   if (sold.length > 0) throw new SeatTakenError(sold.map((t) => t.seatId));
-  const kinds = await tx
-    .select({ id: seats.id, kind: seats.kind })
-    .from(seats)
-    .where(inArray(seats.id, seatIds));
-  const total = kinds.reduce((sum, s) => sum + seatPrice(s.kind, show), 0);
+  const price = await priceOrder(tx, {
+    userId: a.userId,
+    isGuest: a.isGuest,
+    seatIds,
+    prices: show,
+    couponCode: a.couponCode,
+    usePoints: a.usePoints,
+    now: a.now,
+    lock: true,
+  });
+  if (price.couponError) throw conflict(price.couponError);
+  const free = price.total === 0;
   const expiresAt = new Date(Math.min(...holds.map((h) => h.expiresAt.getTime())));
 
   const [created] = await tx
@@ -170,7 +203,15 @@ async function createInTransaction(
     .values({
       userId: a.userId,
       showtimeId: a.showtimeId,
-      total,
+      subtotal: price.subtotal,
+      couponId: price.couponId,
+      couponDiscount: price.coupon?.discount ?? 0,
+      pointsUsed: price.points?.used ?? 0,
+      total: price.total,
+      // A free order is settled below, in this same transaction.
+      ...(free && { status: 'paid' as const, paidAt: a.now }),
+      contactName: a.contactName,
+      contactPhone: a.contactPhone,
       contactEmail: a.contactEmail,
       idempotencyKey: a.key,
       seatIds,
@@ -182,11 +223,70 @@ async function createInTransaction(
   if (!created) {
     // A concurrent request of another user won the key.
     const winner = await existing();
-    if (winner) return winner;
+    if (winner) return { id: winner, soldSeatIds: null };
     throw conflict('idempotency_conflict');
   }
+  if (free) {
+    if (!(await issueTickets(tx, { id: created.id, showtimeId: a.showtimeId, seatIds }))) {
+      throw new SeatTakenError(seatIds);
+    }
+    await tx.delete(seatHolds).where(inArray(seatHolds.id, a.holdIds));
+    return { id: created.id, soldSeatIds: seatIds };
+  }
   await tx.update(seatHolds).set({ bookingId: created.id }).where(inArray(seatHolds.id, a.holdIds));
-  return created.id;
+  return { id: created.id, soldSeatIds: null };
+}
+
+/** Inserts one valid ticket per seat. False when the ticket index refuses (a seat is already sold). */
+async function issueTickets(
+  tx: Tx,
+  b: { id: string; showtimeId: string; seatIds: string[] },
+): Promise<boolean> {
+  try {
+    // Savepoint: a refused insert must not poison the outer transaction.
+    await tx.transaction(async (sp) => {
+      await sp.insert(tickets).values(
+        b.seatIds.map((seatId) => {
+          const id = randomUUID();
+          return {
+            id,
+            bookingId: b.id,
+            showtimeId: b.showtimeId,
+            seatId,
+            qrToken: signQr(id, b.showtimeId),
+          };
+        }),
+      );
+    });
+    return true;
+  } catch (err) {
+    if (!isUniqueViolation(err)) throw err;
+    return false;
+  }
+}
+
+/**
+ * Backs out of an unpaid order: it expires now and its live holds are detached with their
+ * original expiry, so the customer keeps the seats and can order again. The payment row stays: a
+ * late payment of the old invoice settles as failed + refund (no linked holds).
+ */
+export async function cancelPending(db: Db, bookingId: string, now: Date): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [b] = await tx
+      .select({ status: bookings.status })
+      .from(bookings)
+      .where(eq(bookings.id, bookingId))
+      .for('update');
+    if (b?.status !== 'pending') throw conflict('booking_not_pending');
+    await tx
+      .update(bookings)
+      .set({ status: 'expired', expiresAt: now })
+      .where(eq(bookings.id, bookingId));
+    await tx
+      .update(seatHolds)
+      .set({ bookingId: null })
+      .where(and(eq(seatHolds.bookingId, bookingId), gt(seatHolds.expiresAt, now)));
+  });
 }
 
 /**
@@ -228,7 +328,7 @@ async function ensureInvoice(db: Db, deps: Deps, bookingId: string): Promise<voi
     .insert(payments)
     .values({
       bookingId,
-      provider: env.PAYMENT_PROVIDER,
+      provider: deps.payments.name,
       invoiceId: inv.invoiceId,
       amount: b.total,
       raw,
@@ -252,18 +352,21 @@ export async function bookingView(
       showStatus: showtimes.status,
       movie: movies,
       branch: branches,
+      couponCode: coupons.code,
     })
     .from(bookings)
     .innerJoin(showtimes, eq(showtimes.id, bookings.showtimeId))
     .innerJoin(halls, eq(halls.id, showtimes.hallId))
     .innerJoin(branches, eq(branches.id, halls.branchId))
     .innerJoin(movies, eq(movies.id, showtimes.movieId))
+    .leftJoin(coupons, eq(coupons.id, bookings.couponId))
     .where(eq(bookings.id, bookingId))
     .limit(1);
   if (!row) throw notFound();
   if (userId && row.booking.userId !== userId) throw notFound();
   const b = row.booking;
   const [payment] = await db.select().from(payments).where(eq(payments.bookingId, b.id)).limit(1);
+  const names = await loadGenreNames(db, [row.movie.id]);
   const ticketRows = await db
     .select({ id: tickets.id })
     .from(tickets)
@@ -274,6 +377,10 @@ export async function bookingView(
     id: b.id,
     orderNo: b.orderNo,
     status: b.status,
+    subtotal: b.subtotal,
+    couponCode: row.couponCode,
+    couponDiscount: b.couponDiscount,
+    pointsUsed: b.pointsUsed,
     total: b.total,
     expiresAt: (b.expiresAt ?? b.createdAt).toISOString(),
     seatsLost: b.seatsLost,
@@ -281,6 +388,7 @@ export async function bookingView(
       payment && raw && b.status === 'pending'
         ? {
             invoiceId: payment.invoiceId,
+            provider: payment.provider === BYL_PROVIDER ? BYL_PROVIDER : 'mock',
             qrText: raw.qrText,
             deeplinks: raw.deeplinks,
             expiresAt: clampIso(raw.expiresAt, b.expiresAt),
@@ -289,7 +397,7 @@ export async function bookingView(
     ticketIds: ticketRows.map((t) => t.id),
     showtime: {
       ...toSlot(row.slot),
-      movie: toSummary(row.movie),
+      movie: toSummary(row.movie, names.get(row.movie.id)),
       branch: toBranch(row.branch),
       status: row.showStatus,
     },
@@ -354,29 +462,7 @@ export async function confirmBooking(
     const held = new Set(holds.map((h) => h.seatId));
     const intact = locked.seatIds.length > 0 && locked.seatIds.every((id) => held.has(id));
 
-    let issued = false;
-    if (intact) {
-      try {
-        // Savepoint: a refused insert must not poison the outer transaction.
-        await tx.transaction(async (sp) => {
-          await sp.insert(tickets).values(
-            locked.seatIds.map((seatId) => {
-              const id = randomUUID();
-              return {
-                id,
-                bookingId,
-                showtimeId: locked.showtimeId,
-                seatId,
-                qrToken: signQr(id, locked.showtimeId),
-              };
-            }),
-          );
-        });
-        issued = true;
-      } catch (err) {
-        if (!isUniqueViolation(err)) throw err;
-      }
-    }
+    const issued = intact && (await issueTickets(tx, locked));
 
     if (issued) {
       await tx.update(payments).set({ status: 'paid' }).where(eq(payments.id, pay.id));
@@ -385,6 +471,8 @@ export async function confirmBooking(
         .update(bookings)
         .set({ status: 'paid', paidAt: deps.clock() })
         .where(eq(bookings.id, bookingId));
+      await earnPoints(tx, { id: bookingId, userId: locked.userId, total: locked.total });
+      await redeemPoints(tx, locked);
       return { kind: 'paid', seatIds: locked.seatIds };
     }
 
@@ -470,10 +558,18 @@ export async function refundOwed(
   try {
     await withTimeout(deps.payments.refund(p.invoiceId), timeoutMs, 'refund');
     // Only the owner of this claim may settle it; a taken-over call must not touch the new owner's.
-    await db
-      .update(payments)
-      .set({ status: 'refunded', refundedAt: deps.clock() })
-      .where(ownClaim(p.id, now));
+    // The settle and the points work commit together, so a crash cannot leave one without the other.
+    await db.transaction(async (tx) => {
+      const settled = await tx
+        .update(payments)
+        .set({ status: 'refunded', refundedAt: deps.clock() })
+        .where(ownClaim(p.id, now))
+        .returning({ id: payments.id });
+      if (settled.length === 0) return;
+      // A refunded booking keeps no earned points and gets the spent ones back (no-ops when none).
+      await reversePoints(tx, bookingId);
+      await restorePoints(tx, bookingId);
+    });
   } catch (err) {
     console.error('refund failed, will retry', err);
     await db
@@ -520,10 +616,15 @@ async function sendConfirmationEmail(db: Db, bookingId: string, deps: Deps): Pro
         booking: bookings,
         userEmail: users.email,
         verifiedAt: users.emailVerifiedAt,
+        movieId: movies.id,
         movieTitle: movies.title,
+        ageRating: movies.ageRating,
         branchName: branches.name,
+        branchAddress: branches.address,
         hallName: halls.name,
         startsAt: showtimes.startsAt,
+        format: showtimes.format,
+        couponCode: coupons.code,
       })
       .from(bookings)
       .innerJoin(users, eq(users.id, bookings.userId))
@@ -531,10 +632,12 @@ async function sendConfirmationEmail(db: Db, bookingId: string, deps: Deps): Pro
       .innerJoin(halls, eq(halls.id, showtimes.hallId))
       .innerJoin(branches, eq(branches.id, halls.branchId))
       .innerJoin(movies, eq(movies.id, showtimes.movieId))
+      .leftJoin(coupons, eq(coupons.id, bookings.couponId))
       .where(eq(bookings.id, bookingId))
       .limit(1);
     if (!row) return;
-    const to = row.verifiedAt && row.userEmail ? row.userEmail : row.booking.contactEmail;
+    // The address typed at checkout wins; older orders without one use the verified account email.
+    const to = row.booking.contactEmail ?? (row.verifiedAt ? row.userEmail : null);
     if (!to) return;
     const seatRows = await db
       .select({ rowLabel: seats.rowLabel, number: seats.number })
@@ -548,8 +651,16 @@ async function sendConfirmationEmail(db: Db, bookingId: string, deps: Deps): Pro
       hallName: row.hallName,
       seats: seatRows.map((s) => `${s.rowLabel}${s.number}`),
       startsAt: row.startsAt,
+      subtotal: row.booking.subtotal,
+      couponCode: row.couponCode,
+      couponDiscount: row.booking.couponDiscount,
+      pointsUsed: row.booking.pointsUsed,
       total: row.booking.total,
       ticketUrl: `${env.WEB_PUBLIC_URL}/t/${signLink(bookingId)}`,
+      posterUrl: `${env.API_PUBLIC_URL}/email/poster/${row.movieId}.jpg`,
+      format: row.format,
+      ageRating: row.ageRating,
+      branchAddress: row.branchAddress,
     });
     await deps.messages.email({ to, ...mail });
   } catch (err) {

@@ -1,19 +1,25 @@
 import { router, useFocusEffect } from 'expo-router';
+import { Check, Ticket } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { OfflineNote } from '@/components/offline-note';
 import { Poster } from '@/components/poster';
 import { Pressable } from '@/components/pressable';
+import { Segmented } from '@/components/segmented';
 import { Skeleton } from '@/components/skeleton';
 import { EmptyState, ErrorState } from '@/components/state-views';
+import { StatusPill } from '@/components/status-pill';
 import { ticketSummary } from '@/components/ticket-stub';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { formatMonthDay } from '@/lib/format';
+import { confirmGuestLogin } from '@/lib/guest-login';
 import { offlineSince, useTickets } from '@/lib/orders';
 import { formatUbTime, type TicketView, ubDate } from '@/shared';
 import { colors, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/type';
+
+export { ScreenError as ErrorBoundary } from '@/components/state-views';
 
 type Scope = 'upcoming' | 'past';
 
@@ -22,6 +28,7 @@ export default function TicketsScreen() {
   const [scope, setScope] = useState<Scope>('upcoming');
   const { ready, user } = useAuth();
   const noSession = ready && !user;
+  const guest = noSession || user?.role === 'guest';
   const q = useTickets(scope);
   const { refetch } = q;
   const [pulling, setPulling] = useState(false);
@@ -39,21 +46,14 @@ export default function TicketsScreen() {
       <Text style={styles.title} accessibilityRole="header">
         {t('tickets.title')}
       </Text>
-      <View style={styles.segments} accessibilityRole="tablist">
-        {(['upcoming', 'past'] as const).map((s) => (
-          <Pressable
-            key={s}
-            style={[styles.segment, scope === s && styles.segmentOn]}
-            onPress={() => setScope(s)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: scope === s }}
-          >
-            <Text style={[styles.segmentText, scope === s && styles.segmentTextOn]}>
-              {t(s === 'upcoming' ? 'tickets.upcoming' : 'tickets.past')}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <Segmented
+        value={scope}
+        onChange={setScope}
+        items={[
+          { key: 'upcoming', label: t('tickets.upcoming') },
+          { key: 'past', label: t('tickets.past') },
+        ]}
+      />
       <OfflineNote since={offlineSince(q.data)} />
     </View>
   );
@@ -88,8 +88,23 @@ export default function TicketsScreen() {
           </View>
         ) : (
           <EmptyState
+            icon={Ticket}
             title={t(scope === 'upcoming' ? 'tickets.emptyUpcoming' : 'tickets.emptyPast')}
-            hint={scope === 'upcoming' ? t('tickets.empty') : undefined}
+            hint={
+              guest ? t('tickets.guestHint') : scope === 'upcoming' ? t('tickets.empty') : undefined
+            }
+            action={
+              guest
+                ? {
+                    label: t('login.title'),
+                    onPress: async () => {
+                      if (await confirmGuestLogin(t)) router.push('/login');
+                    },
+                  }
+                : scope === 'upcoming'
+                  ? { label: t('tickets.browse'), onPress: () => router.navigate('/') }
+                  : undefined
+            }
           />
         )
       }
@@ -110,7 +125,7 @@ function Row({ ticket }: { ticket: TicketView }) {
     >
       {/* Only the film's own content is dimmed; the status badge keeps full contrast. */}
       <View style={[styles.rowBody, cancelled && styles.rowDim]}>
-        <Poster uri={ticket.movie.posterUrl} width={54} radius={8} />
+        <Poster uri={ticket.movie.posterUrl} width={54} radius={14} />
         <View style={styles.rowText}>
           <Text style={styles.rowTitle} numberOfLines={1}>
             {ticket.movie.title}
@@ -131,9 +146,9 @@ function Row({ ticket }: { ticket: TicketView }) {
         <Text style={styles.seatCode}>{seat}</Text>
       </View>
       {cancelled ? (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{t('ticket.cancelledNote')}</Text>
-        </View>
+        <StatusPill tone="danger" label={t('ticket.cancelledShort')} />
+      ) : ticket.usedAt ? (
+        <StatusPill tone="neutral" icon={Check} label={t('ticket.used')} />
       ) : null}
     </Pressable>
   );
@@ -144,47 +159,18 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: space.lg, paddingBottom: space.xxxl, gap: space.md },
   head: { gap: space.md, paddingTop: space.lg, paddingBottom: space.xs },
   title: { ...type.largeTitle, color: colors.ink },
-  segments: {
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: radius.inner + 2,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-  },
-  segment: {
-    flex: 1,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.inner - 1,
-  },
-  segmentOn: { backgroundColor: colors.fill },
-  segmentText: { ...type.bodyMedium, color: colors.muted },
-  segmentTextOn: { color: colors.ink },
   skeletons: { gap: space.md },
   row: {
+    borderCurve: 'continuous',
     gap: space.sm,
     padding: space.md,
-    borderRadius: radius.card,
-    backgroundColor: colors.raised,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-    borderTopColor: colors.highlight,
+    borderRadius: radius.panel,
+    backgroundColor: colors.surface,
   },
   rowBody: { flexDirection: 'row', gap: space.md },
   rowDim: { opacity: 0.6 },
   rowText: { flex: 1, gap: 2, justifyContent: 'center' },
   rowTitle: { ...type.headline, color: colors.ink },
   meta: { ...type.caption, color: colors.body },
-  badge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: space.sm,
-    height: 22,
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    backgroundColor: colors.dangerFill,
-  },
-  badgeText: { ...type.footnote, color: colors.danger },
   seatCode: { ...type.number, fontSize: 24, lineHeight: 30, color: colors.ink },
 });

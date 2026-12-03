@@ -66,16 +66,16 @@ export function TicketStub({ ticket }: { ticket: TicketView }) {
       <View style={[styles.paper, styles.top]}>
         <View style={styles.facts}>
           <Fact
-            grow={1.6}
+            grow={1.4}
             label={t('ticket.date')}
             value={formatMonthDay(ubDate(ticket.showtime.startsAt), locale)}
           />
           <Fact
-            grow={0.9}
+            grow={0.8}
             label={t('ticket.time')}
             value={formatUbTime(ticket.showtime.startsAt)}
           />
-          <Fact grow={1.1} label={t('ticket.hall')} value={ticket.hallName} />
+          <Fact grow={1.2} label={t('ticket.hall')} value={ticket.hallName} />
         </View>
       </View>
 
@@ -120,7 +120,7 @@ function Fact({ label, value, grow }: { label: string; value: string; grow: numb
   return (
     <View style={[styles.fact, { flexGrow: grow, flexBasis: 0 }]}>
       <Text style={styles.factLabel}>{label}</Text>
-      <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+      <Text style={styles.factValue} numberOfLines={2}>
         {value}
       </Text>
     </View>
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     paddingBottom: space.lg,
     gap: 2,
     overflow: 'hidden',
-    backgroundColor: colors.raised,
+    backgroundColor: colors.surface,
   },
   title: { ...type.title, color: colors.ink },
   bandMeta: { ...type.caption, color: colors.body },
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   facts: { flexDirection: 'row', gap: space.md },
   fact: { gap: 2 },
   factLabel: { ...type.footnote, color: colors.paperMuted },
-  factValue: { ...type.number, color: colors.paperInk },
+  factValue: { ...type.number, fontSize: 15, lineHeight: 20, color: colors.paperInk },
   perf: { height: NOTCH, backgroundColor: colors.paper, justifyContent: 'center' },
   dashes: {
     marginHorizontal: NOTCH,

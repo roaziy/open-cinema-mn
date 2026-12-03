@@ -59,7 +59,7 @@ export function CancelStep({
   return (
     <div className="space-y-4">
       <p className="text-[15px] text-body">
-        <span className="font-medium text-ink">{movieTitle}</span>, {time}, {hallName} сеансыг
+        <span className="font-medium text-ink">{movieTitle}</span>, {time}, {hallName} үзвэрийг
         цуцлах уу? Зарагдсан бүх тасалбар хүчингүй болж, төлсөн мөнгийг худалдан авагчид буцаана.
       </p>
       <div className="rounded-panel border border-hairline bg-raised p-4" aria-live="polite">
@@ -75,8 +75,10 @@ export function CancelStep({
           </div>
         )}
         {preview.state === 'ready' && <Numbers p={preview.preview} />}
+        <p className="mt-3 border-t border-hairline pt-3 text-xs text-muted">
+          Энэ үйлдлийг буцаах боломжгүй.
+        </p>
       </div>
-      <p className="text-xs text-muted">Энэ үйлдлийг буцаах боломжгүй.</p>
     </div>
   );
 }
@@ -102,7 +104,7 @@ function Numbers({ p }: { p: ShowtimeCancelPreview }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>

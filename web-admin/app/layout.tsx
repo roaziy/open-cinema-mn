@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Onest } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { Toaster } from '@/components/ui/Toaster';
 import { APP_NAME } from '@/lib/env';
 import { gilroyCss } from '@/lib/fonts';
 import './globals.css';
@@ -21,22 +23,31 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0B0B0D',
-  colorScheme: 'dark',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F5F5F7' },
+    { media: '(prefers-color-scheme: dark)', color: '#0B0B0D' },
+  ],
+  colorScheme: 'light dark',
   viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const gilroy = gilroyCss();
   return (
-    <html lang="mn" className={onest.variable}>
+    // next-themes sets the theme class before React hydrates, so the attributes differ on purpose.
+    <html lang="mn" className={onest.variable} suppressHydrationWarning>
       <head>
         {gilroy && (
           // biome-ignore lint/security/noDangerouslySetInnerHtml: @font-face rules built from a fixed file list in lib/fonts.ts
           <style dangerouslySetInnerHTML={{ __html: gilroy }} />
         )}
       </head>
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        <ThemeProvider>
+          {children}
+          <Toaster />
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

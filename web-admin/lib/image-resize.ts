@@ -37,14 +37,16 @@ function surfaceColor(): string {
   return v || '#151517';
 }
 
+const EXT: Record<string, string> = { 'image/webp': 'webp', 'image/png': 'png' };
 const rename = (name: string, type: string) =>
-  `${name.replace(/\.[^.]+$/, '') || 'image'}.${type === 'image/webp' ? 'webp' : 'jpg'}`;
+  `${name.replace(/\.[^.]+$/, '') || 'image'}.${EXT[type] ?? 'jpg'}`;
 
 /**
  * The file to upload: the original when it already fits, else a downscaled re-encode.
+ * `alpha` keeps transparency (title logos): the PNG fallback is kept when it fits instead of JPEG.
  * Throws `TooLargeError` when even that is over the limit, and any other error when the image cannot be decoded.
  */
-export async function prepareImage(file: File): Promise<File> {
+export async function prepareImage(file: File, { alpha = false } = {}): Promise<File> {
   const bitmap = await createImageBitmap(file);
   try {
     const plan = planResize({ width: bitmap.width, height: bitmap.height, size: file.size });
@@ -58,7 +60,8 @@ export async function prepareImage(file: File): Promise<File> {
     ctx.drawImage(bitmap, 0, 0, plan.width, plan.height);
     // Browsers that cannot encode WebP silently return a PNG, which is not smaller: ask for JPEG then.
     let blob = await encode(canvas, 'image/webp');
-    if (blob?.type !== 'image/webp') {
+    const keepPng = alpha && blob?.type === 'image/png' && fitsUpload(blob.size);
+    if (blob?.type !== 'image/webp' && !keepPng) {
       // JPEG has no alpha: paint the dark surface colour first so transparent areas do not turn black.
       ctx.globalCompositeOperation = 'destination-over';
       ctx.fillStyle = surfaceColor();

@@ -22,6 +22,7 @@ export function Poster({ uri, width, radius = 14 }: Props) {
 const styles = StyleSheet.create({
   frame: {
     overflow: 'hidden',
+    borderCurve: 'continuous',
     backgroundColor: colors.raised,
     borderWidth: 1,
     borderColor: colors.hairline,

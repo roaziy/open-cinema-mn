@@ -1,25 +1,50 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
+import { buttonVariants, Button as UiButton } from '@/components/shadcn/button';
+import { cn } from '@/lib/utils';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Size = 'md' | 'sm';
 
-const VARIANT: Record<Variant, string> = {
-  primary: 'bg-action text-white hover:bg-action-hover',
-  secondary: 'bg-fill text-ink hover:bg-white/[0.12]',
-  ghost: 'text-body hover:bg-white/[0.06] hover:text-ink',
-  danger: 'bg-hue-red/15 text-danger hover:bg-hue-red/25',
-};
+const SHADCN = {
+  primary: 'default',
+  secondary: 'secondary',
+  ghost: 'ghost',
+  danger: 'destructive',
+} as const;
 
-export function buttonClass(variant: Variant = 'secondary', size: 'md' | 'sm' = 'md'): string {
-  const h = size === 'md' ? 'h-10 px-4 text-sm' : 'h-8 px-3 text-[13px]';
-  return `focus-ring inline-flex shrink-0 items-center justify-center gap-2 rounded-card font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${h} ${VARIANT[variant]}`;
+/** The admin's sizes and the soft red on top of shadcn's button. */
+function house(variant: Variant, size: Size) {
+  return cn(
+    'rounded-card font-semibold',
+    size === 'md' ? 'h-10 px-4' : 'h-8 px-3 text-[13px]',
+    variant === 'ghost' && 'text-body',
+    variant === 'danger' &&
+      'bg-hue-red/15 text-danger hover:bg-hue-red/25 dark:bg-hue-red/15 dark:hover:bg-hue-red/25',
+  );
+}
+
+/** Button looks for links and other elements that act as buttons. */
+export function buttonClass(variant: Variant = 'secondary', size: Size = 'md'): string {
+  return cn(
+    buttonVariants({ variant: SHADCN[variant], size: size === 'md' ? 'default' : 'sm' }),
+    house(variant, size),
+  );
 }
 
 export function Button({
-  variant,
-  size,
-  className = '',
+  variant = 'secondary',
+  size = 'md',
+  className,
   type = 'button',
   ...rest
-}: { variant?: Variant; size?: 'md' | 'sm' } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type={type} className={`${buttonClass(variant, size)} ${className}`} {...rest} />;
+}: { variant?: Variant; size?: Size } & Omit<ComponentProps<'button'>, 'size'>) {
+  return (
+    <UiButton
+      type={type}
+      variant={SHADCN[variant]}
+      size={size === 'md' ? 'default' : 'sm'}
+      className={cn(house(variant, size), className)}
+      {...rest}
+    />
+  );
 }

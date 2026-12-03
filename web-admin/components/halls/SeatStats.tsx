@@ -11,13 +11,16 @@ export function SeatStats({ seat, stats }: { seat: string | null; stats: Stats |
       <dd className="text-ink tabular-nums">{value}</dd>
     </div>
   );
+  if (!stats) {
+    return <p className="text-[13px] text-muted">Суудал дээр дарж харагдацыг үзнэ</p>;
+  }
   return (
     <dl className="space-y-3 text-sm">
       {row('Сонгосон суудал', seat ?? '—')}
-      {row('Дэлгэц хүртэл', stats ? `${stats.distanceM.toFixed(1)} м` : '—')}
-      {row('Харах өнцөг', stats ? `${Math.round(stats.viewDeg)}°` : '—')}
-      {row('Төвөөс хазайлт', stats ? `${Math.round(stats.offCenterDeg)}°` : '—')}
-      {row('Үнэлгээ', stats ? VIEW_LABEL[stats.label] : 'Суудал сонгоно уу')}
+      {row('Дэлгэц хүртэл', `${stats.distanceM.toFixed(1)} м`)}
+      {row('Харах өнцөг', `${Math.round(stats.viewDeg)}°`)}
+      {row('Төвөөс хазайлт', `${Math.round(stats.offCenterDeg)}°`)}
+      {row('Үнэлгээ', VIEW_LABEL[stats.label])}
     </dl>
   );
 }

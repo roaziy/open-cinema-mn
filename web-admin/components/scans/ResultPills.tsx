@@ -24,16 +24,16 @@ export function ResultPills({
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...params, result })) if (v) p.set(k, v);
     const s = p.toString();
-    return s ? `/admin/scans?${s}` : '/admin/scans';
+    return `/admin/scans${s ? `?${s}` : ''}#reads`;
   };
   const pill = (on: boolean) =>
-    `focus-ring inline-flex h-8 items-center rounded-full border px-3 text-[13px] font-medium transition-colors ${
+    `focus-ring inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-[13px] font-medium transition-colors ${
       on
-        ? 'border-white/20 bg-fill text-ink'
-        : 'border-hairline text-muted hover:border-white/15 hover:text-ink'
+        ? 'border-ink/20 bg-fill text-ink'
+        : 'border-hairline text-muted hover:border-ink/15 hover:text-ink'
     }`;
   return (
-    <nav aria-label="Үр дүн" className="flex flex-wrap gap-2">
+    <nav aria-label="Үр дүн" className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto">
       <Link href={href()} aria-current={!active ? 'page' : undefined} className={pill(!active)}>
         Бүгд
       </Link>

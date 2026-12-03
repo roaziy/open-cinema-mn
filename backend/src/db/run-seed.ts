@@ -3,23 +3,39 @@ import path from 'node:path';
 import { hash } from '@node-rs/argon2';
 import { sql } from 'drizzle-orm';
 import { BACKEND_ROOT } from '../lib/paths';
-import { generateSeats, type HallGenParams, ubDate, ubDayRange } from '../shared';
+import { PREMIUM_EXTRA, planDay, priceFor } from '../services/schedule';
+import {
+  type AgeRating,
+  addDays,
+  generateSeats,
+  type HallGenParams,
+  ubDate,
+  ubDayRange,
+} from '../shared';
 import type { StorageProvider } from '../storage';
 import type { Db } from './client';
-import { branches, halls, movies, seats, showtimes, staffAccounts } from './schema';
+import { DEFAULT_GENRES } from './default-genres';
+import {
+  branches,
+  genres,
+  halls,
+  movieGenres,
+  movies,
+  seats,
+  showtimes,
+  staffAccounts,
+} from './schema';
 
 const MEDIA_DIR = path.join(BACKEND_ROOT, 'seed/media');
-const DAY_MS = 24 * 60 * 60 * 1000;
 const MIN_MS = 60 * 1000;
-const PREMIUM_EXTRA = 7000;
-
 type FilmSeed = {
   slug: string;
   title: string;
   tone: string;
+  /** Slug of a default genre. */
   genre: string;
   durationMin: number;
-  ageRating: string;
+  ageRating: AgeRating;
   /** Days from today: <= 0 is already showing, > 0 is coming soon. */
   releaseOffsetDays: number;
   synopsis: string;
@@ -30,9 +46,9 @@ const FILMS: FilmSeed[] = [
     slug: 'talyn-salkhi',
     title: 'Талын салхи',
     tone: '#3D6FC2',
-    genre: 'Драм',
+    genre: 'drama',
     durationMin: 128,
-    ageRating: '16+',
+    ageRating: 'R',
     releaseOffsetDays: -21,
     synopsis:
       'Хот руу явсан эгч нь гэнэт буцаж ирэхэд хоёр дүүгийн нам гүм өвөл самуурна. Талын салхи хуучин зөрчлийг ил гаргаж, тэд эцсийн шийдвэрээ гаргахаас өөр аргагүй болно.',
@@ -41,9 +57,9 @@ const FILMS: FilmSeed[] = [
     slug: 'shuniin-shugam',
     title: 'Шөнийн шугам',
     tone: '#E63B2E',
-    genre: 'Триллер',
+    genre: 'thriller',
     durationMin: 112,
-    ageRating: '18+',
+    ageRating: 'NC-17',
     releaseOffsetDays: -14,
     synopsis:
       'Шөнийн автобусны жолооч сүүлчийн эргэлтдээ нэг сэжигтэй зорчигч тээнэ. Үүр цайхаас өмнө тэр өөрийн өнгөрсөн нууцтай нүүр тулах ёстой болно.',
@@ -52,9 +68,9 @@ const FILMS: FilmSeed[] = [
     slug: 'musun-gol',
     title: 'Мөсөн гол',
     tone: '#3B7C99',
-    genre: 'Адал явдал',
+    genre: 'adventure',
     durationMin: 104,
-    ageRating: '12+',
+    ageRating: 'PG-13',
     releaseOffsetDays: -7,
     synopsis:
       'Гурван хүүхэд өвлийн амралтаараа хөлдсөн голын дагуу өвөөгийнхөө нутаг руу явахаар шийднэ. Нимгэн мөс, ширүүн цаг агаар тэдний нөхөрлөлийг хамгийн хатуу шалгалтад оруулна.',
@@ -63,9 +79,9 @@ const FILMS: FilmSeed[] = [
     slug: 'ulaan-mori',
     title: 'Улаан морь',
     tone: '#B3262B',
-    genre: 'Түүхэн',
+    genre: 'history',
     durationMin: 141,
-    ageRating: '16+',
+    ageRating: 'R',
     releaseOffsetDays: 12,
     synopsis:
       'Өнгөрсөн зууны эхээр нэгэн малчин өвөг дээдсийнхээ өв болсон улаан морийг аврахаар хол газар зорино. Түүний аялал нэг гэр бүлийн төдийгүй бүхэл бүтэн үеийн түүхийг өгүүлнэ.',
@@ -74,9 +90,9 @@ const FILMS: FilmSeed[] = [
     slug: 'baga-khot',
     title: 'Бага хот',
     tone: '#F4C542',
-    genre: 'Хүүхэлдэйн кино',
+    genre: 'animation',
     durationMin: 91,
-    ageRating: '0+',
+    ageRating: 'G',
     releaseOffsetDays: -28,
     synopsis:
       'Тоглоомын дэлгүүрийн тавиур дээрх жижигхэн хотод тоглоомууд шөнө бүр амилдаг. Шинэ тоглоом ирэхэд тэд хамтдаа хотоо аврах нууц даалгавар авна.',
@@ -85,9 +101,9 @@ const FILMS: FilmSeed[] = [
     slug: 'dokhio',
     title: 'Дохио',
     tone: '#2F7F74',
-    genre: 'Уран зөгнөлт',
+    genre: 'fantasy',
     durationMin: 122,
-    ageRating: '12+',
+    ageRating: 'PG-13',
     releaseOffsetDays: 26,
     synopsis:
       'Алслагдсан ажиглалтын цэгийн инженер тэнгэрээс ирсэн нууцлаг дохио хүлээн авна. Тэр дохиог тайлах тусам өөрийн санаж буй дурсамжууд үнэн эсэхэд эргэлзэж эхэлнэ.',
@@ -104,6 +120,7 @@ const hallParams = (rows: number, seatsPerRow: number, aisleAfter: number[]): Ha
   aisleAfter,
   firstRowDistanceM: 4.5,
   risePerRowM: 0.2,
+  curveM: 0,
 });
 
 const BRANCHES: {
@@ -161,34 +178,6 @@ export type SeedOptions = {
 
 export type SeedSummary = { branches: number; halls: number; films: number; showtimes: number };
 
-/** UB calendar date `offset` days after `from` (a YYYY-MM-DD date). */
-function addDays(from: string, offset: number): string {
-  const noon = ubDayRange(from).start.getTime() + 12 * 60 * MIN_MS;
-  return ubDate(new Date(noon + offset * DAY_MS));
-}
-
-function priceFor(date: string, startMin: number, imax: boolean): number {
-  const weekend = [0, 5, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay());
-  if (imax || (weekend && startMin >= 17 * 60)) return 18000;
-  return startMin >= 17 * 60 ? 15000 : 12000;
-}
-
-/**
- * Shows for one hall and day: first at 10:00-10:30 (UB), then each film's
- * length plus a 20 minute turnaround rounded up to 5 minutes, last start no
- * later than 23:30. Late shows run past midnight.
- */
-function planDay(hallIdx: number, dayIdx: number, nowFilms: FilmSeed[]) {
-  const plan: { film: FilmSeed; startMin: number }[] = [];
-  let cursor = 10 * 60 + (hallIdx % 4) * 10;
-  for (let k = 0; cursor <= 23 * 60 + 30; k++) {
-    const film = nowFilms[(hallIdx + dayIdx + k) % nowFilms.length] as FilmSeed;
-    plan.push({ film, startMin: cursor });
-    cursor = Math.ceil((cursor + film.durationMin + 20) / 5) * 5;
-  }
-  return plan;
-}
-
 /** Replaces all domain data with demo data. Development and test only. */
 export async function runSeed(opts: SeedOptions): Promise<SeedSummary> {
   if (opts.nodeEnv === 'production') {
@@ -212,6 +201,11 @@ export async function runSeed(opts: SeedOptions): Promise<SeedSummary> {
     );
     const names = tables.rows.map((r) => `"${r.tablename}"`);
     await tx.execute(sql.raw(`truncate table ${names.join(', ')} restart identity cascade`));
+
+    const genreRows = await tx
+      .insert(genres)
+      .values(DEFAULT_GENRES.map((g, i) => ({ ...g, sort: (i + 1) * 10 })))
+      .returning({ id: genres.id, slug: genres.slug, nameMn: genres.nameMn });
 
     const branchRows = await tx
       .insert(branches)
@@ -267,7 +261,7 @@ export async function runSeed(opts: SeedOptions): Promise<SeedSummary> {
             synopsis: f.synopsis,
             durationMin: f.durationMin,
             ageRating: f.ageRating,
-            genres: [f.genre],
+            genres: [genreRows.find((g) => g.slug === f.genre)?.nameMn as string],
             posterUrl: url,
             backdropUrl: url,
             tone: f.tone,
@@ -277,6 +271,13 @@ export async function runSeed(opts: SeedOptions): Promise<SeedSummary> {
         }),
       )
       .returning();
+    await tx.insert(movieGenres).values(
+      FILMS.map((f, i) => ({
+        movieId: (movieRows[i] as { id: string }).id,
+        genreId: genreRows.find((g) => g.slug === f.genre)?.id as string,
+        position: 0,
+      })),
+    );
     const movieId = new Map(FILMS.map((f, i) => [f.slug, (movieRows[i] as { id: string }).id]));
     const nowFilms = FILMS.filter((f) => f.releaseOffsetDays <= 0);
 

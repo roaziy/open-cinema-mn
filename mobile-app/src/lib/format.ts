@@ -26,7 +26,32 @@ export function formatMonthDay(date: string, locale: Locale): string {
   return `${month} ${d}`;
 }
 
+/** Month of a YYYY-MM-DD date: "12-р сар" (mn), "Dec" (en). */
+export function formatMonth(date: string, locale: Locale): string {
+  const m = Number(date.slice(5, 7));
+  if (locale === 'mn') return `${m}-р сар`;
+  return new Date(Date.UTC(2000, m - 1, 1)).toLocaleDateString('en-US', {
+    month: 'short',
+    timeZone: 'UTC',
+  });
+}
+
 /** The next `count` Ulaanbaatar calendar days, today first. */
 export function nextUbDays(count = 7, now: Date = new Date()): string[] {
   return Array.from({ length: count }, (_, i) => ubDate(new Date(now.getTime() + i * 86_400_000)));
+}
+
+/** Compact day of a YYYY-MM-DD date: "12.18". */
+export function shortDay(date: string): string {
+  return date.slice(5, 10).replace('-', '.');
+}
+
+/** Local 8-digit or E.164 (+976) number as "9504 9990" / "+976 9911 2233"; anything else is left alone. */
+export function prettyPhone(raw: string): string {
+  const v = raw.replace(/[\s-]+/g, '');
+  const intl = /^\+976(\d{4})(\d{4})$/.exec(v);
+  if (intl) return `+976 ${intl[1]} ${intl[2]}`;
+  const local = /^(\d{4})(\d{4})$/.exec(v);
+  if (local) return `${local[1]} ${local[2]}`;
+  return raw;
 }

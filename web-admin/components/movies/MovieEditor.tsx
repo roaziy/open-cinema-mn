@@ -2,25 +2,26 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
+import { RowMenu } from '@/components/ui/RowMenu';
+import { SaveBar } from '@/components/ui/SaveBar';
 import { CallError, call, messageOf } from '@/lib/client-api';
-import type { AdminMovie } from '@/lib/shared';
+import type { AdminGenre, AdminMovie } from '@/lib/shared';
 import { suggestTone } from '@/lib/tone';
 import { ImagePicker } from './ImagePicker';
 import { MovieFields } from './MovieFields';
 import { MoviePreview } from './MoviePreview';
 import { type Form, initialForm, toBody } from './movieForm';
-import { ToneField } from './ToneField';
 
-export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
+export function MovieEditor({ movie, genres }: { movie: AdminMovie | null; genres: AdminGenre[] }) {
   const router = useRouter();
   const [f, setF] = useState<Form>(() => initialForm(movie));
   const [errors, setErrors] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
-  const [toneSuggested, setToneSuggested] = useState(false);
   const [uploads, setUploads] = useState(0);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteBlocked, setDeleteBlocked] = useState(false);
   const [pending, start] = useTransition();
 
@@ -33,11 +34,11 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
 
   async function onPoster(url: string, file: File) {
     set('posterUrl', url);
+    // The film colour (seat-view screen glow, Wallet pass, placeholders) comes from the poster.
     try {
       set('tone', await suggestTone(file));
-      setToneSuggested(true);
     } catch {
-      /* the picker keeps whatever tone was there */
+      /* keeps the previous colour */
     }
   }
 
@@ -53,6 +54,7 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
           router.refresh();
         } else {
           const created = await call<AdminMovie>('POST', '/admin/movies', r.body);
+          toast.success('Кино нэмлээ');
           router.replace(`/admin/movies/${created.id}`);
         }
       } catch (err) {
@@ -66,9 +68,9 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
     start(async () => {
       try {
         await call('DELETE', `/admin/movies/${movie.id}`);
+        toast.success(`“${movie.title}” устлаа`);
         router.replace('/admin/movies');
       } catch (err) {
-        setConfirmDelete(false);
         if (err instanceof CallError && err.code === 'in_use') setDeleteBlocked(true);
         else setErrors([messageOf(err)]);
       }
@@ -80,6 +82,7 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
     start(async () => {
       try {
         await call('PATCH', `/admin/movies/${movie.id}`, { status: 'archived' });
+        toast.success(`“${movie.title}” архивт орлоо`);
         router.replace('/admin/movies');
       } catch (err) {
         setErrors([messageOf(err)]);
@@ -96,9 +99,10 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
           if (!uploading) save();
         }}
       >
-        <MovieFields f={f} set={set} />
+        <MovieFields f={f} set={set} genres={genres} />
 
-        <section className="highlight rounded-panel border border-hairline bg-raised p-5">
+        <section className="highlight space-y-4 rounded-panel border border-hairline bg-raised p-5">
+          <h2 className="text-[15px] font-semibold text-ink">Зураг</h2>
           <div className="grid gap-4 sm:grid-cols-[160px_minmax(0,1fr)]">
             <ImagePicker
               label="Постер"
@@ -123,14 +127,21 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
                   зурагт харагдана. Байхгүй бол постерыг ашиглана.
                 </p>
               </div>
-              <ToneField
-                value={f.tone}
-                suggested={toneSuggested}
-                onChange={(hex) => {
-                  setToneSuggested(false);
-                  set('tone', hex);
-                }}
-              />
+              <div className="space-y-1.5">
+                <ImagePicker
+                  label="Лого"
+                  url={f.logoUrl || null}
+                  aspect="aspect-[16/5]"
+                  alpha
+                  onUploaded={(url) => set('logoUrl', url)}
+                  onError={(m) => setErrors([m])}
+                  onBusy={onBusy}
+                />
+                <p className="text-[13px] text-muted">
+                  Киноны нэрийн лого, тунгалаг дэвсгэртэй PNG эсвэл WebP. Апп-ын толгойд нэрийн
+                  оронд гарна. Заавал оруулна.
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -139,15 +150,46 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
           <Notice key={e}>{e}</Notice>
         ))}
         {deleteBlocked && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-hue-yellow/30 bg-hue-yellow/10 px-4 py-3 text-[13px] text-body">
-            Сеанстай киног устгах боломжгүй. Оронд нь архивлаж, жагсаалтаас нууж болно.
-            <Button size="sm" onClick={archive} disabled={pending}>
-              Архивлах
-            </Button>
-          </div>
+          <Notice
+            tone="warning"
+            action={
+              <Button size="sm" onClick={archive} disabled={pending}>
+                Архивлах
+              </Button>
+            }
+          >
+            Үзвэртэй киног устгах боломжгүй. Оронд нь архивлаж, жагсаалтаас нууж болно.
+          </Notice>
         )}
 
-        <div className="flex flex-wrap items-center gap-3">
+        <SaveBar
+          status={
+            saved ? (
+              <Badge role="status" tone="success">
+                Хадгаллаа
+              </Badge>
+            ) : null
+          }
+        >
+          {movie && (
+            <RowMenu
+              label="Бусад үйлдэл"
+              className="size-10 px-0"
+              disabled={pending}
+              actions={[
+                {
+                  label: 'Устгах',
+                  destructive: true,
+                  onSelect: remove,
+                  confirm: {
+                    title: 'Киног устгах уу?',
+                    description: `“${movie.title}” бүр мөсөн устна. Буцаах боломжгүй.`,
+                    action: 'Тийм, устга',
+                  },
+                },
+              ]}
+            />
+          )}
           <Button type="submit" variant="primary" disabled={pending || uploading}>
             {uploading
               ? 'Зураг байршуулж байна…'
@@ -157,31 +199,7 @@ export function MovieEditor({ movie }: { movie: AdminMovie | null }) {
                   ? 'Хадгалах'
                   : 'Кино нэмэх'}
           </Button>
-          {saved && (
-            <span role="status" className="text-[13px] text-success">
-              Хадгаллаа
-            </span>
-          )}
-          {movie && (
-            <div className="ml-auto flex items-center gap-2">
-              {confirmDelete ? (
-                <>
-                  <span className="text-[13px] text-muted">Устгах уу?</span>
-                  <Button variant="danger" size="sm" onClick={remove} disabled={pending}>
-                    Тийм, устга
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
-                    Болих
-                  </Button>
-                </>
-              ) : (
-                <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(true)}>
-                  Устгах
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
+        </SaveBar>
       </form>
       <MoviePreview f={f} />
     </div>

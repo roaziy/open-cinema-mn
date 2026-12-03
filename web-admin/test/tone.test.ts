@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avoidOrange, pickTone, readableOn, TONE_PRESETS } from '../lib/tone';
+import { avoidOrange, pickTone, readableOn } from '../lib/tone';
 
 const px = (r: number, g: number, b: number, n: number, a = 255) =>
   Array.from({ length: n }).flatMap(() => [r, g, b, a]);
@@ -50,10 +50,6 @@ describe('tone helpers', () => {
     expect(avoidOrange('#F4C542')).toBe('#F4C542');
     expect(avoidOrange('#FF5A5F')).toBe('#FF5A5F');
     expect(avoidOrange('#808080')).toBe('#808080');
-  });
-
-  it('keeps no orange in the presets', () => {
-    for (const c of TONE_PRESETS) expect(avoidOrange(c)).toBe(c);
   });
 
   it('picks dark text on light tones and white on dark ones', () => {
