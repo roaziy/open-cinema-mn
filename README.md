@@ -212,6 +212,11 @@ messages, Apple Wallet) is optional.
   the `BYL_*` QPay keys and webhook), with how to verify and rotate them
 - [`docs/design.md`](docs/design.md): product and architecture design
 
+## Background
+
+Open Cinema began as a university course project: the independent assignment for F.ITM309 Mobile
+Technology. It is kept as a standalone open-source project.
+
 ## License
 
 [MIT](LICENSE)
